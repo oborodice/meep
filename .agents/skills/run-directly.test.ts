@@ -142,7 +142,7 @@ describe("コードを読むスクリプト", () => {
   );
 });
 
-describe("ほかのパッケージを使うスクリプトは、それがなければ、始める前に、入れるコマンドを言って失敗する", () => {
+describe("ほかのパッケージや道具を使うスクリプトは、それがなければ、わけを言って失敗する", () => {
   function run(script: string, args: string[], files: Record<string, string>) {
     const top = mkdtempSync(join(tmpdir(), "without-"));
     onTestFinished(() => rmSync(top, { recursive: true, force: true }));
@@ -204,11 +204,31 @@ describe("ほかのパッケージを使うスクリプトは、それがなけ�
       [],
       { [SETTINGS]: '{ "apiDescription": "api.yaml" }', "api.yaml": "a: 1" },
     ],
-  ])("%s: %s", (name, script, args, files) => {
+  ])("%s がなければ、%s は、始める前に、入れるコマンドを言う", (name, script, args, files) => {
     const { status, stdout, stderr, top } = run(script, args, files);
     expect(stderr).toContain(`this adds it: npm install -D ${name}\n`);
     expect({ status, stdout }).toEqual({ status: 1, stdout: "" });
     expect(existsSync(join(top, "prepared"))).toBe(false);
+  });
+
+  const USAGE_TEST = `export const few = 1, many = 2;
+    export const usageTest = { path: "a.test.ts", project: "a", counts: "b.ts" };`;
+
+  // 道具を選ぶのはプロジェクトなので、入れるコマンドは言わず、よそのものも動かさない
+  it.each<[string, string, Record<string, string>]>([
+    ["oxlint", "audit-architecture/scripts/lint-gaps.ts", { ".oxlintrc.json": "{}", "a.ts": "" }],
+    ["oxlint", "audit-tests/scripts/test-spots.ts", { "a.ts": "" }],
+    ["vite", "audit-performance/scripts/parts.ts", { [SETTINGS]: '{ "servedFiles": "out" }' }],
+    [
+      "vitest",
+      "audit-performance/scripts/server/server-usage.ts",
+      { ".agents/project/audit-performance/app.ts": USAGE_TEST },
+    ],
+  ])("%s がなければ、%s は、使わないプロジェクトだと言い、何も残さない", (name, script, files) => {
+    const { status, stderr, top } = run(script, [], files);
+    expect(stderr).toContain(`the project doesn't use ${name}, which this script runs`);
+    expect(status).toBe(1);
+    expect(existsSync(join(top, "a.test.ts"))).toBe(false);
   });
 
   it("ブラウザを使わない server-cpu.ts は、playwright がなくても、用意に進む", () => {

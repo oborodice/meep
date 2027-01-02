@@ -1,6 +1,7 @@
 // 監査のスクリプトが読むコード: リポジトリの JavaScript・TypeScript・Svelte。テストも入る
 import { readFileSync } from "node:fs";
 import { posix } from "node:path";
+import { packagesIn } from "../../../working-rules/scripts/project.ts";
 import type { Shell } from "../../../working-rules/scripts/shell.ts";
 
 export type ReadFile = (path: string) => string;
@@ -60,11 +61,8 @@ export function foldersOf(paths: readonly string[]): Folder[] {
 }
 
 // package.json に並ぶパッケージの名前。package.json がなければ、空
-export function listedPackages(readFile: ReadFile): string[] {
-  const text = readIfThere(readFile, "package.json") ?? "{}";
-  const { dependencies, devDependencies } = JSON.parse(text) as Record<string, object | undefined>;
-  return Object.keys({ ...dependencies, ...devDependencies });
-}
+export const listedPackages = (readFile: ReadFile): string[] =>
+  packagesIn(readIfThere(readFile, "package.json") ?? "{}");
 
 export interface CodeFile {
   path: string;

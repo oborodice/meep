@@ -1,6 +1,7 @@
 import { existsSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { afterEach, beforeEach, expect, it, vi } from "vitest";
 import { WRONG_ARGS } from "../../../working-rules/scripts/args.ts";
+import { commandOf } from "../../../working-rules/scripts/project.ts";
 import type { Shell } from "../../../working-rules/scripts/shell.ts";
 import { fakeShell } from "../../../working-rules/scripts/test/fake-shell.ts";
 import { fakeApp, FEW, MANY } from "../test/app.ts";
@@ -9,7 +10,7 @@ import { main as run, RESULT, TIMEOUT_MS, type Counted } from "./server-usage.ts
 const app = fakeApp();
 const main = (args: string[], shell: Shell) => run(args, shell, async () => app);
 const TEST = app.usageTest.path;
-const RUN = `npx vitest run --project=in-workerd --testTimeout=${TIMEOUT_MS} --reporter=default ${TEST}`;
+const RUN = `${commandOf("vitest")} run --project=in-workerd --testTimeout=${TIMEOUT_MS} --reporter=default ${TEST}`;
 
 const counted = (entries: number, rowsRead: number, uncounted: string[] = []): Counted => ({
   name: "pull",

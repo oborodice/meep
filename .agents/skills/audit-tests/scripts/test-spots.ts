@@ -1,6 +1,7 @@
 // テストのうち、通っても確かめたことにならないかもしれない所を、種類ごとに並べる
 import { readArgs, showUsage } from "../../working-rules/scripts/args.ts";
 import { failureText, printFailure } from "../../working-rules/scripts/failure.ts";
+import { commandOf } from "../../working-rules/scripts/project.ts";
 import { readSettings, type Settings } from "../../working-rules/scripts/settings.ts";
 import { realShell, type Shell } from "../../working-rules/scripts/shell.ts";
 import {
@@ -59,10 +60,7 @@ const spotsIn = ({ guardSwitches = [] }: Settings): { title: string; pattern: Re
 
 // Oxlint は、見つけたものがあると失敗で終わる。その出力と、動かなかったときの出力を見分けるため、行の形で選ぶ
 function lintLines(shell: Shell): string[] {
-  const { succeeded, output } = shell.attempt("npx", [
-    "--no",
-    "--",
-    "oxlint",
+  const { succeeded, output } = shell.attempt(commandOf("oxlint"), [
     "--vitest-plugin",
     "--allow=all",
     ...LINT_RULES.map((rule) => `--deny=vitest/${rule}`),

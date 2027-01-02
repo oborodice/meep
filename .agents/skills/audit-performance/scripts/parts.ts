@@ -4,6 +4,7 @@ import { SourceMap } from "node:module";
 import { join } from "node:path";
 import { readArgs, showUsage } from "../../working-rules/scripts/args.ts";
 import { printFailure } from "../../working-rules/scripts/failure.ts";
+import { commandOf } from "../../working-rules/scripts/project.ts";
 import { readSettings, SETTINGS_FILE } from "../../working-rules/scripts/settings.ts";
 import { realShell, type Shell } from "../../working-rules/scripts/shell.ts";
 import { table } from "./table.ts";
@@ -77,8 +78,7 @@ export function main(args: string[], shell: Shell, settings = readSettings): num
       throw new Error(
         `${SETTINGS_FILE} names no servedFiles, the folder of the build that is served`,
       );
-    // --no: プロジェクトになければ、取り寄せずに止まる
-    shell.read("npx", ["--no", "--", "vite", "build", "--sourcemap"]);
+    shell.read(commandOf("vite"), ["build", "--sourcemap"]);
     console.log(report(servedFiles));
     return 0;
   } catch (error) {

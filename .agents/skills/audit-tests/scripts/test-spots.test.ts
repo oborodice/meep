@@ -1,10 +1,11 @@
 import { beforeEach, expect, it, vi } from "vitest";
 import { WRONG_ARGS } from "../../working-rules/scripts/args.ts";
+import { commandOf } from "../../working-rules/scripts/project.ts";
 import { fakeShell } from "../../working-rules/scripts/test/fake-shell.ts";
 import { main } from "./test-spots.ts";
 
 const settings = () => ({ guardSwitches: ["allowFocusLoss"] });
-const LINT = "npx --no -- oxlint";
+const LINT = commandOf("oxlint");
 const FOUND = "src/a.test.ts:3:1: Test has no assertions [Error/vitest(expect-expect)]";
 
 // src/a.test.ts の中身を渡し、見出しごとの行を返す

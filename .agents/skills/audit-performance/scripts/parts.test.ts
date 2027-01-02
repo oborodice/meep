@@ -4,6 +4,7 @@ import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { afterEach, beforeEach, expect, it, vi } from "vitest";
 import { WRONG_ARGS } from "../../working-rules/scripts/args.ts";
+import { commandOf } from "../../working-rules/scripts/project.ts";
 import { SETTINGS_FILE } from "../../working-rules/scripts/settings.ts";
 import { fakeShell } from "../../working-rules/scripts/test/fake-shell.ts";
 import { main, partOf, sizesOf } from "./parts.ts";
@@ -54,7 +55,7 @@ it("ソースマップ付きでビルドし、届く JS ごとに、多い順に
   writeFileSync(join(output, "assets/a.js.map"), text);
   const shell = fakeShell([]);
   expect(main([], shell, served)).toBe(0);
-  expect(shell.ran).toEqual(["npx --no -- vite build --sourcemap"]);
+  expect(shell.ran).toEqual([`${commandOf("vite")} build --sourcemap`]);
   const lines = String(vi.mocked(console.log).mock.lastCall![0]).split("\n");
   expect(lines.map((line) => line.trim().split(/ {2,}/))).toEqual([
     ["assets/a.js", "1000"],

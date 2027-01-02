@@ -2,7 +2,8 @@ import { mkdirSync, mkdtempSync, realpathSync, rmSync, writeFileSync } from "nod
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { expect, it, onTestFinished, vi } from "vitest";
-import { fromProject, NoPackage, projectRoot, versionInProject } from "./project.ts";
+import { commandOf, fromProject, NoPackage, projectRoot, versionInProject } from "./project.ts";
+import { startIn } from "./test/project.ts";
 
 function folder(): string {
   const top = realpathSync(mkdtempSync(join(tmpdir(), "project-")));
@@ -56,6 +57,30 @@ it("svelte は、なくても、入れるように勧めない", () => {
   expect(() => fromProject("svelte/compiler")).toThrow(
     new NoPackage("the project lacks the package svelte/compiler, which this script needs"),
   );
+});
+
+it("コマンドは、下のフォルダで動かしても、プロジェクトに入っているものの場所を返す", () => {
+  const top = startIn({ "node_modules/.bin/vite": "", "src/a.ts": "" });
+  vi.spyOn(process, "cwd").mockReturnValue(join(top, "src"));
+  expect(commandOf("vite")).toBe(join(top, "node_modules/.bin/vite"));
+});
+
+// 道具を選ぶのはプロジェクトなので、使わないものを足すようには勧めない
+it.each([
+  ["package.json がなければ、使わない", {}, "the project doesn't use vite, which this script runs"],
+  [
+    "package.json に並ばなければ、使わない",
+    { "package.json": '{ "devDependencies": { "vitest": "1" } }' },
+    "the project doesn't use vite, which this script runs",
+  ],
+  [
+    "並ぶのになければ、まだ入れていない",
+    { "package.json": '{ "devDependencies": { "vite": "1" } }' },
+    "the project's vite, which this script runs, isn't installed here yet: install its packages first (npm ci)",
+  ],
+])("コマンドがなく、%sと言う", (_, files: Record<string, string>, message) => {
+  startIn(files);
+  expect(() => commandOf("vite")).toThrow(new Error(message));
 });
 
 it("パッケージの版は、読み込むファイルから上の、版のある package.json から読む。なければ undefined", () => {

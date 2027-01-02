@@ -4,7 +4,7 @@ import { dirname, join, relative, sep } from "node:path";
 import { stripVTControlCharacters } from "node:util";
 import { readArgs, showUsage } from "../../../working-rules/scripts/args.ts";
 import { printFailure } from "../../../working-rules/scripts/failure.ts";
-import { inProject } from "../../../working-rules/scripts/project.ts";
+import { commandOf, inProject } from "../../../working-rules/scripts/project.ts";
 import { realShell, type Shell } from "../../../working-rules/scripts/shell.ts";
 import type { Usage } from "../../../audit/scripts/usage.ts";
 import { type App, FORM, readApp, type ReadApp } from "../app-file.ts";
@@ -46,8 +46,7 @@ function count(shell: Shell, { path, project, counts }: App["usageTest"]): Count
   if (existsSync(file)) throw new Error(`${path} exists: another run uses it, or was stopped`);
   writeFileSync(file, testAt(path, counts));
   try {
-    const { succeeded, output } = shell.attempt("npx", [
-      "vitest",
+    const { succeeded, output } = shell.attempt(commandOf("vitest"), [
       "run",
       `--project=${project}`,
       `--testTimeout=${TIMEOUT_MS}`,
