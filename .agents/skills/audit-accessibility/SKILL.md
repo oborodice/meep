@@ -83,5 +83,6 @@ Without a screen reader:
 
 ## The references
 
-- [WCAG 2.2](https://www.w3.org/TR/WCAG22/), levels A and AA, gives the numbers. The criteria put them in plain words; when an item is unclear, read the success criterion and its "Understanding" page. [left-out.md](left-out.md) says which ones were left out and why.
-- The [ARIA Authoring Practices](https://www.w3.org/WAI/ARIA/apg/patterns/) show how a dialog, a menu or a disclosure usually behaves. Differing from them is no finding by itself.
+- [WCAG 2.2](https://www.w3.org/TR/WCAG22/), levels A and AA, gives the numbers. It was chosen as the international standard, whose success criteria are written to be tested. The criteria put them in plain words; when an item is unclear, read the success criterion and its "Understanding" page. [left-out.md](left-out.md) says which ones were left out and why.
+- The [ARIA Authoring Practices](https://www.w3.org/WAI/ARIA/apg/patterns/) show how a dialog, a menu or a disclosure usually behaves. They come from the W3C group that writes ARIA itself. Differing from them is no finding by itself.
+- **Some items ask for more than levels A and AA.** What comes from level AAA stands in [left-out.md](left-out.md). 2.5.3 takes from its Understanding page that the name starts with the visible text, and M1 follows the Authoring Practices on [keyboard interfaces](https://www.w3.org/WAI/ARIA/apg/practices/keyboard-interface/). The rest is the criteria's own, such as M4, M5, M6 and M9, the link that comes first (2.4.1), larger text without zoom (1.4.4), the label that stays (3.3.2) and that nothing fades (M7).
