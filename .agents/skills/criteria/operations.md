@@ -24,14 +24,14 @@ Each item names what is right. The numbers are these criteria's own. The owner i
 - **K23**: After each stop in K22, doing what the message says, and only that, finishes the update. Stopping by Ctrl-C or a closed terminal between two commands leaves the same states; see what the owner has been shown by then.
 - **K24**: The update refuses before it changes anything when it can't go on: local changes, a tag that doesn't exist, a missing tool, no network.
 - **K25**: The owner's files survive every way an update can end, and the new release reads them as the old one did. A new required secret or setting stops the deploy by its name before anything on the account changes.
-- **K26**: Between the migrations and the deploy, and after a deploy that failed, the old version of the server works on the new tables: write, edit, trash, sync, and the daily jobs.
+- **K26**: Between the migrations and the deploy, and after a deploy that failed, the old version of the server works on the new tables: write, edit, trash, sync, and the daily jobs. The new version then works on what the old one wrote in that time, such as rows without a value in the new columns.
 - **K27**: Going back to the release before is possible, or the owner is told in the release notes that it isn't: the command that updates, given the older release, then the old app on devices that had the new one. Look also at the way back that the platform offers.
 - **K28**: A migration that fails halfway, by a wrong statement or by a limit: what the database keeps of it, whether running the update again goes on or gets stuck, and whether the app works until then.
 - **K29**: The migrations since the last release finish within the database's limits on the large data, and entries sent meanwhile aren't lost.
-- **K30**: Two deploys at once, or an update started again while one still runs, don't apply a migration twice or leave an older version deployed without a word.
+- **K30**: Two deploys at once, or an update started again while one still runs, don't apply a migration twice or leave an older version deployed without a word. Nor does a single deploy from a clone at an older release than the deployed one, such as on a second computer, put that release back without a word.
 - **K31**: A device that was offline during several releases comes back with unsent changes: it reaches the new version by itself or by the button, and the owner needs no step that the release notes don't give.
 - **K32**: An outside tool that uses the app's API gets correct answers or a retryable error throughout an update, never wrong data.
-- **K33**: The steps that an update needs beyond the command (a changed default, a renamed file, a new name on the account) are found by comparing the releases, and are in the notes of that release.
+- **K33**: What an update needs beyond the command (a changed default, a renamed file, a new name on the account) is known before the release: the change that brings it says so in its pull request, or wherever else the release notes are taken from.
 
 ## Part 3: the daily jobs
 
@@ -42,7 +42,6 @@ Each item names what is right. The numbers are these criteria's own. The owner i
 - **K45**: Days without a run (the plan's limit reached, the platform failing, a broken release): the next run catches up. Nothing waits for a run on one particular day.
 - **K46**: A run that has nothing to do, comes late or twice, or goes on while an owner restores an entry or deploys deletes nothing that is still wanted.
 - **K47**: Everything that expires or is replaced is removed by some job or request. List what each table and the file storage gain in normal use, and what takes it away again.
-- **K48**: What the owner was promised about time holds with the daily rhythm: the days that the app names for the trash, against the day on which an entry really goes. Going at the first run after them keeps the promise (B18 of `bugs`).
 - **K49**: When the jobs have failed for weeks, the owner can find out before a limit is reached: say where it shows, and whether the documentation leads there.
 
 ## Part 4: the plan's limits
@@ -72,8 +71,7 @@ What the logs must not hold, and whether an attack shows in them, belongs to `au
 - **K74**: Normal use logs nothing as an error, so that an error stands out.
 - **K75**: The logs are switched on by the configuration that is deployed, for requests and for scheduled runs, with no sampling that would lose the one line that counts.
 - **K76**: The lines are short enough for the limit on one request's logs, and few enough for the plan's daily amount, also while a device retries all day.
-- **K77**: The owner can still read what happened yesterday: how long the platform keeps the logs on the plan, and whether the documentation leads to them or only to what happens from now on.
-- **K78**: The command for the logs in the documentation exists in the installed tool with those flags, and shows scheduled runs as well as requests.
+- **K77**: The owner can read the logs of requests and of scheduled runs, as they happen and from yesterday. The documentation leads to both, and the platform keeps them long enough on the plan.
 - **K79**: What fails on a device and never reaches the server can be told to someone: the app says that something is wrong, and the browser's console names it.
 - **K80**: From what is logged, the owner can tell which release wrote it, or find out in another way which release is deployed.
 
@@ -93,6 +91,7 @@ In each case, what comes back does so by steps that the owner finds in the docum
 - **K100**: An entry, a group or everything deleted by mistake: within what time and by which step it comes back, for the trash, for a permanent deletion and for a tool that emptied the list through the app's API.
 - **K101**: The only copy of an entry: list every moment at which one place alone holds it (a device before it has sent, the server after devices signed out), and whether the owner is told before that place is cleared.
 - **K102**: Before a step that can't be undone (a restore, a deploy with migrations, a query that deletes), the owner has a point to come back to that lies within the time the plan keeps.
+- **K103**: Damage that is noticed only after the time for which the platform can set the database back: the documentation says how to take a copy that lasts longer, how to get the data back from it and what it lacks, such as the images. Or it says plainly that nothing older comes back.
 
 ## Part 7: releases
 
@@ -101,7 +100,7 @@ One asks of every change to the app that it can be released as it is.
 - **K111**: For each release, the tag and every file that names the version agree, the tag is on `main`, and there is a published release for it.
 - **K112**: The documentation at each tag, and on `main` today, checks out a release that exists. On `main` it is the latest one.
 - **K113**: The steps of a release in their order, stopped after each one: no moment leaves owners with a release that they are sent to but can't install, or a published one that doesn't work.
-- **K114**: [audit: needs every release; the project's steps for a release ask it too] The notes of each release say what an owner has to do or know beyond the command. A change that is found in part 2 to need a step is there.
+- **K114**: [audit: needs every release; the project's steps for a release ask it too] The notes of each release say what an owner has to do or know beyond the command, each step of K33 included.
 - **K115**: The version number tells what kind of release it is, by the rule that the project states.
 - **K116**: [audit: needs every release; the project's steps for a release ask it too] What a release was tested with is what an owner installs: the lockfile and the tools at the tag still install today.
 - **K117**: The documentation names a way to learn that there is a new release, or that the one an owner runs has a serious fault. When a release is taken back, an owner who already has it learns that too.

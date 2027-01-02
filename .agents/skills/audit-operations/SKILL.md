@@ -49,7 +49,7 @@ Each of these gets one line under "Outside the viewpoint":
 - how fast something is, how much a query reads and how to make it cheaper: `audit-performance`. That a limit is reached, and what happens then, is yours.
 - secrets, who can get in, what a stranger can use up, what the logs must not hold, whether they show guessing or a new sign-in, what runs during an install: `audit-security`
 - a lost request, or two devices, tabs or versions at work together: the project's own viewpoint for these, if it has one. What a restore or an update by the owner does to devices is yours.
-- a mistake in a script: `audit-bugs`. A failing step or a limit of Cloudflare's in a deploy or an update is yours, and so is any mistake in a daily job but those of B36 and B18 (also when K48 shows one).
+- a mistake in a script: `audit-bugs`. A failing step or a limit of Cloudflare's in a deploy or an update is yours, and so is any mistake in a daily job but those of B36 and B18.
 - names, migrations and the API as promises between releases: `audit-architecture`. That the owner's update breaks is yours.
 
 ## How to go through it
@@ -74,7 +74,7 @@ Run these from the worktree's root. They look up or prepare what is the same in 
   - What the stand-in can't show, such as a name that the platform refuses, read in the installed tool, or list it for a person.
   - Delete the folder at the end.
 - **Releases** (parts 2 and 7): list how each release is published, and what changed for an owner since the one before: versions, tools, secrets and settings. Compare the migrations and the scripts that deploy and update with `git diff <tag> <tag> -- <path>`.
-- **Limits** (parts 1 to 6): on Cloudflare, `node <skills>/audit/scripts/limits.ts <folder>` fetches the Cloudflare pages under [The references](#the-references) and prints the rows of their tables. Read the text of the saved page before you rely on a row: what counts, when it starts anew and what happens above it aren't in the tables.
+- **Limits** (parts 1 to 6): on Cloudflare, `node <skills>/audit/scripts/limits.ts <folder>` fetches the Cloudflare pages under [The references](#the-references), apart from those on import and export and on source maps, and prints the rows of their tables. Read the text of the saved page before you rely on a row: what counts, when it starts anew and what happens above it aren't in the tables.
 - **Licenses** (part 8): build the last commit with source maps, which show the packages in the output, and compare those with the file of notices.
 
 ### Under each heading
@@ -85,17 +85,19 @@ What has to hold stands in the criteria. What to read and how to try it:
   - For K6, rehearse with made-up values that hold quotes, `$`, `#` and `\`, and compare them with the secrets that the platform would have got.
   - For K13, look at what the deploy sends in the rehearsal.
 - **Part 2**: read the script that updates, the migrations, and the list of the releases. Rehearse from each release that has the command that updates, to the latest one and to the last commit.
-  - For K22, compare the message with what the rehearsal left. For K26, try each pair as in [An old Worker on new tables](trying-out.md#an-old-worker-on-new-tables).
-  - For K33, compare the releases by that list.
-- **Part 3**: read the code of each job. Try them in a [temporary test](../audit/running-the-app.md#what-a-job-or-a-request-uses) and on the [built app](trying-out.md#back-to-an-earlier-database).
+  - For K22, compare the message with what the rehearsal left.
+  - For K26, try each pair as in [An old Worker on new tables](trying-out.md#an-old-worker-on-new-tables): first use the old version, then start the new one on the rows that it wrote.
+  - For K30, rehearse the newer release, then check out the older one in the same folder, install its packages and deploy.
+  - For K33, compare the releases by that list, and name what an owner has to know before the next one. Whether a pull request said so stays open, since [past ones aren't read](../audit/common.md#bounds); K114 holds the notes against it.
+- **Part 3**: read the code of each job. Try them in a [temporary test](../audit/running-the-app.md#what-a-job-or-a-request-uses) and on the [built app](trying-out.md#back-to-an-earlier-database). For K41, on Cloudflare, the build's `worker.config.json` lists the trigger.
 - **Part 4**: `limits.ts` reads Cloudflare's pages; for another platform, read its own. Read the code that sends, and the server's checks, for what follows a refusal.
   - For K51, make a table of each limit that `limits.ts` prints for the plan and that the app can meet, what in the app counts towards it, and how much the large data uses.
   - For K52, measure what each request and the daily jobs use of D1 and R2, with few entries and with many, as [audit-performance](../audit-performance/SKILL.md#the-scripts) does. Multiply that by how often the app sends each request. For a normal day, take the number of changes a day that the project's criteria name, all of them new entries, with as many images as the large data has for so many. Limits for a month, such as R2's, get 30 such days. Count what isn't measured there with [`usage.ts`](../audit/running-the-app.md#what-a-job-or-a-request-uses).
-  - For K62, take the sizes and the number of files that the deploy prints in a rehearsal. The startup time there is made up, since only a real deploy measures it: list it for a person.
+  - For K62, take the sizes and the number of files that the deploy prints in a rehearsal.
 - **Part 5**: read where the server takes requests and refuses them, and search its code for `console.`. Make things fail as in [What is logged](trying-out.md#what-is-logged).
   - For K72, look at [what is recorded](trying-out.md#what-is-logged): a test prints more than that.
   - For K74, use the app for a while against the local server and read its output. For K75, on Cloudflare, look at the default values of `observability` at the installed `cf`.
-- **Part 6**: for each item, say what is lost for good, what comes back, by which steps, and whether the owner finds them in the documentation. Imitate it as in [Back to an earlier database](trying-out.md#back-to-an-earlier-database), with one device that was in use the whole time, one with unsent changes and a new one.
+- **Part 6**: for each item, say what is lost for good, what comes back, by which steps, and whether the owner finds them in the documentation. Imitate it as in [Back to an earlier database](trying-out.md#back-to-an-earlier-database), with one device that was in use the whole time, one with unsent changes and a new one. K103 is for reading only, since a copy is taken from an account.
 - **Part 7**: read the list of the releases. For K114, compare the notes with the differences in it and with the changes that a user notices. For K116, a rehearsal that starts at each tag shows it.
 - **Part 8**: read what makes the file of notices, and compare as [the scripts](#the-scripts) say. For K125, search the lockfile's `license` fields for what isn't MIT, ISC, BSD or Apache-2.0.
 
@@ -114,7 +116,7 @@ What only a deployed app shows goes under "For a person" in the report, with the
 
 1. A first deploy on an account that has nothing: the resources it makes, the questions it asks, and the startup time it prints.
 2. An update that is stopped at a question or by a lost connection, and run again.
-3. A failed request and a failed scheduled run in the dashboard and in `npx cf observability tail`: whether they show what the [local run](trying-out.md#what-is-logged) got.
+3. A failed request and a failed scheduled run in the dashboard and in `npx cf observability tail`: whether they show what the [local run](trying-out.md#what-is-logged) got, and whether the stack of a logged error names files of the source.
 4. The CPU time of a sync and of a daily run in the dashboard, on the plan that the app is built for.
 5. D1 set back with Time Travel, with two devices signed in.
 
@@ -123,7 +125,13 @@ What only a deployed app shows goes under "For a person" in the report, with the
 Read them anew in each run, since they change; the installed tool, such as `cf`, decides what a command does.
 
 - The project's documents: what the owner and the maintainer are told to do.
-- D1: [Time Travel](https://developers.cloudflare.com/d1/reference/time-travel/), [errors](https://developers.cloudflare.com/d1/observability/debug-d1/), [limits](https://developers.cloudflare.com/d1/platform/limits/) and [pricing](https://developers.cloudflare.com/d1/platform/pricing/)
-- Workers: [limits](https://developers.cloudflare.com/workers/platform/limits/), [static assets](https://developers.cloudflare.com/workers/static-assets/billing-and-limitations/), [Workers Logs](https://developers.cloudflare.com/workers/observability/logs/workers-logs/) and their [prices](https://developers.cloudflare.com/observability/pricing/), [Cron Triggers](https://developers.cloudflare.com/workers/configuration/cron-triggers/) and [rollbacks](https://developers.cloudflare.com/workers/versions-and-deployments/rollbacks/)
-- R2: [first steps](https://developers.cloudflare.com/r2/get-started/), [errors](https://developers.cloudflare.com/r2/api/error-codes/), [limits](https://developers.cloudflare.com/r2/platform/limits/) and [pricing](https://developers.cloudflare.com/r2/pricing/)
-- [left-out.md](left-out.md) says what the criteria leave out and why.
+- **What can fail in a deploy, an update and a release** (parts 1, 2 and 7), and many questions of parts 3 to 5: [Reliable Product Launches at Scale](https://sre.google/sre-book/reliable-product-launches/), chapter 27 of Google's SRE book, chosen because its checklist asks of each step of a launch what fails there and what happens then.
+- **Getting data back** (part 6), what the jobs delete (K44, K46, K47), failures found early (K49, K72) and two versions on the same data (K26): [Data Integrity](https://sre.google/sre-book/data-integrity/), chapter 26 of the same book, chosen because it goes by the ways in which data gets lost, and asks for the way back from each.
+- **What the platform does** (K8, K13, K27, K29, K42, K45, K49, K91, K93, K102, K103, and parts 4 and 5), from Cloudflare's own pages, chosen because Cloudflare sets the limits and prices and decides what can be brought back:
+  - D1: [Time Travel](https://developers.cloudflare.com/d1/reference/time-travel/), [import and export](https://developers.cloudflare.com/d1/best-practices/import-export-data/), [errors](https://developers.cloudflare.com/d1/observability/debug-d1/), [limits](https://developers.cloudflare.com/d1/platform/limits/) and [pricing](https://developers.cloudflare.com/d1/platform/pricing/)
+  - Workers: [limits](https://developers.cloudflare.com/workers/platform/limits/), [static assets](https://developers.cloudflare.com/workers/static-assets/billing-and-limitations/), [Workers Logs](https://developers.cloudflare.com/workers/observability/logs/workers-logs/) and their [prices](https://developers.cloudflare.com/observability/pricing/), [source maps](https://developers.cloudflare.com/workers/observability/source-maps/), [Cron Triggers](https://developers.cloudflare.com/workers/configuration/cron-triggers/) and [rollbacks](https://developers.cloudflare.com/workers/versions-and-deployments/rollbacks/)
+  - R2: [first steps](https://developers.cloudflare.com/r2/get-started/), [errors](https://developers.cloudflare.com/r2/api/error-codes/), [limits](https://developers.cloudflare.com/r2/platform/limits/) and [pricing](https://developers.cloudflare.com/r2/pricing/)
+- **License notices** (part 8): the license texts of the packages themselves, since they say what is owed.
+- **The criteria's own**, which no guide asks: K6, what K8 asks of any platform, K9 to K11, K43, K71, K73, K74, K79, K80, K112, K115 and K117.
+
+No guide is followed as a whole: [left-out.md](left-out.md) says what the criteria leave out, and why.
