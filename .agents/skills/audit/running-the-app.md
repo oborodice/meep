@@ -28,7 +28,7 @@ Write a script in the worktree's root, named after the worktree's folder, such a
 
 These, in `files.ts`, take a list of paths or of drawn images:
 
-- `attach(place, files)` picks files for the file field inside `place`.
+- `attach(place, files)` picks files for the file field inside `place`. Playwright then keeps that field in memory, and with it the whole screen around it, also once the app has left it. Where you count what stays, use `paste` or `drop`: each call keeps only a field of its own, about 9 nodes.
 - `paste(field, files, text)` and `drop(field, files, text)` paste or drop them on a text field.
 - `await drawImage(tab, width, height, { color, type })` draws an image of that size, such as a very long strip.
 - `await drawPhoto(tab, path, { width, height })` draws a JPEG, of 12 megapixels when no size is given, stores it at that path and returns the path. Unlike an image of one color, it takes about as long to make smaller as a photo.
