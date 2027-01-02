@@ -74,7 +74,7 @@ Every listener for `keydown`, `beforeinput`, `input` and `blur` in the app's cod
 - **B51**: Each notice, label and empty screen is true when it shows and goes when it stops being true. For each text, find every condition that shows and hides it, and look for a state they miss.
 - **B52**: Numbers and names in a text match what they count: with none, one and many, after a removal, with a name that is empty or long.
 
-## The Worker on its own
+## The server on its own
 
 - **B55**: The API does what its description says for every combination of its parameters.
 

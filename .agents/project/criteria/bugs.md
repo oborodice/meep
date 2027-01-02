@@ -45,7 +45,7 @@ The composer, the cards and the category names: `src/lib/memos/`, `src/lib/categ
 
 - **B49** (Meep): The entry is a memo, or the draft of one.
 
-## The Worker on its own
+## The server on its own
 
 - **B54** (Meep): The queries are right for rows in the trash, deleted or in a deleted category, and for a `since` of zero or beyond the last change.
 - **B55** (Meep): The API is `/api/v1`, and its description `openapi.yml`. Try memos with no text, with images and in a deleted category.

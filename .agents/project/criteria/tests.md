@@ -56,7 +56,7 @@ From T43 on, files named without another word are where most of the code that th
 - **T54** (Meep): The names are those that `src/lib/storage/names-on-devices.integration.test.ts` doesn't write out: the channels, the hidden username `meep` that password managers keep, and any added since.
 - **T55** (Meep): `src/lib/memos/memos.svelte.ts` (with `undo-offer/`) and `src/lib/categories/categories.svelte.ts`.
 
-### The Worker
+### The server
 
 [[Server](../../../docs/ARCHITECTURE.md#server), `/api/v1` in the [hard rules](../../../AGENTS.md#hard-rules).]
 

@@ -16,7 +16,7 @@ The comments and the test names are in Japanese, and the test names are written 
 
 - **A function, given a value**: `src/audit-bugs.test.ts`, or `src/audit-bugs.svelte.test.ts` for a file with runes. When the function's file loads the device's storage (`shared/db.ts`), as that of `imageFileName` does, use the next name.
 - **The stores and the device's data**: `src/audit-bugs.integration.test.ts`. It uses an IndexedDB made for the test; the fakes for the server are in `shared/test/`.
-- **The Worker**: `worker/audit-bugs.integration.test.ts`. It has a D1 and R2 of its own.
+- **The server**: `worker/audit-bugs.integration.test.ts`. It has a D1 and R2 of its own.
 - **A script**: `scripts/audit-bugs.test.ts`, with `fakeShell` from `scripts/test/fake-shell.ts`.
 
 ### Under each heading

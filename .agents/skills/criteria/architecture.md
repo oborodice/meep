@@ -90,7 +90,7 @@ These ask whether a change that is likely to come tells its author every place i
 - **A50**: One version of each tool is named, and whatever else names or needs one fits it. The packages that have to go together do. The tools that no bot raises are at the newest version that has been out as long as the project waits before it takes one.
 - **A51**: Which paths belong to the server, and which to the app's own screens, is said the same way by all who decide it.
 
-## The Worker
+## The server
 
 - **A52**: Nothing that belongs to one request is kept in a variable outside its handler (a `let`, `Map`, `Set` or array at the top of a file), in the server or in what it imports.
 

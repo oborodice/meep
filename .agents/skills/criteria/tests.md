@@ -2,7 +2,7 @@
 
 Each item names what is right. `<skills>` stands for the folder that holds the skills.
 
-The items under "What a device keeps and sends", "The Worker", "What the app shows", "The build and the scripts" and "Everywhere" name code, most by what it does. Each asks this of that code: for every break that a person would notice, a test, the type check, the lint or something else that CI runs fails. The rest of an item names the promises that matter most. T99 asks for more: a test for each branch itself.
+The items under "What a device keeps and sends", "The server", "What the app shows", "The build and the scripts" and "Everywhere" name code, most by what it does. Each asks this of that code: for every break that a person would notice, a test, the type check, the lint or something else that CI runs fails. The rest of an item names the promises that matter most. T99 asks for more: a test for each branch itself.
 
 ## What runs
 
@@ -91,7 +91,7 @@ Every test that is added or changed.
 - **T54**: The names that devices already hold or that old and new versions share. When one changes, a test fails, or a comment at the name says what a change does.
 - **T55**: The entries and their groups: adding, the wait before saving, leaving, the trash, undoing, restoring, deleting for good, the order, and what arrives meanwhile.
 
-### The Worker
+### The server
 
 - **T56**: Every write: a request that comes twice, and one that another device's change came before.
 - **T57**: What devices write and ask for: each field that is written, kept or refused, what a deletion empties, and what a device asks for since the last time.

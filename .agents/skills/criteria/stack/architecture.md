@@ -35,7 +35,7 @@ A45 and A46, and A43 and A47 in part, come from Cloudflare's [Workers best pract
 - **A50** (mise, npm, Dependabot): Node.js in `mise.toml` fits `@types/node`, the workflows and what the scripts use. The tools that no bot raises are those in `mise.toml`, and mise itself in the workflows.
 - **A51** (Workers, Workbox): Those who decide it are `runWorkerFirst`, the Worker's routes, the Service Worker's `denylist`, `public/_headers` and the routes of the app.
 
-## The Worker
+## The server
 
 A52 and A53 come from Cloudflare's [Workers best practices](https://developers.cloudflare.com/workers/best-practices/workers-best-practices/).
 

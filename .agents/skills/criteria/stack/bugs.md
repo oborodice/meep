@@ -20,7 +20,7 @@
 - **B65** (Svelte): `bind:this` goes to an object or class property only when the property is `$state`: otherwise the dev build warns (`binding_property_non_reactive`). A class that only reads the element keeps it with `{@attach}` and forgets it when it is removed.
 - **B66** (Svelte): Removing a component also removes its `<svelte:window>` listeners: no other screen relies on them.
 
-## The Worker on its own
+## The server on its own
 
 - **B54** (SQL): The queries are right for `NULL` and for equal values in the order.
 
