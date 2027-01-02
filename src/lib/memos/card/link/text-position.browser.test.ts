@@ -26,6 +26,18 @@ function textareaLines(input: HTMLTextAreaElement): number {
   return (input.scrollHeight - PADDING * 2) / LINE;
 }
 
+// value を入れた入力欄と、同じ本文を入れて、その文字の並び方を写し続ける要素。
+// rows を1にすると、入力欄の scrollHeight が中身の高さになり、要素の高さと比べられる。
+function followedTextarea(value: string, rows?: number) {
+  const input = textarea(value, rows);
+  const copy = document.body.appendChild(document.createElement("div"));
+  onTestFinished(() => copy.remove());
+  Object.assign(copy.style, { whiteSpace: "pre-wrap", overflowWrap: "break-word" });
+  copy.textContent = value;
+  onTestFinished(followTextLayout(input, copy));
+  return { input, copy };
+}
+
 // このファイルの最初に置く。大きさの見張りは、最初の followTextLayout で1度だけ作るため、後ろに置くと、
 // その見張りが入力欄を持ち続けても失敗しない
 it("followTextLayout は、やめた入力欄を、ほかの入力欄に付いていく間も、メモリに残さない", async () => {
@@ -144,25 +156,13 @@ it("測った後に、見えない複製を残さない", () => {
 });
 
 it("followTextLayout で設定を写した要素は、入力欄と同じ所で折り返す(URL の下線の層に使う)", () => {
-  // 見える行を1行にし、入力欄の scrollHeight を中身の高さにする
-  const input = textarea("あ".repeat(20), 1);
-  const copy = document.body.appendChild(document.createElement("div"));
-  onTestFinished(() => copy.remove());
-  Object.assign(copy.style, { whiteSpace: "pre-wrap", overflowWrap: "break-word" });
-  copy.textContent = input.value;
-  onTestFinished(followTextLayout(input, copy));
+  const { input, copy } = followedTextarea("あ".repeat(20), 1);
   expect(copy.scrollHeight).toBe(input.scrollHeight);
   expect(textareaLines(input)).toBe(3);
 });
 
 it("いくつもの入力欄の幅が一度に変わっても、写した要素は、どれも自分の入力欄と同じ幅になる", async () => {
-  const pairs = ["あ", "い"].map((value) => {
-    const input = textarea(value);
-    const copy = document.body.appendChild(document.createElement("div"));
-    onTestFinished(() => copy.remove());
-    onTestFinished(followTextLayout(input, copy));
-    return { input, copy };
-  });
+  const pairs = ["あ", "い"].map((value) => followedTextarea(value));
   const widths = [150, 170];
   pairs.forEach(({ input }, i) => (input.style.width = `${widths[i]}px`));
   await expect.poll(() => pairs.map(({ copy }) => copy.offsetWidth)).toEqual(widths);
