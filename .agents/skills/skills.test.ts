@@ -69,8 +69,12 @@ describe("スクリプトが使うものの、working-rules の一覧", () => {
       code,
       /(?:\bfromProject(?:<[^;]*?>)?\(\s*|\bcommandOf\(|\bfrom )"([^."][^":]*)"/g,
     ).map((name) => name.replace("svelte/compiler", "svelte"));
+    // スクリプトを通さずに、文のコマンドが動かすもの
+    const commands = readdirSync(folder, { recursive: true, encoding: "utf8" })
+      .filter((path) => path.endsWith(".md"))
+      .flatMap((path) => allIn(readFileSync(new URL(path, folder), "utf8"), /`npx --no -- (\S+)/g));
     const listed = allIn(page, /^ {4}- (`[^:]*`):/gm).flatMap((line) => allIn(line, /`([^`]+)`/g));
-    expect(new Set(names)).toEqual(new Set(listed));
+    expect(new Set([...names, ...commands])).toEqual(new Set(listed));
   });
 
   // 一覧に書くまでもないもの: どの Unix にもあるコマンドと、smoke-test が自分の文で挙げる jq
