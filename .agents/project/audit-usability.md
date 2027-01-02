@@ -49,4 +49,6 @@ await server.stop();
 
 ### Judging the list
 
-The app's code is in `src/`, and the CSS that the project wrote is `src/app.css`.
+- The 4px of `nearlyAligned` are one step of Tailwind's spacing.
+- Without the network, go also through what Tailwind makes of the less common classes.
+- The app's code is in `src/`, and the CSS that the project wrote is `src/app.css`.

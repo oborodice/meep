@@ -12,6 +12,7 @@ import { LABELS } from "./working-rules/scripts/labels.ts";
 import { readSettings, SETTING_NAMES } from "./working-rules/scripts/settings.ts";
 import { PREPARE, worktreePath } from "./working-rules/scripts/worktree.ts";
 import { worktreesIn } from "../../scripts/worktree.ts";
+import * as stack from "../stacks/stack-svelte-cloudflare/scripts/settings.ts";
 import { AGENTS, filesIn, readIn, skillsIn } from "../test/sides.ts";
 import type { App } from "./audit-performance/scripts/app-file.ts";
 import type { Tour } from "./audit-usability/scripts/tour.ts";
@@ -355,6 +356,13 @@ it("working-rules は、プロジェクトが決められる値を、どれも�
   expect(listed.toSorted()).toEqual(SETTING_NAMES.toSorted());
 });
 
+it("決まった技術のスキルも、自分の値をどれも挙げ、ここの設定から読める", () => {
+  const listed = [...read("stack-svelte-cloudflare").matchAll(/^- `(\w+)`, /gm)];
+  expect(listed.map(([, name]) => name).toSorted()).toEqual(stack.SETTING_NAMES.toSorted());
+  // オブジェクトの名前を書き間違えると、どのスクリプトも、ないものとして進む
+  expect(stack.readSettings()).toHaveProperty("features");
+});
+
 // プロジェクトのファイルは、スキルの型を読み込めないため、形が合うことは、ここの型の確かめが見る
 it("監査に渡すプロジェクトのファイルは、スキルが求める形をしている", () => {
   const handed: Tour<(typeof tour.states)[number]> = tour;
@@ -442,7 +450,7 @@ it.each(viewpoints)("監査の専門家 %s は、その基準を読む", (viewpo
 
 // 基準のほかのスキルだけにある決まりは、書く人にもレビューにも届かない。left-out.md の番号は、決まりにしなかったもの
 it("基準のほかのスキルの文書と、基準の入口は、番号の付いた決まりを持たない", () => {
-  const pages = ["skills", "project"]
+  const pages = ["skills", "stacks", "project"]
     .flatMap((place) =>
       markdownIn(new URL(`.agents/${place}/`, root)).map((path) => `${place}/${path}`),
     )
@@ -464,7 +472,7 @@ it("基準のほかのスキルの文書と、基準の入口は、番号の付�
 });
 
 // what-to-read.ts は、項目のない見出しを出さない。そこにある文は、書く人にもレビューにも届かない。
-// 項目より後の、項目でない行(字下げした続き等)は、見出しのすぐ下の文に混ざり、どの項目のものか分からなくなる
+// 項目より後の、項目でない行は、すぐ上の項目の続きになる
 it("基準の文は、どれも、題のすぐ下か、項目のある見出しの下の、項目より前にある", () => {
   const misplaced = criteriaFiles.flatMap((path) =>
     readFileSync(urlOf(path), "utf8")
@@ -515,14 +523,15 @@ it("どのプロジェクトにも入れる基準の印は、どれも、多く�
     "GitHub",
     "GitHub Actions",
   ];
+  // security のこの項目の括弧は、どこから取ったかか、何についてか
+  const SOURCES = ["M1", "M2", "M4", "M5", "M6", "M7", "M8", "M15"];
   const marked = generalFiles.flatMap((path) =>
     [
       ...readFileSync(urlOf(path), "utf8").matchAll(
         /^(?: {2}- |- \*\*([^*]+)\*\* )\(([^)]+)\): .*$/gm,
       ),
     ]
-      // security の M の項目の括弧は、どこから取ったか
-      .filter(([, number]) => path !== "security.md" || !number?.startsWith("M"))
+      .filter(([, number]) => path !== "security.md" || !SOURCES.includes(number ?? ""))
       .map(([, number = "(part)", mark]) => `${path} ${number}: ${mark}`),
   );
   expect(marked).toContain("security.md 3.4.3: browsers");

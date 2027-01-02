@@ -6,6 +6,8 @@ user-invocable: false
 
 # Svelte on Cloudflare
 
+Only agents and other skills read this page. A person starts the skill for the work that they want done instead, such as the one that writes, reviews or audits a change.
+
 This skill takes as given that the project uses **Svelte, TypeScript, Vite, Cloudflare and npm**. Without one of these, it isn't made for the project.
 
 What is about **Vitest, Playwright or Oxlint** names that tool, and is left out where the project uses another one. A script that needs one then only says that the project doesn't use it. What the script would have found out, look into yourself.
@@ -18,7 +20,7 @@ It adds to skills that work in any project. They look for a folder `parts/` in t
 
 ## What a project sets
 
-`.agents/project/settings.json` in the root of the project holds short values as one JSON object. What only this skill reads stands there in an object of its own, under `stack-svelte-cloudflare`, and every value may be missing. One of the wrong form, or with a name that isn't listed here, stops the script with a message.
+`.agents/project/settings.json` in the root of the project holds short values as one JSON object. What only this skill reads stands there in an object of its own, under `stack-svelte-cloudflare`, and every value may be missing. One of the wrong form, or with a name that isn't listed here, stops the script with a message, and so does one of these at the top of the file. The scripts named here stand with the skills for any project so far, not in this one.
 
 - `features`, such as `["app/features"]`: folders in which each folder counts as a part of its own. Elsewhere, `dependencies.ts` tells parts apart down to the second level.
 - `lintWithin`, such as `["server"]`: top folders that have rules on what may import what inside them, so that `lint-gaps.ts` tries out each file and folder there. Without it, it tries out each top folder as a whole.

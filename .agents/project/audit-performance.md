@@ -39,7 +39,7 @@ To measure a request that isn't in the list, add it to [`requests.ts`](audit-per
 - **Part 4**: read the timers in `src/` and `shared/`, and `src/lib/sync/sync.ts`.
 - **Part 5**: read `shared/db/`, `shared/send.ts` and `shared/api.ts`. `server-usage.ts` prints the size of each answer.
 - **Part 6**: read `worker/schema.ts`, `worker/synced.ts` and every query in `worker/`.
-- **Part 7**: `node scripts/bundle-size.ts` prints the sizes of the files alone, and for P98 `node scripts/bundle-size.ts <tag>` those of a release.
+- **Part 7**: `node scripts/bundle-size.ts` prints the sizes of the files alone, and for P98 `node scripts/bundle-size.ts <tag>` those of a release. For P95, count what Tailwind's word matching adds.
 
 ## When something is missing
 

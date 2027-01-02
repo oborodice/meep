@@ -1,6 +1,6 @@
 # What was left out: Meep
 
-What was left out here beyond [the skill's page](../../skills/audit-bugs/left-out.md), by its headings.
+What was left out here beyond [the skill's page](../../skills/audit-bugs/left-out.md) and [that of the stack](../../stacks/stack-svelte-cloudflare/parts/audit-bugs/left-out.md), by their headings.
 
 ## Kinds of past bugs
 
@@ -13,7 +13,7 @@ What was left out here beyond [the skill's page](../../skills/audit-bugs/left-ou
 
 ## Svelte's pages
 
-- **Styling child components**: not used.
+- **Styling child components**: not used. **Values in `style:`**: C69 of `audit-refactoring`.
 - **Context instead of shared modules**: it protects users from each other on a server that renders pages; nothing here does.
 - **Async Svelte**: not used.
 - **Three facts about `$effect`**: one that reads only an object doesn't run again for a change inside it, it doesn't follow state that it makes itself, and in the function that it returns, state has its old value for a moment. No past bug came from these, so no item asks for them. The first that does is a reason to add one.

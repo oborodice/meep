@@ -1,6 +1,6 @@
 # What was left out: Meep
 
-What was left out here beyond [the skill's page](../../skills/audit-architecture/left-out.md), by its headings. A second Worker, an outside service or a second user would change much of this.
+What was left out here beyond [the skill's page](../../skills/audit-architecture/left-out.md) and [that of the stack](../../stacks/stack-svelte-cloudflare/parts/audit-architecture/left-out.md), by their headings. A second Worker, an outside service or a second user would change much of this.
 
 ## The project's documents
 

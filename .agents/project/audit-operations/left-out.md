@@ -1,6 +1,6 @@
 # What the criteria leave out: Meep
 
-What was left out here beyond [What the criteria leave out](../../skills/audit-operations/left-out.md), and why.
+What was left out here beyond [What the criteria leave out](../../skills/audit-operations/left-out.md) and [the stack's page](../../stacks/stack-svelte-cloudflare/parts/audit-operations/left-out.md), and why.
 
 - **Availability targets, on-call, incident reports**: one person uses a Meep and hosts it. The app works offline while the server is down.
 - **Staging and gradual deployments**: an owner deploys releases, for one user. What stands in for them is the rehearsal here and the tests before a release.

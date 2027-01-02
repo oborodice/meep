@@ -24,7 +24,7 @@ How much it is stands in the project's own criteria, and `audit-operations` judg
 
 ## The limits
 
-They stand at the top of the [criteria](../criteria/performance.md). Which of the platform's are meant stands with the items where another skill adds that, and which plan's in the project's own criteria. Read those of Core Web Vitals and of the platform anew in each run ([the references](#the-references)). When a page gives another number, that one counts, and it is worth a line under "The skill".
+They stand at the top of the [criteria](../criteria/performance.md). Which of the platform's are meant can stand with the items that another skill adds, and which plan's in the project's own criteria. Read those of Core Web Vitals and of the platform anew in each run ([the references](#the-references)). When a page gives another number, that one counts, and it is worth a line under "The skill".
 
 ### What the numbers mean
 
@@ -117,7 +117,7 @@ What has to hold stands in the criteria. An item that names a time is judged by 
   - For P76, run `EXPLAIN QUERY PLAN` as in [How a query is answered](trying-out.md#how-a-query-is-answered). For P84, only a deploy measures the startup time: list it for a person, with the size of the Worker's bundle.
   - For P78, add the rows that ten years leave to the filled database.
 - **Part 7**: take the files from the measurement of opening.
-  - For P91, look at what the files hold. For P95, use the browser's [coverage over every screen](trying-out.md#what-no-screen-uses), and count what Tailwind's word matching adds.
+  - For P91, look at what the files hold. For P95, use the browser's [coverage over every screen](trying-out.md#what-no-screen-uses).
   - For P98, compare the sizes at the last release with now, and name the change behind each kB; that answers P101 too. Its reason stands in its pull request, which [Bounds](../audit/common.md#bounds) lets you read.
 
 ## When something is missing

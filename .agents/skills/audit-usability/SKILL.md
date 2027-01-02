@@ -84,7 +84,7 @@ These, in [`look.ts`](scripts/look.ts), are each given a tab. Note the states an
 - **Targets under 44px** (`smallTargets`): the area that takes the press, found by trying the points around the middle of each control, so an area wider than the drawing counts. Where something around the control takes the press for it, such as a card around its text, the printed size is too small. Links with the class `link` within a sentence are left out.
 - **Text under something else** (`coveredText`): text that is still covered after scrolling it to the middle of the screen, and what covers it.
 - **Text cut off** (`cutText`): text beyond the edge of what holds it, with … or without a mark, and fields too small for what they hold. It doesn't see a fade: look at the picture. Text that the app folds on purpose is listed as well.
-- **Neighbors out of line** (`nearlyAligned`): two parts beside or below each other in one flex box or grid whose edges and middles all miss by up to 4px (one step of Tailwind's spacing; more is taken for a space left on purpose). Most of these can't be seen; look before you report one. It compares the boxes, not the text or icon drawn in them, and nothing that is placed in another way or lies in two such boxes: look at the pictures.
+- **Neighbors out of line** (`nearlyAligned`): two parts beside or below each other in one flex box or grid whose edges and middles all miss by up to 4px (more is taken for a space left on purpose). Most of these can't be seen; look before you report one. It compares the boxes, not the text or icon drawn in them, and nothing that is placed in another way or lies in two such boxes: look at the pictures.
 
 Take screenshots at other sizes and in other states with a script of your own, as [running-the-app.md](../audit/running-the-app.md#drive-it-with-a-script) describes. Give `newDevice` the option `bypassCSP: true` to change styles with `addStyleTag`: an app's policy may refuse them otherwise.
 
@@ -109,7 +109,7 @@ Harm is a control that can't be seen, reached or used, or a text that can't be r
 
 The script goes by names, in the built CSS and JavaScript: look up by hand what the HTML files use, and the syntax of the JavaScript. It can't see a feature that shares its name with an older one, an option built elsewhere than in the call, regular expressions, a different behavior under the same name, or bugs of an old version. When it lists properties that the data doesn't know, or the build uses something newer than the date beside `DATA_VERSION` in the script, name a newer version with `--data`.
 
-Without the network, say so in the line for U70, and go through the CSS that the project wrote (with Tailwind, also what it makes of the less common classes) with what you know, marked as unproven.
+Without the network, say so in the line for U70, and go through the CSS that the project wrote with what you know, marked as unproven.
 
 ### Under each heading
 

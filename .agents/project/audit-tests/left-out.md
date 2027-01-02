@@ -1,12 +1,12 @@
 # What was left out: Meep
 
-What was left out here beyond [the skill's page](../../skills/audit-tests/left-out.md), by its headings and one of its own.
+What was left out here beyond [the skill's page](../../skills/audit-tests/left-out.md) and [that of the stack](../../stacks/stack-svelte-cloudflare/parts/audit-tests/left-out.md), by their headings and one of its own.
 
 ## TESTING.md
 
 - **Which project a file belongs to**: `tests/vitest.config.test.ts` checks that it is exactly one. Whether it is the right one shows when it runs.
 
-## Checks that others have
+## Oxlint's rules for tests
 
 - **Skipped, focused and commented-out tests**: `npm run lint` stops the first two.
 

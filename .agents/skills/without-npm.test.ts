@@ -6,10 +6,7 @@ const NPM =
   /\b(?:npm|npx|node_modules|format:check)\b|\bpackage(?:-lock)?\.json\b|(["`])(?:check|lint)\1/;
 
 // npm を使ってよいもの: 決まった技術の側にあるか、そちらへ移すもの(isUnmoved)と、ここに残る audit-sync
-const mayUseNpm = (path: string) =>
-  isUnmoved(`skills/${path}`) ||
-  path.startsWith("audit-sync/") ||
-  path === "audit-security/stack.md";
+const mayUseNpm = (path: string) => isUnmoved(`skills/${path}`) || path.startsWith("audit-sync/");
 
 // ほかに npm を書いてよい所と、その言葉
 const ALLOWED: [file: string, text: RegExp][] = [

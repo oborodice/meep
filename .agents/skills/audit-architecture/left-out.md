@@ -2,7 +2,7 @@
 
 First read `.agents/project/audit-architecture/left-out.md` in the root of the project, if it exists: it says what was left out there beyond this page.
 
-What the references of the criteria ([architecture.md](../criteria/architecture.md)) hold that isn't in them, and why.
+What the references of the criteria ([architecture.md](../criteria/architecture.md)) hold that isn't in them, and why. What was left out of the guide on a tool, such as a framework or a platform, stands in the page that `what-to-read.ts --viewpoint` names together with this one, if it names one.
 
 [Where rules go](../working-rules/where-rules-go.md#leaving-a-rule-out-of-an-audit) says which reasons count for the project's own documents. What another reference asks is in the criteria when it is about how files, folders, settings or versions fit together, and two people who look would agree whether it holds.
 
@@ -11,17 +11,6 @@ What the references of the criteria ([architecture.md](../criteria/architecture.
 - **The limits of the platform's plan**: `audit-performance` (P71 to P84) and `audit-operations` (part 4).
 - **Contents of the logs, image caching, EXIF**: `audit-security` (16.2.5, 14.3.2, M2).
 - **What coding agents follow**: `audit-docs` (W64).
-
-## Workers best practices
-
-As of 2026-12-17.
-
-- **Workers Logs**: `audit-operations` (K75, K77).
-- **Source maps**: Cloudflare's Vite plugin makes them for the Worker by default since 1.64.0 (at 2.2.3 only while `observability` is on, which K75 of `audit-operations` asks for), and the deploy uploads them. That none is served is 13.4.1 of `audit-security`.
-- **Secrets, Web Crypto and capped bodies**: `audit-security` (13.3.1, 7.2.1, 11.2.1, 5.2.1). **Streaming**: `audit-performance` (P81).
-- **Static assets, bindings instead of REST APIs**: A24 and A51 look at how they are used.
-- **`waitUntil` for work after the response**: A53 looks at promises that nobody waits for.
-- **Testing in the Workers runtime**: `audit-tests`.
 
 ## Zalando's chapter on compatibility
 
