@@ -42,11 +42,17 @@ it("何度も足した名前は、初めに足したコミットで1度だけ出
   ]);
 });
 
-it("見本(.dev.vars.example)と、似ているだけの名前は、数に入れるだけにする", () => {
-  const names = [".dev.vars.example", "worker/env.ts", "worker/image-keys.ts", "docs/id_rsa.md"];
+it("見本と、似ているだけの名前は、数に入れるだけにする", () => {
+  const names = [
+    ".dev.vars.example",
+    ".env.sample",
+    "worker/env.ts",
+    "worker/image-keys.ts",
+    "docs/id_rsa.md",
+  ];
   expect(main([], historyOf(names))).toBe(0);
   expect(vi.mocked(console.log).mock.calls).toEqual([
-    ["Looked at 4 file names"],
+    ["Looked at 5 file names"],
     ["None is named like a secret file"],
   ]);
 });

@@ -1,3 +1,15 @@
 {
-  "requiredChecks": ["static", "test"]
+  "requiredChecks": ["static", "test"],
+  "runtimes": ["src", "sw", "worker"],
+  "shared": "shared",
+  "features": ["src/lib", ".agents/skills"],
+  "lintWithin": ["worker"],
+  "apiDescription": "openapi.yml",
+  "migrations": "migrations/*.sql",
+  "keptNames": "meep",
+  "databaseVersion": "DB_VERSION",
+  "guardSwitches": ["allowFocusLoss"],
+  "ciWorkflow": "ci.yml",
+  "buildOutput": ".cloudflare/output",
+  "servedFiles": ".cloudflare/output/v1/workers/default/assets"
 }

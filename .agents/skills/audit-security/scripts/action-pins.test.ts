@@ -40,6 +40,11 @@ it("固定したコミットが、横に書いた版のものなら、そう出�
   ]);
 });
 
+it("ワークフローが1つも Action を使わなければ、そう言って 0 で終わる", () => {
+  expect(main([], fakeShell([GREP]))).toBe(0);
+  expect(printed).toEqual(["No workflow here uses an Action"]);
+});
+
 it("同じ Action は1つにまとめ、使う所を全部出す", () => {
   const line = `uses: o/act@${SHA} # v1.2.0`;
   expect(main([], shellFor([line, `  - ${line}`]))).toBe(0);
@@ -104,8 +109,10 @@ it("読み取れない行は、そのまま出して 1 で終わる。コメン�
 });
 
 it("使う所を探せなければ、理由を出して 1 で終わる", () => {
-  expect(main([], fakeShell([GREP]))).toBe(1);
-  expect(console.error).toHaveBeenCalledWith(`failed: ${GREP}`);
+  const output = "fatal: not a git repository\n";
+  const attempt = () => ({ succeeded: false, output, stopped: false });
+  expect(main([], { ...fakeShell([]), attempt })).toBe(1);
+  expect(console.error).toHaveBeenCalledWith("fatal: not a git repository");
 });
 
 it.each([[["ci.yml"]], [["--all"]]])(

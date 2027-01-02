@@ -8,6 +8,7 @@ import * as failures from "./.agents/skills/audit/scripts/app/failures.ts";
 import * as files from "./.agents/skills/audit/scripts/app/files.ts";
 import * as input from "./.agents/skills/audit/scripts/app/input.ts";
 import * as inspect from "./.agents/skills/audit-bugs/scripts/inspect.ts";
+import { readApi } from "./.agents/project/audit-bugs/scripts/read-api.ts";
 
 const server = await app.startServer(4473); // a free port of your own
 const browser = await app.startBrowser();
@@ -24,7 +25,7 @@ await browser.close();
 await server.stop();
 ```
 
-`await inspect.readApi(tab)` is what the Worker got, read through `/api/v1`. Give it a path for another request, such as `"memos?category=<id>"`.
+`await readApi(tab)` is what the Worker got, read through `/api/v1`. Give it a path for another request, such as `"memos?category=<id>"`.
 
 ## Typing through an IME
 

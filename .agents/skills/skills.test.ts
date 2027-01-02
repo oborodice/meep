@@ -1,9 +1,10 @@
 import { execFileSync } from "node:child_process";
 import { existsSync, readdirSync, readFileSync, realpathSync } from "node:fs";
-import { basename, dirname, join, relative, sep } from "node:path";
+import { basename, dirname, join, sep } from "node:path";
 import { fileURLToPath } from "node:url";
 import { describe, expect, it } from "vitest";
 import { readSource } from "./audit/scripts/code/code-files.ts";
+import { readImports } from "./audit/scripts/code/imports.ts";
 import { allViewpoints, readCriteria } from "./audit/scripts/criteria.ts";
 import { numbersOf } from "./audit/scripts/item-numbers.ts";
 import { checkSections } from "./work-issue/scripts/publish.ts";
@@ -181,6 +182,12 @@ describe.each([
 
 // スクリプトも、プロジェクトのスクリプトと、import でも道のりでも互いに指さなくなったスキル。監査のものは、終えたらここに足す
 const FREED_SCRIPTS = [
+  "audit-architecture",
+  "audit-bugs",
+  "audit-docs",
+  "audit-refactoring",
+  "audit-security",
+  "audit-tests",
   "merge-pr",
   "review-pr",
   "smoke-test",
@@ -189,34 +196,36 @@ const FREED_SCRIPTS = [
   "working-rules",
 ];
 const skillsFolder = fileURLToPath(new URL(".agents/skills/", root));
-// import の行き先。import("…") と、型だけのものも
-const importsOf = (code: string) =>
-  [...code.matchAll(/\b(?:from|import)\s*\(?\s*"([^"\n]+)"/g)].map(([, target]) => target!);
+// 道のりは、どれもスキルのフォルダから
+const readInSkills = (path: string) => readSource(join(skillsFolder, path));
 
 describe.each(FREED_SCRIPTS)("スキル %s のスクリプト", (skill) => {
-  const folder = join(skillsFolder, skill, "scripts");
-  const files = readdirSync(folder, { recursive: true, encoding: "utf8" })
+  const files = readdirSync(join(skillsFolder, skill, "scripts"), {
+    recursive: true,
+    encoding: "utf8",
+  })
     .filter((path) => path.endsWith(".ts"))
-    .map((path) => join(folder, path));
-  const nameOf = (file: string) => relative(skillsFolder, file);
-  const isForTests = (file: string) => /\.test\.ts$|\/test\//.test(nameOf(file));
+    .map((path) => `${skill}/scripts/${path.split(sep).join("/")}`);
+  const isForTests = (path: string) => /\.test\.ts$|\/test\//.test(path);
 
   // import でたどれるファイル(監査のスキルにあるものも)と、そこにある、スキルの外への import
   const reached = new Set(files);
   const outside: string[] = [];
-  for (const file of reached) {
-    for (const target of importsOf(readFileSync(file, "utf8"))) {
-      const path = join(dirname(file), target);
-      if (target.startsWith(".") && path.startsWith(skillsFolder)) reached.add(path);
-      else if (!/^node:|^vitest$/.test(target)) outside.push(`${nameOf(file)}: ${target}`);
+  // name が空なのは、スキルの外のファイル。パッケージの型だけのものは、動かすときに消え、中身は、動かしたプロジェクトから読む
+  const isAllowed = (name: string, types: boolean) =>
+    name !== "" && (types || /^node:|^vitest$/.test(name));
+  for (const path of reached) {
+    for (const { file, package: name = "", types } of readImports([path], readInSkills)) {
+      if (file !== undefined && !file.startsWith("../")) reached.add(file);
+      else if (!isAllowed(name, types)) outside.push(`${path}: ${file ?? name}`);
     }
   }
 
   it("import でたどれるのは、スキルのファイルと、Node.js と、テストの道具だけ", () => {
-    // 型だけ。中身は、動かしたプロジェクトから読む
-    const types = ["svelte/compiler", "vite"].map((name) => `audit/scripts/code/tree.ts: ${name}`);
+    // 画面で動く関数のテストは、本物のブラウザを使う
+    const browser = (found: string) => found.endsWith(".browser.test.ts: playwright");
     expect(files).not.toEqual([]);
-    expect(outside.filter((found) => !types.includes(found))).toEqual([]);
+    expect(outside.filter((found) => !browser(found))).toEqual([]);
   });
 
   // テストは、例として道のりを書く
@@ -232,19 +241,19 @@ describe.each(FREED_SCRIPTS)("スキル %s のスクリプト", (skill) => {
     const wrong = [...reached]
       .filter((file) => !isForTests(file))
       .flatMap((file) =>
-        readFileSync(file, "utf8")
+        readInSkills(file)
           .split("\n")
           .filter((line) => bound.test(line))
-          .map((line) => `${nameOf(file)}: ${line}`),
+          .map((line) => `${file}: ${line}`),
       );
     expect(wrong).toEqual([]);
   });
 
   // ないと、package.json に "type": "commonjs" のあるプロジェクト(npm init が書く)の中で、動かない
   it("package.json が、どのプロジェクトの中でも、モジュールとして読ませる", () => {
-    const folders = new Set([...reached].map((file) => nameOf(file).split("/", 2).join("/")));
+    const folders = new Set([...reached].map((file) => file.split("/", 2).join("/")));
     for (const each of folders) {
-      const text = readFileSync(join(skillsFolder, each, "package.json"), "utf8");
+      const text = readInSkills(`${each}/package.json`);
       expect(JSON.parse(text)).toEqual({ type: "module" });
     }
   });
@@ -255,11 +264,15 @@ it("プロジェクトのコードと設定は、外し終えたスキルのス�
     .split("\0")
     .filter((path) => /\.(?:[jt]s|svelte|json|ya?ml|toml)$/.test(path))
     .filter((path) => !path.startsWith(".agents/skills/") && existsSync(new URL(path, root)));
-  const pointing = new RegExp(`skills>?/(?:${FREED_SCRIPTS.join("|")})/`);
+  const pointing = (path: string) =>
+    // ここだけのスクリプトは、まだ外し終えていないスキルも指さない
+    path.startsWith(".agents/project/")
+      ? /skills>?\/[\w-]+\/scripts\//
+      : new RegExp(`skills>?/(?:${FREED_SCRIPTS.join("|")})/`);
   expect(files).toEqual(expect.arrayContaining(["scripts/deploy.ts", ".github/workflows/ci.yml"]));
-  expect(files.filter((path) => pointing.test(readFileSync(new URL(path, root), "utf8")))).toEqual(
-    [],
-  );
+  expect(
+    files.filter((path) => pointing(path).test(readFileSync(new URL(path, root), "utf8"))),
+  ).toEqual([]);
 });
 
 // スキルは、ここのファイルを名前で指せないので、ずれたら、ここで分かるようにする

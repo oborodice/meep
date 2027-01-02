@@ -1,4 +1,4 @@
-// ファイルの壊し方の候補を並べ、選んだものを、scripts/break-check.ts の --list が読む形で出す
+// ファイルの壊し方の候補を並べ、選んだものを、壊してテストを流す道具に渡せる一覧にする
 import { readArgs, showUsage } from "../../working-rules/scripts/args.ts";
 import { printFailure } from "../../working-rules/scripts/failure.ts";
 import { realShell, type Shell } from "../../working-rules/scripts/shell.ts";
@@ -10,9 +10,9 @@ const USAGE = `usage: node <skills>/audit-tests/scripts/breaks.ts <file>…
        node <skills>/audit-tests/scripts/breaks.ts <file>:<numbers>… [--tests <paths>]
 Without numbers, lists ways to break each file: a condition that is always true or false, a part of
 a condition left out, a limit moved by one, a statement or an attribute removed, an await dropped.
-With them, such as src/a.ts:3,7-9, prints those as the list that scripts/break-check.ts reads with
---list. Each runs its file's own tests, or without any, those that import it. --tests names others
-for all of them, such as src/,shared/.`;
+With them, such as <file>:3,7-9, prints those as a JSON list for the project's tool that tries breaks, or
+to make by hand: in each "file", put "replace" in place of the one "search", and run the "tests". These are
+the file's own tests, or without any, those that import it. --tests names others for all, separated by commas.`;
 // 一覧で見せる、壊す所の長さ
 const SHOWN_CHARS = 90;
 
@@ -76,7 +76,7 @@ const oneLine = (code: string) => {
 const shown = (source: string, edit: Edit) =>
   `${lineAt(source, edit.start)}: ${oneLine(source.slice(edit.start, edit.end))} -> ${oneLine(edit.text) || "(removed)"}`;
 
-// break-check は、探す文字が1か所だけにあることを求める。1か所になるまで、前後の行を足す
+// 道具は、探す文字が1か所だけにあることを求める。1か所になるまで、前後の行を足す
 function uniqueSearch(source: string, edit: Edit): { search: string; replace: string } {
   let start = source.lastIndexOf("\n", edit.start) + 1;
   const lineEnd = (from: number) => {
@@ -114,7 +114,7 @@ interface Choice {
   numbers?: string;
 }
 
-// "src/a.ts:3,7-9" を、ファイルと番号に分ける
+// "a.ts:3,7-9" を、ファイルと番号に分ける
 function readChoice(arg: string): Choice {
   const colon = arg.indexOf(":");
   return colon === -1
@@ -140,7 +140,7 @@ function testsImporting(file: string, shell: Shell, readFile: typeof readSource)
   return tests;
 }
 
-// 選んだ番号の壊し方を、break-check の一覧の形にする
+// 選んだ番号の壊し方を、一覧の形にする
 function chosenBreaks(file: string, source: string, numbers: string) {
   const edits = editsIn(file, source);
   return readNumbers(file, numbers, edits.length).map((number) => ({

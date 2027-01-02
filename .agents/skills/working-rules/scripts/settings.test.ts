@@ -42,6 +42,11 @@ it.each(['"a"', "[1]", '[""]', "{}", "null"])(
   },
 );
 
+it.each(["[]", '""', "1"])("1つの名前でない値なら(%s)、形を言って投げる", (value) => {
+  expect(settingsOf('{ "shared": "common" }')).toEqual({ shared: "common" });
+  expect(() => settingsOf(`{ "shared": ${value} }`)).toThrow("shared has to be a name");
+});
+
 it("知らない名前なら、書き間違いを見逃さず、読める名前を言って投げる", () => {
   expect(() => settingsOf('{ "requiredCheck": [] }')).toThrow(
     /no skill reads "requiredCheck"\. The values are: requiredChecks/,

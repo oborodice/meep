@@ -3,6 +3,7 @@ import { WRONG_ARGS } from "../../working-rules/scripts/args.ts";
 import { fakeShell } from "../../working-rules/scripts/test/fake-shell.ts";
 import { main } from "./ci-history.ts";
 
+const settings = () => ({ ciWorkflow: "ci.yml" });
 const API = "gh api repos/{owner}/{repo}/actions";
 const LOG = "gh api --allow-escape-sequences repos/{owner}/{repo}/actions/jobs";
 
@@ -89,7 +90,7 @@ describe("落ちたテスト", () => {
         [`${LOG}/31/logs`]: [fail("c.test.ts > だめ"), fail("a.test.ts > よ")].join("\n"),
       },
     );
-    expect(main([], shell)).toBe(0);
+    expect(main([], shell, settings)).toBe(0);
     expect(under(UNSTEADY)).toEqual([
       "unit a.test.ts > よ (in 1 topic, 2 other, 3 topic)",
       "unit b.test.ts > く (in 1 topic)",
@@ -107,7 +108,7 @@ describe("落ちたテスト", () => {
       args.at(-1)?.includes("/21/")
         ? { succeeded: false, output: "gh: HTTP 410", stopped: false }
         : shell.attempt(command, args);
-    expect(main([], { ...shell, attempt })).toBe(0);
+    expect(main([], { ...shell, attempt }, settings)).toBe(0);
     expect(under(OTHERS)).toEqual([
       "the job static, outside the tests (in 1 topic)",
       "the job test (its log can't be read) (in 2 topic)",
@@ -124,7 +125,7 @@ describe("落ちたテスト", () => {
       args.includes("--allow-escape-sequences")
         ? { succeeded: false, output: "unknown flag: --allow-escape-sequences", stopped: false }
         : shell.attempt(command, args);
-    expect(main([], { ...shell, attempt })).toBe(0);
+    expect(main([], { ...shell, attempt }, settings)).toBe(0);
     expect(under(OTHERS)).toEqual(["unit a.test.ts > よ (in 1 topic)"]);
   });
 });
@@ -134,7 +135,7 @@ it("job ごとに、通った回の時間の真ん中と、一番長いものを
     [`${API}/runs/1/jobs`]: jobs(job(11, "test", "success", 200), job(12, "auto-merge", "skipped")),
     [`${API}/runs/2/jobs`]: jobs(job(21, "test", "success", 100)),
   });
-  expect(main([], shell)).toBe(0);
+  expect(main([], shell, settings)).toBe(0);
   expect(under("Seconds that each job took")).toEqual([
     "test: 100 in the middle, 200 at most",
     "static: 40 in the middle, 40 at most",
@@ -148,12 +149,12 @@ it("時間は、通った回の新しい方から20回だけ見る", () => {
     `${API}/runs/${id}/jobs`,
     jobs(job(id, "test", "success", seconds(i))),
   ]);
-  expect(main([], history(passed, Object.fromEntries(times)))).toBe(0);
+  expect(main([], history(passed, Object.fromEntries(times)), settings)).toBe(0);
   expect(under("Seconds that each job took")).toEqual(["test: 100 in the middle, 100 at most"]);
 });
 
 it("main の最後の回のコミットと、流れたテストの数を出す", () => {
-  expect(main([], history([run(1, "cancelled")]))).toBe(0);
+  expect(main([], history([run(1, "cancelled")]), settings)).toBe(0);
   expect(printed()).toContain("The last run on main that passed, at sha9");
   expect(under("The last run on main")).toEqual([
     "Test Files 2 passed (2)",
@@ -162,7 +163,7 @@ it("main の最後の回のコミットと、流れたテストの数を出す",
 });
 
 it("main の最後の回から、遅いファイルとテストを、遅いものから出す", () => {
-  expect(main([], history([]))).toBe(0);
+  expect(main([], history([]), settings)).toBe(0);
   expect(under("Slowest files")).toEqual([
     "1200ms unit src/b.test.ts (1 test)",
     "900ms unit src/a.test.ts (12 tests | 1 skipped)",
@@ -172,23 +173,46 @@ it("main の最後の回から、遅いファイルとテストを、遅いも�
 
 it("遅いテストは、15個まで出す", () => {
   const slow = Array.from({ length: 16 }, (_, i) => line(`   ✓ テスト${i} ${400 + i}ms`));
-  expect(main([], history([], { [`${LOG}/91/logs`]: slow.join("\n") }))).toBe(0);
+  slow.push(line(" Tests  16 passed (16)"));
+  expect(main([], history([], { [`${LOG}/91/logs`]: slow.join("\n") }), settings)).toBe(0);
   const shown = under("Slowest tests");
   expect(shown).toHaveLength(15);
   expect(shown.at(-1)).toBe("401ms テスト1");
 });
 
+it("設定にワークフローの名前がなければ、どのワークフローの回も読む", () => {
+  const other = run(10, "success", 1, "main");
+  const shell = fakeShell([], {
+    [`${API}/runs?per_page=100`]: JSON.stringify({ workflow_runs: [other, MAIN] }),
+    // テストのない、ほかのワークフロー
+    [`${API}/runs/10/jobs`]: jobs(job(100, "codeql", "success")),
+    ...ON_MAIN,
+    [`${API}/runs/9/jobs`]: jobs(job(91, "test", "success"), job(90, "static", "success")),
+  });
+  expect(main([], shell, () => ({}))).toBe(0);
+  expect(printed()).toContain("The last run on main that passed, at sha9");
+});
+
+it("結果のない回が続けば、10回でやめて、そう言う", () => {
+  const others = Array.from({ length: 10 }, (_, i) => run(100 + i, "success", 1, "main"));
+  const none = Object.fromEntries(others.map(({ id }) => [`${API}/runs/${id}/jobs`, jobs()]));
+  expect(main([], history(others, none), settings)).toBe(1);
+  expect(console.error).toHaveBeenCalledWith(
+    expect.stringContaining("in the last 10 runs on main"),
+  );
+});
+
 it("main の回のログがなければ、そう伝えて 1 で終わる", () => {
   const runs = JSON.stringify({ workflow_runs: [run(1, "cancelled", 1, "main")] });
-  expect(main([], fakeShell([], { [`${API}/workflows/ci.yml/runs`]: runs }))).toBe(1);
+  expect(main([], fakeShell([], { [`${API}/workflows/ci.yml/runs`]: runs }), settings)).toBe(1);
   expect(console.error).toHaveBeenCalledWith(
-    'no log of the job "test" on main in the last 100 runs',
+    "no log with the results of Vitest in the last 10 runs on main that passed, of the last 100 runs",
   );
 });
 
 it("GitHub から読めなければ、理由を出して 1 で終わる", () => {
   const first = `${API}/workflows/ci.yml/runs?per_page=100`;
-  expect(main([], fakeShell([first]))).toBe(1);
+  expect(main([], fakeShell([first]), settings)).toBe(1);
   expect(console.error).toHaveBeenCalledWith(`failed: ${first}`);
 });
 

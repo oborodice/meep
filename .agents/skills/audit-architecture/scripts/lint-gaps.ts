@@ -1,13 +1,20 @@
-// .oxlintrc.json が止めない import を並べる。止めるべきものかは決めない(.agents/skills/criteria/**/architecture.md の A1)
+// .oxlintrc.json が止めない import を並べる。止めるべきものかは決めない(スキル criteria の architecture の A1)
 import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { dirname, join, posix, resolve } from "node:path";
 import { readArgs, showUsage } from "../../working-rules/scripts/args.ts";
 import { printFailure } from "../../working-rules/scripts/failure.ts";
+import {
+  readSettings,
+  type Settings,
+  SETTINGS_FILE,
+} from "../../working-rules/scripts/settings.ts";
 import { realShell, type Shell } from "../../working-rules/scripts/shell.ts";
 import {
   codeFiles,
   isTest,
+  listedPackages,
+  readIfThere,
   readSource,
   type ReadFile,
 } from "../../audit/scripts/code/code-files.ts";
@@ -15,8 +22,8 @@ import {
 const USAGE = `usage: node <skills>/audit-architecture/scripts/lint-gaps.ts
 Prints which imports .oxlintrc.json lets through: it writes files that import, for each code file that isn't a test
 and for a new one in each folder, into a temporary folder, and runs oxlint there once. Each of them imports:
-- by relative path: each .ts file at the root and in worker/, and a new one in each folder at the top and in worker/,
-  for .agents/ also through .claude/skills/
+- by relative path: each code file at the root, and a new one in each folder at the top, for .agents/ also through
+  .claude/skills/; of the folders that lintWithin in ${SETTINGS_FILE} names, each file and folder in them too
 - by name: each package in package.json, and node:fs
 A folder stands for the new file in it and for all of its files that aren't named elsewhere. Under it:
 - "passes": what lint refuses in no spelling
@@ -35,7 +42,7 @@ interface Target {
 }
 
 function fileTarget(path: string): Target {
-  const bare = `/${path.replace(/\.ts$/, "")}`;
+  const bare = `/${path.replace(/\.[cm]?[jt]sx?$/, "")}`;
   return { name: path, spellings: [bare, `${bare}.ts`, `${bare}.js`] };
 }
 
@@ -53,11 +60,15 @@ const folderTarget = (path: string): Target => ({
 
 const packageTarget = (name: string): Target => ({ name, spellings: [name, `${name}/sub`] });
 
-// 1つずつ試すのは、docs/ARCHITECTURE.md が、中のものどうしの読み込みを決めている所(一番上と worker/)だけ
-function targetsOf(files: readonly string[], packages: readonly string[]): Target[] {
+// within は、中のものも1つずつ試すフォルダ: 中のものどうしの読み込みに、決まりのある所
+function targetsOf(
+  files: readonly string[],
+  packages: readonly string[],
+  within: readonly string[],
+): Target[] {
   const inside = files.flatMap((path) => {
     const [top, ...rest] = path.split("/");
-    return top === "worker" ? [top, posix.join(top, rest[0])] : [top];
+    return within.includes(top) ? [top, posix.join(top, rest[0])] : [top];
   });
   const paths = [...new Set(inside)].sort();
   return [
@@ -130,23 +141,27 @@ function describePassing(
     .join("\n");
 }
 
-function printGaps(shell: Shell, readFile: ReadFile): void {
-  const files = codeFiles(shell).filter((path) => !isTest(path));
-  const { dependencies, devDependencies } = JSON.parse(readFile("package.json")) as Record<
-    string,
-    Record<string, string>
-  >;
+const topOf = (path: string): string => path.split("/")[0];
+
+function printGaps(shell: Shell, readFile: ReadFile, { lintWithin = [] }: Settings): void {
+  const config = readIfThere(readFile, CONFIG);
+  if (config === undefined) throw new Error(`there is no ${CONFIG} here to try out`);
+  const every = codeFiles(shell);
+  const files = every.filter((path) => !isTest(path));
+  // テストしかないフォルダは、files には入らない
+  const withCode = new Set(files.map(topOf));
+  const onlyTests = [...new Set(every.map(topOf))].filter((folder) => !withCode.has(folder));
   const targets = targetsOf(
-    // tests/ にはテストしかなく、files には入らない
-    [...files, `tests/${NEW_FILE}`],
-    Object.keys({ ...dependencies, ...devDependencies }),
+    [...files, ...onlyTests.map((folder) => `${folder}/${NEW_FILE}`)],
+    listedPackages(readFile),
+    lintWithin,
   );
   const spellings = targets.flatMap((target) => target.spellings);
   const newFiles = [...new Set(files.map(newFileBeside))];
   const sources = new Map(
     [...newFiles, ...files].map((path) => [path, sourceOf(path, spellings)] as const),
   );
-  const refused = refusedLines(shell, readFile(CONFIG), sources);
+  const refused = refusedLines(shell, config, sources);
 
   const resultOf = (from: string): string =>
     describePassing(
@@ -160,11 +175,16 @@ function printGaps(shell: Shell, readFile: ReadFile): void {
   }
 }
 
-export function main(args: string[], shell: Shell, readFile = readSource): number {
+export function main(
+  args: string[],
+  shell: Shell,
+  readFile = readSource,
+  settings = readSettings,
+): number {
   const read = readArgs({}, ({ positionals }) => positionals.length === 0, args);
   if ("help" in read) return showUsage(USAGE, read);
   try {
-    printGaps(shell, readFile);
+    printGaps(shell, readFile, settings());
     return 0;
   } catch (error) {
     printFailure(error);

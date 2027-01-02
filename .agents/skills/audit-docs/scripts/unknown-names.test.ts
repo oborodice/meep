@@ -22,10 +22,11 @@ function linesFor(text: string, args = ["docs/A.md"]): string[] {
   const shell = fakeShell([], {
     "git ls-files *.md": "docs/A.md\ndocs/B.md",
     // .claude/skills/ の下は、フォルダへのリンクで、読むと失敗する
-    "git ls-files": [...Object.keys(FILES), ".claude/skills/work"].join("\n"),
+    "git ls-files": [...Object.keys(FILES), ".claude/skills/work", "module"].join("\n"),
   });
   const readFile = (path: string) => {
     if (path === "docs/A.md") return text;
+    if (path === "module") throw Object.assign(new Error("a folder"), { code: "EISDIR" });
     const content = FILES[path];
     if (content === undefined) throw new Error(`can't read ${path}`);
     return content;
