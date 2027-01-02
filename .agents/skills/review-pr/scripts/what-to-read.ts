@@ -138,6 +138,7 @@ function headingsOf(groups: Group[]): string[] {
 
 const itemsOf = (groups: Group[], readFile: ReadFile): string[] => [
   `Items of the criteria: ${countItems(groups)}`,
+  "Read an entry, a device or a screen in an item as what comes nearest to it in this project.",
   ...groups.flatMap((group, i) => [
     ...(group.viewpoint === groups[i - 1]?.viewpoint
       ? []
