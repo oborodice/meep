@@ -36,13 +36,18 @@ function load(): Loaded {
 }
 const loaded = load();
 
+// 手元のデータを消したりビルドしたりするスクリプトは、その前にこれを呼ぶ。Playwright がなければ、わけを投げる
+export function needPlaywright(): typeof import("playwright") {
+  if ("error" in loaded) throw loaded.error;
+  return loaded.playwright;
+}
+
 // args は、Chromium の起動の引数。options は、Playwright の launch のほかの設定
 export async function startBrowser(
   args: string[] = [],
   options: Omit<LaunchOptions, "args"> = {},
 ): Promise<Browser> {
-  if ("error" in loaded) throw loaded.error;
-  return loaded.playwright.chromium.launch({ ...options, args });
+  return needPlaywright().chromium.launch({ ...options, args });
 }
 
 // 指で触る、画面の狭いスマホ。newDevice に渡す

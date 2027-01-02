@@ -18,8 +18,16 @@ export const inProject = (path: string): string => join(projectRoot(), path);
 // 使うパッケージが、プロジェクトにないか、読み込めない
 export class NoPackage extends Error {}
 
+// 足りないパッケージを入れるコマンドを勧める文。プロジェクトを変えるので、スクリプトは自分では入れない。
+// names には、svelte/compiler のような、中の道のりがあってもよい。svelte だけは勧めない: 部品を書くプロジェクトなら、もう入っている
+export function howToAdd(...names: string[]): string {
+  const packages = names.map((name) => name.split("/", name.startsWith("@") ? 2 : 1).join("/"));
+  if (packages.includes("svelte")) return "";
+  return `. Once the project's owner agrees, this adds it: npm install -D ${packages.join(" ")}`;
+}
+
 const lacksPackage = (name: string) =>
-  new NoPackage(`the project lacks the package ${name}, which this script needs`);
+  new NoPackage(`the project lacks the package ${name}, which this script needs${howToAdd(name)}`);
 
 // スキルはパッケージを持たないため、動かしたプロジェクトのものを使う。T は、その中身の型
 export function fromProject<T>(name: string): T {

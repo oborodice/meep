@@ -3,6 +3,7 @@ import type { Parser as AcornParser } from "acorn";
 import { failureText } from "../../../working-rules/scripts/failure.ts";
 import {
   fromProject,
+  howToAdd,
   NoPackage,
   versionInProject,
 } from "../../../working-rules/scripts/project.ts";
@@ -33,7 +34,7 @@ function problemWith(name: string, oldest: string): string | undefined {
 
 const unusable = (problems: string) =>
   new NoPackage(
-    `the project lacks what reads its JavaScript and TypeScript (${problems}). This adds it: npm install -D ${Object.keys(OLDEST).join(" ")}`,
+    `the project lacks what reads its JavaScript and TypeScript (${problems})${howToAdd(...Object.keys(OLDEST))}`,
   );
 
 function loadParsers() {

@@ -1,6 +1,7 @@
 // アプリを動かして測るスクリプトの、共通の入口。引数を読み、空のデータから用意して、測ったものを出す
 import { readArgs, showUsage } from "../../working-rules/scripts/args.ts";
 import { failureText, printFailure } from "../../working-rules/scripts/failure.ts";
+import { needPlaywright } from "../../audit/scripts/app/app.ts";
 import { type App, FORM } from "./app-file.ts";
 import { fixSlowdown } from "./page/phone-speed.ts";
 
@@ -9,6 +10,8 @@ interface Options {
   args: string[];
   // プロジェクトのファイルを読む
   read: () => Promise<App>;
+  // ブラウザを使うスクリプトで true にする
+  usesBrowser?: boolean;
   // 画面の CPU を遅くするスクリプトで true にし、倍率(--slowdown)も受け取る
   slows?: boolean;
   // ポートの次に、actions のどれか1つの名前を渡してもらう
@@ -17,7 +20,7 @@ interface Options {
 
 // measure は、port でサーバを動かして測り、出す文を返す
 export async function runOnPort(
-  { usage, args, read, slows = false, picksActions = false }: Options,
+  { usage, args, read, usesBrowser = false, slows = false, picksActions = false }: Options,
   measure: (app: App, port: number, group: string) => Promise<string>,
 ): Promise<number> {
   // 組の名前は、ファイルが決める。ファイルがなければ、そのわけを、引数が合ってから(か、使い方と一緒に)言う
@@ -42,6 +45,7 @@ export async function runOnPort(
   try {
     if (app instanceof Error) throw app;
     if (slowdown !== undefined) fixSlowdown(Number(slowdown));
+    if (usesBrowser) needPlaywright();
     await app.prepare(Number(port));
     console.log(await measure(app, Number(port), group));
     return 0;

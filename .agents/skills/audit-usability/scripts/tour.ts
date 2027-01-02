@@ -246,6 +246,7 @@ export async function main(args: string[], read: () => Promise<Tour> = readTour)
   const [port, folder, ...wanted] = parsed.positionals;
   try {
     if (project instanceof Error) throw project;
+    app.needPlaywright();
     await project.prepare(Number(port));
     mkdirSync(folder, { recursive: true });
     const states = project.states.filter(

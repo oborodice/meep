@@ -24,10 +24,12 @@ describe("parseCode", () => {
     ["a.js", "@a class B {}", "Decorator"],
     ["a.ts", "const a = b satisfies C;", "TSSatisfiesExpression"],
     ["a.mts", "await a;", "AwaitExpression"],
+    ["a.mts", "const a = <b>c;", "TSTypeAssertion"],
     ["a.cts", 'import a = require("b");', "TSImportEqualsDeclaration"],
     ["a.js", 'import a from "./a.json" with { type: "json" };', "ImportAttribute"],
     // JSX も TypeScript も読む形では、型の付いた呼び出しになる
     ["a.js", "a < b > (c);", "BinaryExpression"],
+    ["a.js", "var a; let a; a < b > (c);", "BinaryExpression"],
     // CommonJS だけで書けるもの
     ["a.js", "if (a) return;", "ReturnStatement"],
     ["a.cjs", "with (a) { b; }", "WithStatement"],
@@ -82,7 +84,8 @@ async function parserWith(real: string[], files: Record<string, string> = {}) {
 describe("プロジェクトのパッケージ", () => {
   const TYPESCRIPT = "@sveltejs/acorn-typescript";
   const BOTH = ["acorn", TYPESCRIPT];
-  const INSTALL = "This adds it: npm install -D acorn @sveltejs/acorn-typescript";
+  const INSTALL =
+    "Once the project's owner agrees, this adds it: npm install -D acorn @sveltejs/acorn-typescript";
 
   it.each<[string, string[], Record<string, string>, string]>([
     ["どちらもなければ", [], {}, `(acorn is missing, ${TYPESCRIPT} is missing)`],
@@ -90,14 +93,14 @@ describe("プロジェクトのパッケージ", () => {
     [
       "acorn が古ければ",
       BOTH,
-      { "acorn/package.json": '{ "version": "8.15.0", "main": "dist/acorn.js" }' },
-      "(acorn 8.15.0 is older than 8.16.0)",
+      { "acorn/package.json": '{ "version": "8.9.0", "main": "dist/acorn.js" }' },
+      "(acorn 8.9.0 is older than 8.16.0)",
     ],
     [
       "拡張が古ければ",
       BOTH,
-      { [`${TYPESCRIPT}/package.json`]: '{ "version": "1.0.10", "main": "index.js" }' },
-      `(${TYPESCRIPT} 1.0.10 is older than 1.0.11)`,
+      { [`${TYPESCRIPT}/package.json`]: '{ "version": "1.0.9", "main": "index.js" }' },
+      `(${TYPESCRIPT} 1.0.9 is older than 1.0.11)`,
     ],
     [
       "読み込めなければ",
@@ -110,6 +113,15 @@ describe("プロジェクトのパッケージ", () => {
     expect(needParser).toThrow(
       `the project lacks what reads its JavaScript and TypeScript ${problem}. ${INSTALL}`,
     );
+  });
+
+  it("一番古い版は、使う", async () => {
+    const { needParser } = await parserWith(BOTH, {
+      "acorn/package.json": '{ "version": "8.16.0", "main": "dist/acorn.js" }',
+      [`${TYPESCRIPT}/package.json`]:
+        '{ "version": "1.0.11", "type": "module", "main": "index.js" }',
+    });
+    expect(needParser).not.toThrow();
   });
 
   // 拡張の import "acorn" が見つけるのは、拡張の中のもの。それを使っていたら、何も読めない

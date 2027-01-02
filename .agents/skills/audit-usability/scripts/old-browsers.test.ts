@@ -152,12 +152,13 @@ describe("読むパッケージが、プロジェクトに", () => {
     expect(printedUnder("JavaScript, by name")).not.toEqual([]);
   });
 
-  it("なければ、JavaScript は比べなかったと言って、CSS は比べる", async () => {
+  it("typescript がなければ、CSS だけを比べず、表も取り寄せずに、わけを言って失敗する", async () => {
     await without("typescript", new project.NoPackage("no typescript"));
-    expect(run().code).toBe(0);
-    expect(printedLines()[0]).toBe("JavaScript not compared: no typescript");
-    expect(printedLines().filter((line) => /^(JavaScript, by|HTML|Names)/.test(line))).toEqual([]);
-    expect(printedUnder(SELECTORS)).not.toEqual([]);
+    const { shell, readFile } = repository(FILES);
+    expect(main(["/data"], shell, readFile, () => SETTINGS, listFiles)).toBe(1);
+    expect(shell.ran.filter((command) => command.startsWith("npm"))).toEqual([]);
+    expect(console.log).not.toHaveBeenCalled();
+    expect(console.error).toHaveBeenCalledWith("no typescript");
   });
 
   it("あっても、読むのに失敗したら、比べなかったことにせず、失敗で終わる", async () => {

@@ -53,6 +53,20 @@ it("スキルの文と、スクリプトの言葉のコマンドは、スキル�
   expect(fixed.map(([path]) => path)).toEqual([]);
 });
 
+// 一覧にないパッケージは、入れるかを先に聞けない
+it("スクリプトがプロジェクトから読み込むパッケージは、どれも working-rules の一覧にある", () => {
+  const folder = new URL(".agents/skills/", root);
+  const names = readdirSync(folder, { recursive: true, encoding: "utf8" })
+    .filter((path) => path.endsWith(".ts") && !path.endsWith(".test.ts"))
+    .map((path) => readFileSync(new URL(path, folder), "utf8"))
+    .flatMap((code) => [...code.matchAll(/fromProject(?:<[^;]*?>)?\(\s*"([^"]+)"/g)])
+    .map(([, name]) => name.replace("svelte/compiler", "svelte"));
+  const listed = [...read("working-rules").matchAll(/^ {4}- (`[^:]*`):/gm)].flatMap(([, line]) =>
+    [...line.matchAll(/`([^`]+)`/g)].map(([, name]) => name),
+  );
+  expect(new Set(names)).toEqual(new Set(listed));
+});
+
 // 監査はトークンを多く使い、issue を立てるため、エージェントが自分で始めないようにする
 it.each(skills.filter((skill) => skill.startsWith("audit")))(
   "監査のスキル %s は、人だけが始められる",

@@ -2,7 +2,7 @@ import { mkdirSync, mkdtempSync, realpathSync, rmSync, writeFileSync } from "nod
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { expect, it, onTestFinished, vi } from "vitest";
-import { fromProject, projectRoot } from "./project.ts";
+import { fromProject, NoPackage, projectRoot, versionInProject } from "./project.ts";
 
 function folder(): string {
   const top = realpathSync(mkdtempSync(join(tmpdir(), "project-")));
@@ -32,10 +32,40 @@ it("パッケージは、動かしたプロジェクトのものを読み込む�
   mkdirSync(join(top, "node_modules/broken"));
   writeFileSync(join(top, "node_modules/broken/index.js"), 'throw new Error("no binding");');
   expect(fromProject("own")).toEqual({ from: "the project" });
-  expect(() => fromProject("gone")).toThrow(
-    "the project lacks the package gone, which this script needs",
-  );
   expect(() => fromProject("broken")).toThrow(
     "the project's package broken can't be loaded: no binding",
   );
+});
+
+// 中の道のりを読み込むパッケージも、入れるときは、パッケージの名前で言う
+it.each([
+  ["gone", "gone"],
+  ["gone/inside", "gone"],
+  ["@a/gone/inside", "@a/gone"],
+])("%s がなければ、%s を入れるコマンドを言う", (name, added) => {
+  vi.spyOn(process, "cwd").mockReturnValue(folder());
+  expect(() => fromProject(name)).toThrow(
+    new NoPackage(
+      `the project lacks the package ${name}, which this script needs. Once the project's owner agrees, this adds it: npm install -D ${added}`,
+    ),
+  );
+});
+
+it("svelte は、なくても、入れるように勧めない", () => {
+  vi.spyOn(process, "cwd").mockReturnValue(folder());
+  expect(() => fromProject("svelte/compiler")).toThrow(
+    new NoPackage("the project lacks the package svelte/compiler, which this script needs"),
+  );
+});
+
+it("パッケージの版は、読み込むファイルから上の、版のある package.json から読む。なければ undefined", () => {
+  const top = folder();
+  vi.spyOn(process, "cwd").mockReturnValue(top);
+  const own = join(top, "node_modules/own");
+  mkdirSync(join(own, "dist"), { recursive: true });
+  writeFileSync(join(own, "package.json"), '{ "version": "1.2.3", "main": "dist/index.js" }');
+  writeFileSync(join(own, "dist/package.json"), '{ "type": "commonjs" }');
+  writeFileSync(join(own, "dist/index.js"), "");
+  expect(versionInProject("own")).toBe("1.2.3");
+  expect(versionInProject("gone")).toBeUndefined();
 });

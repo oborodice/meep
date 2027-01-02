@@ -4,12 +4,12 @@ import { existsSync, readdirSync, readFileSync } from "node:fs";
 import { join, resolve } from "node:path";
 import { readArgs, showUsage } from "../../working-rules/scripts/args.ts";
 import { printFailure } from "../../working-rules/scripts/failure.ts";
-import { NoPackage } from "../../working-rules/scripts/project.ts";
+import { fromProject, NoPackage } from "../../working-rules/scripts/project.ts";
 import { readSettings, SETTINGS_FILE } from "../../working-rules/scripts/settings.ts";
 import { realShell, type Shell } from "../../working-rules/scripts/shell.ts";
 import { codeFiles, isTest } from "../../audit/scripts/code/code-files.ts";
 import { firstFew, printList } from "../../audit/scripts/print-list.ts";
-import { fetchCompatData, oldestBrowsers } from "./compat-data.ts";
+import { type Feature, fetchCompatData, type Oldest, oldestBrowsers } from "./compat-data.ts";
 import { lacksInCss, lacksInScript, type Kind, type Lack } from "./used-features.ts";
 
 // 2026-12-17 の版。回ごとに違う答えにならないように、決めておく
@@ -113,13 +113,13 @@ function printOwnNames(lacks: Lack[]): void {
   );
 }
 
-// 読むパッケージがプロジェクトになければ、what を見なかったと言い、残りに進む。見て0件だったものと違い、undefined を返す
-function unlessUnreadable<T>(what: string, lacksIn: () => T[]): T[] | undefined {
+// CSS を読む svelte がプロジェクトになければ、見なかったと言い、残りに進む。見て0件だったものと違い、undefined を返す
+function lacksInStyles(styles: string[], data: Feature, oldest: Oldest) {
   try {
-    return lacksIn();
+    return styles.map((css) => lacksInCss(css, data, oldest));
   } catch (error) {
     if (!(error instanceof NoPackage)) throw error;
-    console.log(`${what} not compared: ${error.message}`);
+    console.log(`CSS not compared: ${error.message}`);
     return undefined;
   }
 }
@@ -161,15 +161,13 @@ export function main(
     const oldest = oldestBrowsers(readFile(document), document);
     const { styles, scripts } = readBuild(listFiles(output), readFile);
     const sources = readSources(shell, readFile, codeFolders);
+    // JavaScript を読む typescript がなければ、CSS だけの一覧を出さず、表も取り寄せずに止まる
+    fromProject("typescript");
     const folder = resolve(read.positionals[0]);
     const data = fetchCompatData(shell, folder, read.values.data, readFile);
 
-    const inStyles = unlessUnreadable("CSS", () =>
-      styles.map((css) => lacksInCss(css, data, oldest)),
-    );
-    const inScripts = unlessUnreadable("JavaScript", () =>
-      onceEach(scripts.flatMap((script) => lacksInScript(script, data, oldest))),
-    );
+    const inStyles = lacksInStyles(styles, data, oldest);
+    const inScripts = onceEach(scripts.flatMap((script) => lacksInScript(script, data, oldest)));
 
     const promised = Object.entries(oldest).map((browser) => browser.join(" "));
     console.log(`Compared with ${promised.join(", ")}`);
@@ -178,16 +176,14 @@ export function main(
         CSS_TITLES,
         inStyles.flatMap(({ lacks }) => lacks),
       );
-    if (inScripts) {
-      const { own = [], builtIn = [] } = Object.groupBy(inScripts, (lack) =>
-        isOwnName(lack, sources) ? "own" : "builtIn",
-      );
-      printLacks(
-        SCRIPT_TITLES,
-        builtIn.map((lack) => ({ ...lack, where: placesOf(lack, sources) })),
-      );
-      printOwnNames(own);
-    }
+    const { own = [], builtIn = [] } = Object.groupBy(inScripts, (lack) =>
+      isOwnName(lack, sources) ? "own" : "builtIn",
+    );
+    printLacks(
+      SCRIPT_TITLES,
+      builtIn.map((lack) => ({ ...lack, where: placesOf(lack, sources) })),
+    );
+    printOwnNames(own);
     if (inStyles) {
       const unknown = new Set(inStyles.flatMap(({ unknown }) => unknown));
       console.log(
