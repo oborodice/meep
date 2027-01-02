@@ -75,7 +75,7 @@ This is how the items under "What a break must not get past" are settled. All br
 6. Say for each break what the person using the app would notice. What the browser or the platform does anyway is a guard too: look at its specification before you call the loss of ours a finding. When reading doesn't settle it, run the app with the break, as [running-the-app.md](../audit/running-the-app.md) describes. Then [take the break back](../audit/common.md#taking-a-change-back).
 
 - The list knows conditions, limits, single statements, awaits and attributes. Write other breaks into the JSON file yourself, in the form of the others: a field left out of an object, two lines swapped, another constant, a line of CSS, HTML or YAML.
-- A break in a constant that the test reads too passes on purpose, as T97 wants. Break the comparison instead. The names that devices already hold or that old and new versions share are the exception: T54 asks for a break in the constant itself.
+- A break in a constant that the test reads too passes on purpose, as T97 wants: break the comparison instead. Where the test's name states the number, the break in the constant has to be caught too. The names that devices already hold or that old and new versions share are the exception: T54 asks for a break in the constant itself.
 - A break that makes the code loop without an end hangs the tests until you stop Vitest's worker, the `node` process of your worktree at full load. It counts as caught.
 - Keep the list of the tests that each break made fail: T38 needs them.
 - Name the breaks you tried in the line of the item, by line and change, so that the next audit can take others.
@@ -136,7 +136,7 @@ What has to hold stands in the criteria. This is how to look:
   - For T94, also take the last five fixes of mistakes that came with a test, and put the code from before each back. For T109, take the expected results that the last changes of the tests altered (`git log -p -20 --format='%h %s' -- '*.test.ts'`): the commit's subject, a document or a comment says that the behavior was meant to change. Whether the pull request named it is for its review.
   - For the rows in T38, find the break that only one of two like rows catches. For the tests in it, compare the lists of the tests that each break made fail: no test fails only for breaks for which another one fails too.
   - For T37, make a change that keeps the behavior and fails the test. Of the checked calls (`git grep -nE 'toHaveBeenCalled(Times|Once|ExactlyOnce|\()'`), look for those that only ask for something, and whose number and order don't matter. For T39, take the line out and run the test, in its file and alone (`-t`), since an earlier test in the file can hide the need.
-  - For T40, search the names for what the code of the app and the server and `docs/` no longer know.
+  - For T40, search the names for what the code of the app and the server and `docs/` no longer know. For T97, search the names for numbers, and compare each limit or duration there with the body.
   - For T41, take the files that `untested-files.ts` prints, and break each condition in them, to see what the tests that import them let through.
 - **What a break must not get past**: choose and try breaks as [Breaking the code](#breaking-the-code) says, for each item.
   - For T54, change each name. For T66, break a migration that the last release doesn't have, or a copy of the last one.

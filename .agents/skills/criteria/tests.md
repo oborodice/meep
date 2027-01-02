@@ -53,7 +53,7 @@ Every test that is added or changed, every file of code that is added or extract
 - **T29**: A check inside a condition or a loop always runs: the list is never empty, and each branch is taken by a row of the test.
 - **T30**: Each check that passes for many values names the value, or a wrong one can't get there.
 - **T31**: A test that something is absent, empty or not called has another beside it, with the same setup, where it is there.
-- **T32**: The expected value is written out or comes from a constant, not from the function under test or a copy of its formula.
+- **T32**: The expected value is written out, or comes from a constant, a limit or duration only as T97 says, and not from the function under test or a copy of its formula.
 - **T33**: Doing nothing doesn't pass: what a test prepares differs from the result that it expects, and the values that it sends, restores and keeps differ from the defaults and from what is there without them, so that a field that is dropped on the way is noticed too. A test that something stays as it is is the exception.
 - **T34**: The name of each test says the behavior, and the body checks exactly that: all that the name promises, both of them where a name holds two promises, and nothing that it leaves out.
 - **T36**: A test of a failure checks which failure it was, and what is left afterwards.
@@ -61,7 +61,7 @@ Every test that is added or changed, every file of code that is added or extract
 - **T38**: Of any two tests, and of any two rows of a table of test cases, each catches a break that the other doesn't. A caller's check of the wiring is the exception.
 - **T39**: Each guard that a test switches off (a focus that may fall, a silenced warning, a type error let through) is still needed. The reason beside it holds.
 - **T40**: Every test is about something the app still does. None only checks that something removed is gone.
-- **T95**: A behavior that may be unwanted has no test until it is decided. If it stays, its test states it as a rule, and a comment gives the reason.
+- **T95**: A behavior that may be unwanted has no test until it is decided. An option that is built while its question is open has its tests all the same, since it ships if nobody answers otherwise; another answer changes them (T109). If a behavior stays that looks unwanted, its test states it as a rule, and a comment gives the reason.
 - **T41**: Each file that decides something has a test file of its own, written when the file is added or extracted. When code moves into a shared part, its tests move with it. Files with only types, constants or tables have none, and neither do helpers of tests, apart from those that T42 names.
 - **T42**: Each shared helper of the tests is right by reading, is used, and does what its comment says. One that decides something has a test that would fail without it.
 
@@ -71,7 +71,7 @@ Every test that is added or changed.
 
 - **T91**: Each test keeps every rule that the project has for its kind, also where no other item asks for them. Its name is in the [language](../working-rules/records.md#language) that the project gives test names, else in English.
 - **T96**: Each behavior is tested at the lowest level that can show it: in a unit test when the code decides from its inputs, in an integration test when the behavior lies in what is stored, in a browser test when it lies in what the page shows.
-- **T97**: A test uses the existing helpers, not a new one of its own or a formula typed again, and takes limits and durations from the code's constants, not from copied numbers.
+- **T97**: A test uses the existing helpers, not a new one of its own or a formula typed again. A limit or duration whose number the test's name states stands in the body as that number too: with the constant there, the test passes when the constant is wrong. Every other one comes from the code's constant, not from a copied number, such as to move the clock on or to go one over the limit. Where the constant isn't exported, and A64 of `architecture` allows no export for tests alone, the number is written out.
 - **T98**: A test leaves what others share as it found it, such as the page, the storage, the clock and what it replaced.
 
 ## What a break must not get past
