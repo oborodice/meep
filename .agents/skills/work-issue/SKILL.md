@@ -66,7 +66,7 @@ For new work, run `node <skills>/work-issue/scripts/setup-worktree.ts --new <bra
 
 For a follow-up, run `node <skills>/work-issue/scripts/setup-worktree.ts <branch>` with the pull request's branch; it checks the branch out from `origin`.
 
-Either way the worktree is the main checkout's `.claude/worktrees/<branch>`, where each `/` in the branch's name becomes a `-`. It has `node_modules` copied from the main checkout, if there is one, and the script prints its path. When a check there fails because a package is missing or has another version than in `package-lock.json`, run `npm ci` in the worktree, then again what ran the check.
+Either way the worktree is the main checkout's `.claude/worktrees/<branch>`, where each `/` in the branch's name becomes a `-`. The script prints its path, and prepares it as [A new worktree](../working-rules/SKILL.md#a-new-worktree) says: when it prints that nothing was installed, that is yours to do. When a check there fails because a package is missing or has another version than the project asks for, install the packages in the worktree as the project does, then run again what ran the check.
 
 The branch that the pull request goes into is its base, `<base>` below: the default branch, called `main` here whatever its name, or the other pull request's branch until that one is merged. `read-record.ts` prints it for a follow-up, and the scripts below find it by themselves.
 

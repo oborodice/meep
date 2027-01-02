@@ -1,6 +1,7 @@
 import { describe, expect, it, vi } from "vitest";
 import { main, setupWorktree } from "./setup-worktree.ts";
 import type { Shell } from "../../working-rules/scripts/shell.ts";
+import { PREPARE } from "../../working-rules/scripts/worktree.ts";
 import { TRUNK } from "../../working-rules/scripts/test/default-branch.ts";
 import { fakeShell } from "../../working-rules/scripts/test/fake-shell.ts";
 
@@ -18,9 +19,8 @@ const RECORD = "git -C /repo config --local branch.fix.mayBePublic true";
 const UPSTREAM = "git -C /repo branch -q --set-upstream-to=origin/main fix";
 const TIP = "git -C /repo rev-parse refs/heads/fix";
 const ADD = `git -C /repo worktree add -q --lock --reason work-issue ${PATH} fix`;
-const COPY = `cp -cR /repo/node_modules ${PATH}/node_modules`;
-const LOCK_FILE = `${PATH}/package-lock.json`;
-const INSTALL = "npm ci --loglevel=error";
+const SCRIPT = `/repo/${PREPARE}`;
+const RUN_SCRIPT = `${process.execPath} ${SCRIPT} /repo`;
 const REMOVE = `git -C /repo worktree remove --force --force ${PATH}`;
 const CHECKOUT = `git -C ${PATH} checkout -q -B fix origin/fix`;
 const DELETE_BRANCH = "git -C /repo branch -D fix";
@@ -42,13 +42,15 @@ const exists =
     paths.includes(path);
 
 describe("新しい作業", () => {
-  it("名前が空いていれば、origin/main から印を付けた worktree を作り、出してよい印を残し、node_modules を写す", () => {
+  it("名前が空いていれば、origin/main から印を付けた worktree を作り、出してよい印を残し、プロジェクトのスクリプトで用意する", () => {
     const shell = fake([ON_ORIGIN, LOCAL]);
-    expect(setupWorktree(shell, exists(), { branch: "fix", isNew: true, base: "main" })).toEqual({
+    expect(
+      setupWorktree(shell, exists(SCRIPT), { branch: "fix", isNew: true, base: "main" }),
+    ).toEqual({
       path: PATH,
       reused: false,
     });
-    expect(shell.ran.slice(-5)).toEqual([BRANCH, RECORD, UPSTREAM, ADD, COPY]);
+    expect(shell.ran.slice(-5)).toEqual([BRANCH, RECORD, UPSTREAM, ADD, `(${PATH}) ${RUN_SCRIPT}`]);
   });
 
   it("ほかの取り寄せと重なって失敗しても、もう1度取り寄せて作る", () => {
@@ -66,11 +68,11 @@ describe("新しい作業", () => {
     expect(shell.ran.at(-1)).toBe(FETCH);
   });
 
-  it("node_modules を用意できなければ、作った worktree とブランチを消して止める", () => {
-    const shell = fake([ON_ORIGIN, LOCAL, COPY, INSTALL]);
+  it("用意できなければ、作った worktree とブランチを消して止める", () => {
+    const shell = fake([ON_ORIGIN, LOCAL, RUN_SCRIPT]);
     expect(() =>
-      setupWorktree(shell, exists(LOCK_FILE), { branch: "fix", isNew: true, base: "main" }),
-    ).toThrow(INSTALL);
+      setupWorktree(shell, exists(SCRIPT), { branch: "fix", isNew: true, base: "main" }),
+    ).toThrow(RUN_SCRIPT);
     expect(shell.ran.slice(-2)).toEqual([TIP, DELETE_BRANCH]);
     expect(shell.ran).toContain(REMOVE);
   });
@@ -167,11 +169,11 @@ describe("続きの作業", () => {
     );
   });
 
-  it("node_modules を用意できなければ、作った worktree だけを消して止める", () => {
-    const shell = fake([COPY, INSTALL]);
+  it("用意できなければ、作った worktree だけを消して止める", () => {
+    const shell = fake([RUN_SCRIPT]);
     expect(() =>
-      setupWorktree(shell, exists(LOCK_FILE), { branch: "fix", isNew: false, base: "main" }),
-    ).toThrow(INSTALL);
+      setupWorktree(shell, exists(SCRIPT), { branch: "fix", isNew: false, base: "main" }),
+    ).toThrow(RUN_SCRIPT);
     expect(shell.ran.at(-1)).toBe(REMOVE);
   });
 

@@ -12,6 +12,8 @@ What holds here beyond the pages of the [working-rules](../skills/working-rules/
 
 `squash.ts` and `publish.ts` get `--check "npm run check" --check "npm run lint" --check "npm run format:check"`, each time.
 
+[`prepare-worktree.ts`](working-rules/prepare-worktree.ts) copies `node_modules` into a new worktree, or runs `npm ci` there. Run `npm ci` in the worktree yourself when a package is missing or has another version than in `package-lock.json`.
+
 ## Language
 
 The exceptions are in [Language](../../docs/CODE.md#language).

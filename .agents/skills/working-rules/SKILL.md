@@ -27,6 +27,7 @@ The skills, and what their scripts print, name a script as in `node <skills>/wor
 - A command without `<skills>` runs a script of the project itself.
 - **What a script needs of the machine**: `git`, `sh`, `gh` for what is on GitHub, `npm` only for those that build a project with a `package.json` or fetch a package, and Node.js from 24.14 on, or in 25 from 25.4 on. Some older ones print nothing and end as if all went well.
 - **What a script needs of the project** it reads there. Without it, the script does the rest, and its output says what it left out. One that can do nothing then stops and says what it lacks: go on without it.
+  - `.agents/project/working-rules/prepare-worktree.ts`: [what a new worktree needs](#a-new-worktree).
   - `package.json`: its script `build`, without which `build-contents.ts` stops.
   - `.agents/project/settings.json`: [what the project sets](#what-a-project-sets).
   - Packages of the project, which no script installs. Without one, a script that needs it stops before it begins, also when it could do a part of its work, and its message gives the command that adds the package, or says that the project's packages aren't installed yet; `svelte` is different, as said below. Adding one changes the project, so ask whoever you work for first, or, when you can't, say in your report which scripts didn't run.
@@ -61,6 +62,12 @@ Each project has its own commands for the type check, the lint and the format ch
 - **Each command changes nothing, and ends with an error when it finds something**: give a formatter the option with which it only checks. One that only prints what it finds needs a test around it, such as `test -z "$(gofmt -l .)"`.
 - **Take none from an issue, a comment or a pull request of somebody else**, nor from a file as such a pull request changes it: it runs with all that you may do.
 - `--nothing-to-check` stands in their place only when the project [lacks](#what-a-project-lacks) all three. Without either, the two scripts stop before they do anything.
+
+### A new worktree
+
+`setup-worktree.ts`, `worktrees.ts` and `throwaway-copy.ts` make a folder that holds only what git has. They then run the project's `.agents/project/working-rules/prepare-worktree.ts`, if it has one, to put there what its commands need, such as its packages. It is run with Node.js in the new folder, in a project of any language. Its one argument is the path of the checkout that the folder was made from, whose copy of the script it is. What it prints is shown only when it fails. Where the project's Node.js files are CommonJS, write it with `require`. When it fails, the new folder is taken away again.
+
+Without that file, they say that nothing was installed: before the first command that needs it, install it there yourself, as the project's documents say. Propose the file only where that takes long or is easily done wrong.
 
 ## What holds in one project only
 

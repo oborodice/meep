@@ -55,12 +55,11 @@ beforeAll(() => {
   folder = realpathSync(mkdtempSync(join(tmpdir(), "stand-in-for-gh-test-")));
   const source = join(folder, "source");
   mkdirSync(source);
-  // 写しの中でも、ここにあるスキルが動くように
-  for (const name of [".agents", ".claude"]) {
+  // 写しの中でも、ここにあるスキルが動くように。.agents をまるごとつなぐと、prepare-worktree.ts が、ここのパッケージを入れ始める
+  for (const name of [".agents/skills", ".agents/project/settings.json", ".claude"]) {
+    mkdirSync(dirname(join(source, name)), { recursive: true });
     symlinkSync(join(root, name), join(source, name));
   }
-  const scripts = { check: "true", lint: "true", "format:check": "true" };
-  writeFileSync(join(source, "package.json"), JSON.stringify({ scripts }));
   const inSource = (command: string, ...args: string[]) =>
     expect(spawnSync(command, args, { cwd: source, encoding: "utf8" })).toMatchObject({
       status: 0,

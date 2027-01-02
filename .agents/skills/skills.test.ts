@@ -10,7 +10,7 @@ import { numbersOf } from "./audit/scripts/item-numbers.ts";
 import { checkSections } from "./work-issue/scripts/publish.ts";
 import { LABELS } from "./working-rules/scripts/labels.ts";
 import { readSettings, SETTING_NAMES } from "./working-rules/scripts/settings.ts";
-import { worktreePath } from "./working-rules/scripts/worktree.ts";
+import { PREPARE, worktreePath } from "./working-rules/scripts/worktree.ts";
 import { worktreesIn } from "../../scripts/worktree.ts";
 import type { App } from "./audit-performance/scripts/app-file.ts";
 import type { Tour } from "./audit-usability/scripts/tour.ts";
@@ -86,8 +86,10 @@ describe("スクリプトが使うものの、working-rules の一覧", () => {
       code,
       /(?:\.(?:read|run|attempt|succeeds)|(?<![.\w])(?:exec|spawn)\w*)\(\s*([^\s,()]+)(?=,|\()/g,
     );
-    // command は、渡されたものをそのまま動かす口(shell.ts 等)
-    const names = started.filter((name) => !["commandOf", "command"].includes(name));
+    // command は、渡されたものをそのまま動かす口(shell.ts 等)。process.execPath は、今動いている Node.js
+    const names = started.filter(
+      (name) => !["commandOf", "command", "process.execPath"].includes(name),
+    );
     const machine = /^- \*\*What a script needs of the machine\*\*.*$/m.exec(page)?.[0] ?? "";
     const known = [...allIn(machine, /`([a-z]+)`/g), ...UNLISTED];
     expect(new Set(names)).toEqual(new Set(known.map((name) => `"${name}"`)));
@@ -336,6 +338,8 @@ it("スキルとプロジェクトの両方にある値は、そろっている"
     ([, name]) => name,
   );
   expect(grouped).toEqual(expect.arrayContaining([...LABELS]));
+  // 名前がずれると、新しい worktree に何も用意されない
+  expect(existsSync(new URL(PREPARE, root))).toBe(true);
   // 開発サーバの見張りから外すフォルダに、スキルが worktree を作る
   expect(dirname(worktreePath("/repo", "a"))).toBe(worktreesIn("/repo"));
 });

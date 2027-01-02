@@ -54,26 +54,23 @@ export function addLockedWorktree(
   if (existsSync(dirname(ignore)) && !existsSync(ignore)) writeFileSync(ignore, "*\n");
 }
 
-// top の node_modules を path に写す。リンクにすると、Vite が worktree の外のファイル(画像の縮小に使う .wasm)を配らない。
-// macOS(APFS)では中身を写さない複製(-c)で一瞬で済み、ほかでは入れ直す
-// npm のロックファイルのないプロジェクトでは、どう入れるか分からないので、入れない
-export function copyPackages(
+// 新しい worktree に、プロジェクトのコマンドが要るもの(パッケージ等)を用意する、プロジェクトのスクリプト。
+// 何をどう入れるかは、プロジェクトの言語と道具で違うため、ここでは決めない
+export const PREPARE = ".agents/project/working-rules/prepare-worktree.ts";
+
+// path を、top にある PREPARE で用意する。path にある PREPARE は使わない: レビューする PR が書き換えたものかもしれない
+export function prepareWorktree(
   shell: Shell,
   top: string,
   path: string,
   exists: (path: string) => boolean = existsSync,
 ): void {
-  const copy = ["-cR", join(top, "node_modules"), join(path, "node_modules")];
-  const { succeeded, stopped } = shell.attempt("cp", copy);
-  // 途中で止められたら(Ctrl-C)、写せなかったのと取り違えて、入れ直しを始めない
-  if (stopped) throw new Error("stopped while copying node_modules");
-  if (succeeded) return;
-  if (exists(join(path, "package-lock.json"))) {
-    // --silent にすると、npm は失敗の理由も出さない
-    shell.read("npm", ["ci", "--loglevel=error"], path);
-  } else if (exists(join(top, "node_modules"))) {
+  const script = join(top, PREPARE);
+  // PATH の node は、新しいフォルダの中では、別の版になりうる
+  if (exists(script)) shell.read(process.execPath, [script, top], path);
+  else {
     console.error(
-      `no packages are installed in ${path}: they couldn't be copied, and it has no package-lock.json. Install them as the project does`,
+      `nothing was installed in ${path}: ${top} has no ${PREPARE}. Install there what the project's commands need, as its documents say`,
     );
   }
 }
