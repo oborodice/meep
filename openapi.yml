@@ -130,8 +130,9 @@ paths:
                 required:
                   - memos
         "400":
-          description: "`category` is neither a category ID nor `none`, or the
-            Authorization header is malformed"
+          description: "`category` is neither a category ID nor `none`, the query has a
+            parameter that this operation does not know, or the Authorization
+            header is malformed"
           content:
             application/json:
               schema:
@@ -166,7 +167,8 @@ paths:
         "204":
           description: Moved to the trash (or already there)
         "400":
-          description: The ID is not a UUID, or the Authorization header is malformed
+          description: The ID is not a UUID, the query has a parameter that this operation
+            does not know, or the Authorization header is malformed
           content:
             application/json:
               schema:

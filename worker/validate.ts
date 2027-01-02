@@ -33,7 +33,7 @@ export function invalidRequest(c: Context, where: string, detail: unknown) {
 }
 
 // 送られてきた値を確かめ、正しくなければ invalidRequest で返す(Zod のエラーを細かい理由として記録に残す)。
-// Zod 4 のエラーは送られてきた値を含まないため、パスフレーズや本文が記録に残ることはない
+// Zod 4 のエラーは送られてきた値を含まず、知らない名前は invalidRequestHook が除くため、パスフレーズや本文が記録に残ることはない
 export function validate<Target extends keyof ValidationTargets, Schema extends ZodType>(
   target: Target,
   schema: Schema,
@@ -41,10 +41,18 @@ export function validate<Target extends keyof ValidationTargets, Schema extends 
   return zValidator(target, schema, invalidRequestHook);
 }
 
+// 知らない名前があるというエラー(z.strictObject)は、送る側が決めた名前を keys と文言に含むため、種類と場所だけを残す
+function withoutSentNames(issue: z.core.$ZodIssue) {
+  return issue.code === "unrecognized_keys" ? { code: issue.code, path: issue.path } : issue;
+}
+
 // 確かめた結果を受け、正しくなければ invalidRequest で返す。validate と、外部用の API(v1/。@hono/zod-openapi の defaultHook)で使う
 export function invalidRequestHook(
-  result: { success: true } | { success: false; target: string; error: { issues: unknown } },
+  result:
+    | { success: true }
+    | { success: false; target: string; error: { issues: z.core.$ZodIssue[] } },
   c: Context,
 ) {
-  if (!result.success) return invalidRequest(c, result.target, result.error.issues);
+  if (!result.success)
+    return invalidRequest(c, result.target, result.error.issues.map(withoutSentNames));
 }
