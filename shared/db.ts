@@ -16,6 +16,7 @@ export {
   isClosed,
   OPEN_WAIT_MS,
   onYielded,
+  OpenTimedOutError,
   reopenAfterYielding,
 } from "./db/connection";
 export { deleteDraft, getDrafts, putDraft, takeOverDraft } from "./db/drafts";

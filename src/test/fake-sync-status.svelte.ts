@@ -1,7 +1,7 @@
 // ブラウザのテストで、同期の状態(src/lib/sync/sync-status.svelte.ts)の代わりに使う。
 // 本物と同じく、値を変えると画面に伝わる($state)。テストの中から変える
 import { vi } from "vitest";
-import type { HeldBy, SyncResult, syncStatus } from "../lib/sync/sync-status.svelte";
+import type { HeldBy, LoadFailure, SyncResult, syncStatus } from "../lib/sync/sync-status.svelte";
 import { resetMocks } from "./reset-mocks";
 
 const INITIAL = {
@@ -29,8 +29,8 @@ const INITIAL = {
   ownSaveFailed: false as boolean,
   // そのうち、書き直しを待っているものがあるか
   writesFailing: false as boolean,
-  // 起動したときに、端末に保存したものを読み込めなかったか
-  loadFailed: false as boolean,
+  // 起動したときに、端末に保存したものを読み込めなかった理由
+  loadFailure: null as LoadFailure | null,
   // 同期ボタンを押した結果
   result: null as SyncResult | null,
   // このメモが、送れるのを待っているか(始めは、どのカードにも印を付けない)

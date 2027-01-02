@@ -207,7 +207,7 @@ describe("端末からの読み込みの失敗", () => {
   const reloadButton = page.getByRole("button", { name: "再読み込みする" });
 
   it("読み込めなかったら、再読み込みのボタンと一緒に赤ですぐ伝える(送信待ちの知らせより先に)", async () => {
-    Object.assign(fakeSyncStatus, { loadFailed: true, pending: 2, heldBy: "stale" });
+    Object.assign(fakeSyncStatus, { loadFailure: "other", pending: 2, heldBy: "stale" });
     await render(SyncStatus);
     expect(await isRed()).toBe(true);
     // ボタンは文の終わりに続けて置く
@@ -216,7 +216,7 @@ describe("端末からの読み込みの失敗", () => {
   });
 
   it("保存にも失敗したら、書いた内容が残らないことを、保存の失敗の知らせの代わりに足す", async () => {
-    fakeSyncStatus.loadFailed = true;
+    fakeSyncStatus.loadFailure = "other";
     await render(SyncStatus);
     await expect.element(urgent).toHaveTextContent(`${LOAD_FAILED}再読み込みする`);
     Object.assign(fakeSyncStatus, { saveFailed: true, ownSaveFailed: true });
@@ -225,14 +225,25 @@ describe("端末からの読み込みの失敗", () => {
       .toBe(`${LOAD_FAILED}${UNSAVED}再読み込みする`);
   });
 
+  it("データベースを開くのを待ちきれなかったら、ほかのタブを表示するか閉じるよう、書いた内容が残らないことより先に足す", async () => {
+    const OTHER_TABS = "ほかのタブでも開いているときは、そのタブを表示するか閉じてください。";
+    fakeSyncStatus.loadFailure = "timedOut";
+    await render(SyncStatus);
+    await expect.element(urgent).toHaveTextContent(`${LOAD_FAILED}${OTHER_TABS}再読み込みする`);
+    Object.assign(fakeSyncStatus, { saveFailed: true, ownSaveFailed: true });
+    await expect
+      .element(urgent)
+      .toHaveTextContent(`${LOAD_FAILED}${OTHER_TABS}${UNSAVED}再読み込みする`);
+  });
+
   it("受け取った分だけを保存できなかったときは、書いた内容が残らないとは足さない", async () => {
-    Object.assign(fakeSyncStatus, { loadFailed: true, saveFailed: true });
+    Object.assign(fakeSyncStatus, { loadFailure: "other", saveFailed: true });
     await render(SyncStatus);
     await expect.element(urgent).toHaveTextContent(`${LOAD_FAILED}再読み込みする`);
   });
 
   it("画面が古いときは、そちらを先に出す(更新すれば、読み込み直すことにもなるため)", async () => {
-    Object.assign(fakeSyncStatus, { loadFailed: true, outdated: true });
+    Object.assign(fakeSyncStatus, { loadFailure: "other", outdated: true });
     await render(SyncStatus);
     await expect.element(page.getByRole("button", { name: "更新する" })).toBeVisible();
     await expect.element(urgent).not.toHaveTextContent(LOAD_FAILED);
@@ -246,7 +257,7 @@ describe("端末からの読み込みの失敗", () => {
   });
 
   it("再読み込みのボタンを押したら、画面を読み込み直す", async () => {
-    fakeSyncStatus.loadFailed = true;
+    fakeSyncStatus.loadFailure = "other";
     await render(SyncStatus);
     await reloadButton.click();
     expect(reloadPage).toHaveBeenCalledOnce();
@@ -255,7 +266,7 @@ describe("端末からの読み込みの失敗", () => {
   // 幅は、画面の幅 320px のスマホでの、知らせの最も広い幅
   it("文字を大きくして、ボタンの名前だけでも1行に収まらなければ、名前を折り返して文の左の端にそろえ、知らせからはみ出さない", async () => {
     await setBrowserTextSize(32);
-    fakeSyncStatus.loadFailed = true;
+    fakeSyncStatus.loadFailure = "other";
     const { container } = await render(SyncStatus);
     container.style.width = "224px";
     await expect.element(reloadButton).toBeVisible();
@@ -272,7 +283,7 @@ describe("端末からの読み込みの失敗", () => {
   });
 
   it("サイドバーの裏に隠れている間は、Tab で選べなくする", async () => {
-    fakeSyncStatus.loadFailed = true;
+    fakeSyncStatus.loadFailure = "other";
     await render(SyncStatus, { actionsCovered: true });
     await expect.element(reloadButton).toHaveAttribute("tabindex", "-1");
   });
@@ -303,7 +314,7 @@ describe("注意の印(色が見分けにくくても、急ぎの知らせと分
   it.each([
     ["長く残っている", { pending: 1, heldBy: "stale" }],
     ["端末に保存できない", { saveFailed: true }],
-    ["端末から読み込めない", { loadFailed: true }],
+    ["端末から読み込めない", { loadFailure: "other" }],
     ["画面が古い", { outdated: true }],
   ])("急ぎの知らせ(%s)は、文の前に印を付け", async (_, state) => {
     Object.assign(fakeSyncStatus, state);
@@ -364,7 +375,7 @@ it.each([
     `${STOPPED}この端末に保存できていない内容は、更新すると消えます。`,
   ],
   // 新しい版になったデータベースを開けなかったときは、読み込めなかったことにもなるが、更新すれば直るため
-  ["端末から読み込めなかったとしても", { loadFailed: true }, STOPPED],
+  ["端末から読み込めなかったとしても", { loadFailure: "other" }, STOPPED],
 ] as const)(
   "画面が古ければ、%s、更新するよう更新ボタンと一緒に赤で伝える(送ることも受け取ることもできないため)",
   async (_, state, text) => {

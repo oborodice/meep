@@ -41,6 +41,14 @@ export const DB_NAME = "meep";
 // サインアウトで消すのを、止められたタブが待たせている間は、そのタブが閉じるまで開けない(deleteDatabase)
 export const OPEN_WAIT_MS = 10 * SECOND_MS;
 
+// 開くのを待ちきれなかったことを表す(OPEN_WAIT_MS)。止められたタブが待たせていることがある
+export class OpenTimedOutError extends Error {
+  constructor() {
+    super("Opening the database took too long");
+    this.name = "OpenTimedOutError";
+  }
+}
+
 // 譲った後に、次に使うときに開き直すか(Service Worker だけ。reopenAfterYielding)
 let reopens = false;
 // 譲ったのではなく、ブラウザに接続を閉じられたか(サイトのデータを消した・ブラウザの不調等)、開けなかったか。
@@ -116,7 +124,7 @@ function open() {
       (late) => late.close(),
       () => {},
     );
-    throw new Error("Opening the database took too long");
+    throw new OpenTimedOutError();
   });
   // 既に新しい版になっていたら(新しい版の Service Worker が、交代を待つ間に開いた後に、古い画面を読み込み直した等)、
   // 新しい版に譲ったときと同じく知らせる。読み込みの失敗として知らせると、読み込み直しても同じ失敗を繰り返すため
