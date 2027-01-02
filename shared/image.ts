@@ -21,8 +21,36 @@ export type MemoImage = {
   readonly type: ImageType;
 };
 
-// 1つのメモに付けられる画像の枚数の上限。サーバはこれを超えるメモを 400 で受け付けない
+// 1つのメモに付けられる画像の枚数の上限。画面が、これを超えて付けさせない。
+// いくつかの端末が別々に付けた画像が合わさると、超えることがある(どれも残すため。mergeImages)。減らすまで、足せないだけになる
 export const MAX_IMAGES = 10;
+
+// 画像の一覧(held)に、ほかで変えた画像(changedIds)だけを反映する。latest は、変えた側の今の一覧で、あれば付けた画像、なければ外した画像。
+// 変えていない画像は held のまま(変えた側がまだ知らない画像を消さず、もう外された画像を戻さないように)。付けた画像は、後ろに足す。
+// サーバ(worker/app/memos.ts の mergedImages)も、同じ決まりを SQL で行う
+export function mergeImages(
+  held: readonly MemoImage[],
+  latest: readonly MemoImage[],
+  changedIds: readonly string[],
+): MemoImage[] {
+  const ids = new Set(changedIds);
+  const has = (images: readonly MemoImage[], { id }: MemoImage) =>
+    images.some((image) => image.id === id);
+  return [
+    ...held.filter((image) => !ids.has(image.id) || has(latest, image)),
+    ...latest.filter((image) => ids.has(image.id) && !has(held, image)),
+  ];
+}
+
+// before から next にするのに、付けた・外した画像の ID
+export function changedImageIds(
+  before: readonly MemoImage[],
+  next: readonly MemoImage[],
+): string[] {
+  const ids = (images: readonly MemoImage[]) => new Set(images.map(({ id }) => id));
+  const [old, now] = [ids(before), ids(next)];
+  return [...[...old].filter((id) => !now.has(id)), ...[...now].filter((id) => !old.has(id))];
+}
 
 // 1枚の大きさの上限(バイト)。縮めた後なら収まる見込みの仮の値。サーバはこれを超える画像を 400 で受け付けない
 export const MAX_IMAGE_BYTES: Readonly<Record<ImageKind, number>> = {

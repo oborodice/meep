@@ -22,7 +22,7 @@ The [criteria](../../project/criteria/sync.md) say it. Above all:
 - What the person wrote reaches the server in the end, unless they deleted it or were told that it didn't (N4, E1).
 - Text that is still being typed counts too (E4). How much of it goes with a tab is for H1 to say.
 - When every device is online and nothing is waiting, all of them and the server hold the same (E3).
-- That the last change to arrive wins (D2), and a deletion over everything (D3), is decided: that the other change is gone is no finding, but that the devices then differ is one.
+- That the last change to arrive wins (D2), except for images, and a deletion over everything (D3), is decided: that the other change is gone is no finding, but that the devices then differ is one.
 
 ## Trying things out
 

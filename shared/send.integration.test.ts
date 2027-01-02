@@ -1,6 +1,7 @@
+import { openDB } from "idb";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { MEMO_FIELDS } from "./api";
-import { getImage, getOutbox } from "./db";
+import { DB_NAME, getImage, getOutbox } from "./db";
 import { category, removeCategory, saveCategory } from "./test/categories";
 import {
   entry,
@@ -62,7 +63,12 @@ describe("送り終えたもの", () => {
     const { id: _id, ...fields } = latest;
     // 新しいメモのため、全部の項目を変えたとして送る
     expect(sent.bodies()).toEqual([
-      { ...fields, changed: [...MEMO_FIELDS], changeToken: expect.stringMatching(UUID) },
+      {
+        ...fields,
+        changed: [...MEMO_FIELDS],
+        imageIds: ["i1", "i2"],
+        changeToken: expect.stringMatching(UUID),
+      },
     ]);
     // ないとサーバが 400 を返し、送り直しても直らないとして捨てられてしまう
     expect(sent.contentTypes()).toEqual(["application/json"]);
@@ -416,6 +422,134 @@ describe("送れなかったもの", () => {
   });
 });
 
+// 付けた・外した画像を覚えない版(v0.2.0 まで)が積んだもの。一覧を丸ごと変えたこととして送る(imageIds を添えない。サーバは、一覧を丸ごと書き換える)
+describe("前の版が送信待ちに残した、画像の変更", () => {
+  const withImages = (...ids: string[]) => memo("a", "a", { images: ids.map(memoImage) });
+  // 送り終えたメモの画像を x だけにした変更を、前の版の形で積む。送りかけていれば、attempted
+  async function queueOldChange(
+    attempted: boolean,
+    changed = ["images", "updatedAt"],
+  ): Promise<void> {
+    await saveMemoSent(withImages("old"));
+    await saveMemo(withImages("x"));
+    const [{ id, store, op, token, queuedAt }] = await getOutbox();
+    const attempt = attempted && { attempt: { token, changed } };
+    const db = await openDB(DB_NAME);
+    await db.put("outbox", { id, store, op, token, queuedAt, changed, ...attempt });
+    db.close();
+  }
+
+  it.each([false, true])("丸ごとの一覧として送る(送りかけていたか: %s)", async (attempted) => {
+    const sent = server();
+    await queueOldChange(attempted);
+    await sendAll();
+    const [body, ...rest] = sent.bodies();
+    expect(body).toMatchObject({ images: [memoImage("x")], changed: ["images", "updatedAt"] });
+    expect(body).not.toHaveProperty("imageIds");
+    expect(rest).toEqual([]);
+    expect(await getOutbox()).toEqual([]);
+  });
+
+  it.each([false, true])(
+    "送る前に新しい版で画像を付けたら、その画像も、丸ごとの一覧で送る(送りかけていたか: %s)",
+    async (attempted) => {
+      const sent = server();
+      await queueOldChange(attempted);
+      await saveMemo(withImages("x", "y"));
+      await sendAll();
+      const last = sent.bodies().at(-1);
+      expect(last).toMatchObject({ images: [memoImage("x"), memoImage("y")] });
+      expect(last.changed).toContain("images");
+      expect(last).not.toHaveProperty("imageIds");
+      expect(await getOutbox()).toEqual([]);
+    },
+  );
+
+  // もう一度、新しい印で丸ごと送ると、その間にほかの端末が付けた画像を消す
+  it("送りかけた後に、前の版で本文を直していたら、一覧を丸ごと送るのは1度だけにする", async () => {
+    const sent = server();
+    await queueOldChange(true, ["images"]);
+    const db = await openDB(DB_NAME);
+    const entry = await db.get("outbox", "a");
+    await db.put("outbox", { ...entry, token: crypto.randomUUID(), changed: ["body", "images"] });
+    db.close();
+    await sendAll();
+    expect(sent.bodies().map((body) => body.changed)).toEqual([["images"], ["body"]]);
+  });
+
+  it.each([false, true])(
+    "前の版で直したのが本文だけなら、新しい版で付けた画像だけを送る(送りかけていたか: %s)",
+    async (attempted) => {
+      const sent = server();
+      await queueOldChange(attempted, ["body"]);
+      await saveMemo(withImages("x", "y"));
+      await sendAll();
+      const last = sent.bodies().at(-1);
+      expect(last.changed).toContain("images");
+      expect(last.imageIds).toEqual(["y"]);
+    },
+  );
+});
+
+// 更新ボタンは押したタブだけを読み込み直すため、画像ごとに覚えない古いタブが、しばらく並んで動く
+describe("古いタブが、新しいタブの積んだ画像の変更に触れたとき", () => {
+  const withImages = (...ids: string[]) => memo("a", "a", { images: ids.map(memoImage) });
+  // 古いタブがするように、送信待ちを書き換える
+  async function rewrite(change: (entry: Record<string, unknown>) => void): Promise<void> {
+    const db = await openDB(DB_NAME);
+    const entry = await db.get("outbox", "a");
+    change(entry);
+    await db.put("outbox", entry);
+    db.close();
+  }
+
+  it("古いタブが送りかけて断られても、変えた画像だけを送る", async () => {
+    const sent = server();
+    await saveMemoSent(withImages("old"));
+    await saveMemo(withImages("old", "x"));
+    await rewrite((entry) => {
+      entry.attempt = { token: entry.token, changed: entry.changed };
+    });
+    await sendAll();
+    expect(sent.bodies()).toMatchObject([{ changed: ["images"], imageIds: ["x"] }]);
+  });
+
+  it("古いタブが送りかけて届かなかった後に、また画像を付けても、どちらも、変えた画像だけを送る", async () => {
+    const sent = server();
+    await saveMemoSent(withImages("old"));
+    await saveMemo(withImages("old", "x"));
+    await rewrite((entry) => {
+      entry.attempt = { token: entry.token, changed: entry.changed };
+    });
+    await saveMemo(withImages("old", "x", "y"));
+    await sendAll();
+    expect(sent.bodies().map(({ imageIds }) => imageIds)).toEqual([["x"], ["y"]]);
+    expect(await getOutbox()).toEqual([]);
+  });
+
+  it("送りかけた後に画像を付け、古いタブが本文を直しても、その画像を送る(どれを変えたか分からないため、丸ごと)", async () => {
+    let lost = true;
+    const sent = server(() => {
+      if (lost) throw new TypeError("Failed to fetch");
+      return 204;
+    });
+    await saveMemoSent(withImages("z"));
+    await saveMemo(withImages());
+    await expect(sendAll()).rejects.toThrow("Failed to fetch");
+    await saveMemo(withImages("y"));
+    await rewrite((entry) => {
+      delete entry.imageIds;
+      entry.changed = ["body", "images"];
+      entry.token = crypto.randomUUID();
+    });
+    lost = false;
+    await sendAll();
+    const last = sent.bodies().at(-1);
+    expect(last).toMatchObject({ changed: ["body", "images"], images: [memoImage("y")] });
+    expect(last).not.toHaveProperty("imageIds");
+  });
+});
+
 // サーバは、同じ印(changeToken)の変更を2度は書かない。届いていたかは、端末には分からない
 describe("応答が届かなかった変更", () => {
   // 応答が届かないサーバ。recover を呼ぶと、応答が届くようになる
@@ -474,6 +608,27 @@ describe("応答が届かなかった変更", () => {
     });
     expect(next.changeToken).not.toBe(first.changeToken);
     expect(next.changed).toEqual(["trashedAt", "categoryId"]);
+    expect(await getOutbox()).toEqual([]);
+  });
+
+  // 後の変更にまとめると、その間にほかの端末が外した画像が戻る
+  it("画像を付けた変更の後に、また画像を付け外ししたら、前の画像は同じ印で、後の画像だけを別の印で送る", async () => {
+    const { sent, recover } = unansweringServer();
+    const withImages = (...ids: string[]) => memo("a", "a", { images: ids.map(memoImage) });
+    await saveMemoSent(withImages("old"));
+    await saveMemo(withImages("old", "x", "y"));
+    await sendWithoutAnswer();
+    await saveMemo(withImages("x", "z"));
+    recover();
+    await sendAll();
+
+    const [first, again, next, ...rest] = sent.bodies();
+    expect(first).toMatchObject({ changed: ["images"], imageIds: ["x", "y"] });
+    expect(again).toMatchObject({ changeToken: first.changeToken, imageIds: ["x"] });
+    expect(again.changed).toEqual(["images"]);
+    expect(next).toMatchObject({ changed: ["images"], imageIds: ["y", "old", "z"] });
+    expect(next.changeToken).not.toBe(first.changeToken);
+    expect(rest).toEqual([]);
     expect(await getOutbox()).toEqual([]);
   });
 

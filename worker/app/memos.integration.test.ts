@@ -2,6 +2,8 @@ import { beforeAll, describe, expect, it } from "vitest";
 import { MEMO_FIELDS, type MemoPatchResponse } from "#shared/api";
 import { MAX_IMAGES, type MemoImage } from "#shared/image";
 import { MAX_BODY_LENGTH } from "#shared/memo";
+import { MERGES } from "#shared/test/merge-images";
+import { MAX_CHANGED_IMAGES, MAX_MERGED_IMAGES } from "./memos";
 import { signIn, newId, onOtherDevice } from "../test/api";
 import { upload } from "../test/images";
 import { put as putCategory, remove as removeCategory } from "../test/categories";
@@ -233,6 +235,98 @@ describe("応答が届かず、ほかの端末が変えた後に、同じ変更�
   });
 });
 
+// 本文と違い、並べて置けるため、後から届いた方だけを残さない
+describe("2つの端末で変えた画像", () => {
+  // 画像のメモを作り、ID を返す
+  async function memoWith(images: MemoImage[]): Promise<string> {
+    const id = newId();
+    await save(id, "本文", { images });
+    return id;
+  }
+  // 付けた・外した画像(ids)を添えて、端末の今の一覧(images)を送る
+  const change = (id: string, images: MemoImage[], ids: MemoImage[], fields = {}) =>
+    patchRaw(id, {
+      ...memo,
+      images,
+      changed: ["images", "updatedAt"],
+      imageIds: ids.map((image) => image.id),
+      ...fields,
+    });
+
+  it.each(MERGES)("$name", async ({ held, latest, ids, merged }) => {
+    const named = new Map(Array.from("abxyz", (name) => [name, image()]));
+    const images = (names: string) => Array.from(names, (name) => named.get(name)!);
+    const id = await memoWith(images(held));
+    expect((await change(id, images(latest), images(ids))).status).toBe(200);
+    expect((await find(id))?.images).toEqual(images(merged));
+  });
+
+  it("片方が本文だけを直しても、もう片方が付けた・外した画像はそのまま", async () => {
+    const [a, x] = [image(), image()];
+    const id = await memoWith([a]);
+    await change(id, [x], [a, x]);
+    await save(id, "直した", { images: [a], changed: ["body"] });
+    expect(await find(id)).toMatchObject({ body: "直した", images: [x] });
+  });
+
+  it("応答が届かず、ほかの端末が付けて外した後に送り直しても、結果は変わらない", async () => {
+    const [x, y] = [image(), image()];
+    const id = await memoWith([]);
+    const lost = { changeToken: newId() };
+    await change(id, [x], [x], lost);
+    await onOtherDevice(async () => void (await change(id, [y], [x, y])));
+    await change(id, [x], [x], lost);
+    expect((await find(id))?.images).toEqual([y]);
+  });
+
+  // 端末が待つのをやめた、作る変更。その後の変更の印で上書きされていて、送り直しとは見分けられない
+  it("作る変更が、後の変更より遅れてもう一度届いても、ほかの端末が付けた画像を残す", async () => {
+    const [x, y] = [image(), image()];
+    const id = newId();
+    const creation = { changed: [...MEMO_FIELDS], changeToken: newId() };
+    await change(id, [x], [x], creation);
+    await save(id, "直した", { images: [x], changed: ["body"] });
+    await onOtherDevice(async () => void (await change(id, [x, y], [y])));
+    await change(id, [x], [x], creation);
+    expect((await find(id))?.images).toEqual([x, y]);
+  });
+
+  it("どちらも上限までなら、合わせて上限を超えても全部残し、その後の本文の変更も受け付ける", async () => {
+    const full = () => Array.from({ length: MAX_IMAGES }, () => image());
+    const [phone, laptop] = [full(), full()];
+    const id = await memoWith([]);
+    await change(id, phone, phone);
+    await change(id, laptop, laptop);
+    const all = [...phone, ...laptop];
+    await save(id, "直した", { images: all, changed: ["body"] });
+    expect(await find(id)).toMatchObject({ body: "直した", images: all });
+  });
+
+  it("もう片方がゴミ箱に入れていたら、ゴミ箱の中のメモに付く", async () => {
+    const x = image();
+    const id = await memoWith([]);
+    await save(id, "本文", { trashedAt: 300, changed: ["trashedAt"] });
+    await change(id, [x], [x]);
+    expect(await find(id)).toMatchObject({ trashedAt: 300, images: [x] });
+  });
+
+  it("もう片方が完全に削除していたら、消えたまま(削除を優先する)", async () => {
+    const x = image();
+    const id = await memoWith([]);
+    await remove(id);
+    await change(id, [x], [x]);
+    expect(await find(id)).toMatchObject({ deletedAt: expect.any(Number), images: [] });
+  });
+
+  // 前の版の端末が、送信待ちに残した変更。どれを付けた・外したかは、もう分からない
+  it("付けた・外した画像が分からない変更では、一覧を丸ごと書き換える", async () => {
+    const [a, x, y] = [image(), image(), image()];
+    const id = await memoWith([a, x]);
+    await save(id, "本文", { images: [x, y], changed: ["images"] });
+    expect((await find(id))?.images).toEqual([x, y]);
+  });
+});
+
 describe("消えたカテゴリに入れるメモ(カテゴリの削除を受け取る前の端末から)", () => {
   async function deletedCategory(): Promise<string> {
     const id = newId();
@@ -328,6 +422,16 @@ describe("置かれていない画像", () => {
     const change = { images: [absent], changeToken: newId() };
     await missing(id, change);
     expect(await missing(id, change)).toEqual([absent.id]);
+  });
+
+  // 外された画像を、端末が送り直さないように
+  it("送られてきた一覧にあっても、もう外されていた画像は返さない", async () => {
+    const id = newId();
+    const [gone, added] = [image(), image()];
+    await save(id, "本文");
+    expect(
+      await missing(id, { images: [gone, added], changed: ["images"], imageIds: [added.id] }),
+    ).toEqual([added.id]);
   });
 
   // 端末が、もうないメモのために画像を送り直さないように
@@ -428,10 +532,24 @@ describe("受け付ける値", () => {
     expect((await pull(999_998)).memos).toEqual([]);
   });
 
-  it("画像は上限の枚数ちょうどまで受け付け、1枚でも超えたら 400", async () => {
+  it("画像は、合わさった枚数の上限ちょうどまで受け付け、1枚でも超えたら 400", async () => {
     const images = (count: number) => Array.from({ length: count }, () => image());
-    expect((await patchRaw(newId(), { ...memo, images: images(MAX_IMAGES) })).status).toBe(200);
-    await expectInvalid(await patchRaw(newId(), { ...memo, images: images(MAX_IMAGES + 1) }));
+    expect((await patchRaw(newId(), { ...memo, images: images(MAX_MERGED_IMAGES) })).status).toBe(
+      200,
+    );
+    await expectInvalid(
+      await patchRaw(newId(), { ...memo, images: images(MAX_MERGED_IMAGES + 1) }),
+    );
+  });
+
+  it("変えた画像の ID が UUID でなければ 400", async () => {
+    await expectInvalid(await patchRaw(newId(), { ...memo, imageIds: ["x"] }));
+  });
+
+  it("変えた画像の ID は上限ちょうどまで受け付け、1つでも超えたら 400", async () => {
+    const imageIds = Array.from({ length: MAX_CHANGED_IMAGES }, newId);
+    expect((await patchRaw(newId(), { ...memo, imageIds })).status).toBe(200);
+    await expectInvalid(await patchRaw(newId(), { ...memo, imageIds: [...imageIds, newId()] }));
   });
 
   it("同じ画像(同じ ID)を2度持つメモは 400", async () => {

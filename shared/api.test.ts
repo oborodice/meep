@@ -68,7 +68,7 @@ describe("受け取り", () => {
 describe("メモ", () => {
   it("送るときは、ID をパスに、決まった項目と変えた項目の名前と変更の印を JSON で送る(ID は本文に入れない)", async () => {
     const m = memo("m1", "本文", { trashedAt: 5, categoryId: "c1", images: [memoImage("i1")] });
-    const response = await patchMemo(m, ["body", "trashedAt"], "token");
+    const response = await patchMemo(m, { changed: ["body", "trashedAt"] }, "token");
     expect(response.status).toBe(200);
     const [url, init] = lastCall();
     expect(url).toBe("/api/app/memos/m1");
@@ -266,7 +266,8 @@ describe("打ち切り", () => {
   it.each([
     [
       "メモの変更",
-      () => patchMemo(memo("m1"), ["body"], "token").then((response) => response.json()),
+      () =>
+        patchMemo(memo("m1"), { changed: ["body"] }, "token").then((response) => response.json()),
       API_TIMEOUT_MS,
     ],
     ["画像", () => getImage("i1", "large"), LARGE_TIMEOUT_MS],

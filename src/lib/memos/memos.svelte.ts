@@ -1,4 +1,4 @@
-import { MEMO_FIELDS, pickFields, type MemoField } from "#shared/api";
+import { MEMO_FIELDS, withChanges, type MemoField } from "#shared/api";
 import {
   deleteMemo,
   forgetLeftEmpty,
@@ -15,7 +15,7 @@ import {
   type AttachedImage,
   type PutMemoResult,
 } from "#shared/db";
-import { MAX_IMAGES, type MemoImage } from "#shared/image";
+import { changedImageIds, MAX_IMAGES, type MemoImage } from "#shared/image";
 import { SECOND_MS } from "#shared/time";
 import { SvelteMap, SvelteSet } from "svelte/reactivity";
 import { categoryOf, isEmptyMemo, isTooLong, type Memo } from "#shared/memo";
@@ -86,6 +86,9 @@ const changed = new Map<string, Set<MemoField>>();
 // 端末に書き込んでいる最中の項目(メモの ID ごとに、書き込み終えていない保存の項目を合わせたもの。最後に始めた保存で置き換える)。
 // 書き込む前に始まった受け取りは、この保存より前の値を持つため、書き込み終えるまでは、まだ保存していない項目と同じく、その項目を上書きさせない(applyOutsideChanges)
 const writing = new Map<string, ReadonlySet<MemoField>>();
+// 手元で付けた・外して、まだ端末に書き込み終えていない画像の ID(メモの ID ごと)。ほかで付いた画像を、手元の一覧で消さないように、
+// 端末に書く・受け取った変更より手元を残すのは、この画像だけにする(MemoChanges)
+const changedImages = new Map<string, readonly string[]>();
 // 本文が長すぎる間(サーバが受け付けないため、保存しない)、最後に保存できた本文(メモの ID ごと)。
 // 画面の一覧には打った長い本文を出し、端末へは、本文だけここに戻して保存する。短くしたら外す
 const heldBodies = new Map<string, string>();
@@ -158,22 +161,17 @@ function storeMemo(
   toStore?: ImagesToStore,
 ): Promise<void> {
   const stored = [...fields];
+  const imageIds = changedImages.get(memo.id);
   const inFlight = new Set([...(writing.get(memo.id) ?? []), ...stored]);
   writing.set(memo.id, inFlight);
   updateEditsLock();
-  // 待つ前に決める(書くときには、別の画像を隠していることがあるため)
-  const restorable = removed.restorable(memo);
-  const put = (added?: readonly AttachedImage[]): Promise<PutMemoResult> => {
-    const written = (images: readonly MemoImage[]) =>
-      images.filter((image) => !failedImages.has(image.id));
-    const images = written(memo.images);
-    // もう元に戻せない、隠している画像と合わせて上限を超えるなら、その分は書かない(サーバが受け付けないため。addImages)
-    return putMemo(
-      { ...memo, images: images.length > MAX_IMAGES ? written(restorable) : images },
+  const put = (added?: readonly AttachedImage[]): Promise<PutMemoResult> =>
+    putMemo(
+      { ...memo, images: memo.images.filter((image) => !failedImages.has(image.id)) },
       stored,
       added,
+      imageIds,
     );
-  };
   // 画像を書き終えるのを待つ間に一覧から外れたら、書かない(ほかで消された・画像が全て書けず空になった新しいメモを、作り直さないように)
   const putIfListed = (added?: readonly AttachedImage[]): Promise<PutMemoResult> =>
     indexOf(memo.id) === -1 ? Promise.resolve({ kind: "gone" }) : put(added);
@@ -194,6 +192,7 @@ function storeMemo(
 
 // 端末に書いた結果を受けて、ほかのタブに知らせる・一覧から外す・書き直しを待たせる(storeMemo)
 function settleStored(id: string, stored: readonly MemoField[], result: PutMemoResult): void {
+  if (result.kind === "written" && !editingFields(id).has("images")) changedImages.delete(id);
   switch (result.kind) {
     case "gone":
       writing.delete(id);
@@ -399,6 +398,7 @@ function dropPending(id: string): void {
   heldBodies.delete(id);
   deferredBodies.delete(id);
   bodiesTypedHere.delete(id);
+  changedImages.delete(id);
 }
 
 // メモ(ids)の、ゴミ箱に入れた時刻を変えて、すぐ保存する。保存を待っている編集も、ここで一緒に保存する
@@ -428,6 +428,8 @@ function setImages(
   cancelSave(id);
   const edited = { ...memo, images, updatedAt: Date.now() };
   replace(edited);
+  const earlier = changedImages.get(id) ?? [];
+  changedImages.set(id, [...new Set([...earlier, ...changedImageIds(memo.images, images)])]);
   markChanged(id, "images", "updatedAt");
   return saveNow(id, edited, toStore);
 }
@@ -654,7 +656,7 @@ export const memos = {
   },
 
   // 画像(縮めたもの)を後ろに付け足し、すぐ保存する。
-  // 上限の枚数を超える分は付けず(サーバが受け付けず、送れなくなるため)、その枚数を返す。画面が先に止めるが、
+  // 上限の枚数を超える分は付けず、その枚数を返す。画面が先に止めるが、
   // 縮めている間に、ほかの端末やタブで画像が付くこともある。端末に書けなかった画像は onUnsaved に渡す。
   // 返す Promise は、端末に書き終えたら(書けなくても)解決する。付けた画像は、そのとき一覧に出ている
   async addImages(
@@ -829,7 +831,7 @@ export const memos = {
     for (const memo of saved) {
       if (gone.has(memo.id)) continue;
       // 手元で変えて、まだ端末に書き込み終えていない項目(保存を待っている・書き込んでいる最中)と、本文が長すぎる間の本文は、
-      // 手元の値を残す。手元の変更が後から送られて勝つ(長すぎる間は、短くしてから送られる)。ほかの項目は受け取ったものにする
+      // 手元の値を残す(画像は、手元で付けた・外したものだけ)。手元の変更が後から送られて勝つ(長すぎる間は、短くしてから送られる)。ほかの項目は受け取ったものにする
       // (保存は変えた項目だけを送るため、ほかの項目を古いまま画面に残すと、送った後も画面だけ古い値になる)。
       // 長すぎる間に戻す本文は、受け取った本文にする(端末に保存されているのは、受け取った本文のため)。
       // ただし、長くなる前の本文を、まだ書き込み終えていない(SAVE_DELAY_MS の待ちの間・書き込んでいる最中)なら、その本文のままにする
@@ -850,7 +852,9 @@ export const memos = {
         else deferredBodies.set(memo.id, memo.body);
         kept.add("body");
       }
-      const shown = local ? { ...memo, ...pickFields(local, kept) } : memo;
+      const shown = local
+        ? withChanges(memo, local, { changed: [...kept], imageIds: changedImages.get(memo.id) })
+        : memo;
       next.set(memo.id, shown);
       // 取り消しを出している間に、ほかでゴミ箱から戻された。もう取り消すものがないため、取り消しの表示を消す
       if (shown.trashedAt === null) endTrashOffer(memo.id);

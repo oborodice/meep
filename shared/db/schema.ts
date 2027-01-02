@@ -1,5 +1,5 @@
 import type { DBSchema, IDBPObjectStore, StoreNames } from "idb";
-import type { MemoField } from "../api";
+import type { MemoChanges } from "../api";
 import type { Category } from "../category";
 import type { ImageKind, MemoImage } from "../image";
 import type { Memo } from "../memo";
@@ -27,20 +27,20 @@ export type OutboxStore = SyncedStore | "images";
 // 送りかけたメモの変更。サーバに届いたかは、応答を受け取るまで分からない。届いていれば、同じ token の送り直しは
 // サーバが書かないため(ChangeToken。api.ts)、その後に手元で変えた分とは分けて、同じ token で送り直す
 // (まとめて新しい token で送ると、手元で変えていない項目まで、ほかの端末の変更を戻してしまう)。
-// changed は、送った項目のうち、その後に手元で変えていないもの(変えた項目は、後の変更として送るため、ここからは外す)
-export type MemoAttempt = { token: string; changed: MemoField[] };
+// 持つのは、送った項目・画像のうち、その後に手元で変えていないもの(変えたものは、後の変更として送るため、ここからは外す)
+export type MemoAttempt = { token: string } & MemoChanges;
 
 // メモの、送り終えていない変更。changed には、送りかけた項目も入れる
 // (attempt を知らない古いタブが積み直して attempt を落としても、送りかけた項目が、送る項目から抜けないように)
-export type MemoChange = { changed: MemoField[]; attempt?: MemoAttempt };
+export type QueuedMemoChange = MemoChanges & { attempt?: MemoAttempt };
 
 // 送信待ちで、何をするか。store は、メモかカテゴリか画像か(ID は UUID なので、互いに重ならない)。
-// - patch(メモ): 変えた項目(changed)を、今の内容にする。changed は、送り終えるまでに変えた項目の名前(積み直すたびに足し合わせる)。
+// - patch(メモ): 変えた項目(MemoChanges)を、今の内容にする。送り終えるまでに変えた項目と画像を、積み直すたびに足し合わせる。
 //   サーバは、この項目だけを書き換える(PATCH)。attempt は、送りかけて、まだ応答を受け取っていない変更(MemoAttempt)
 // - put(カテゴリ・画像): 丸ごと今の内容にする(PUT)。画像は、大きい画像とサムネイルの両方を置く
 // - delete(メモ・カテゴリ): 消す。画像では使わない(外した画像は、端末から消すときに送信待ちからも外し、サーバでは定期処理が消す)
 export type OutboxOp =
-  | ({ store: "memos"; op: "patch" } & MemoChange)
+  | ({ store: "memos"; op: "patch" } & QueuedMemoChange)
   | { store: "categories" | "images"; op: "put" }
   | { store: SyncedStore; op: "delete" };
 

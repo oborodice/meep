@@ -428,6 +428,104 @@ describe("カードで画像を付け足す・外す", () => {
     );
   });
 
+  // ほかの端末で付いた画像(other)と一緒に届く、メモ b
+  const arrivedB = (...ids: string[]) => ({
+    ...writtenAt("b", 2),
+    images: ids.map(memoImage),
+    deletedAt: null,
+  });
+  const imagesOfB = (memos: Memos) => inList(memos, "b")!.images.map(({ id }) => id);
+
+  it("画像を外したことを端末に書けない間に、ほかの端末で付いた画像が届いたら、その画像を出し、書き直しても残す", async () => {
+    const loaded = await loadWithImages();
+    const { memos, getMemo, getOutbox, applyRemoteMemos, helpers } = loaded;
+    silenceErrors();
+    const recover = helpers.failWrites();
+    memos.removeImage("b", "i1");
+    await advanceClock(loaded.UNDO_OFFER_MS);
+    expect(imagesOfB(memos)).toEqual(["i2"]);
+    recover();
+    await memos.applyReceived(await applyRemoteMemos([arrivedB("i1", "i2", "other")], 1), false);
+    expect(imagesOfB(memos)).toEqual(["i2", "other"]);
+
+    await advanceClock(loaded.RETRY_DELAY_MS);
+    expect((await getMemo("b"))!.images.map(({ id }) => id)).toEqual(["i2", "other"]);
+    expect((await getOutbox()).at(-1)).toMatchObject({ id: "b", imageIds: ["i1"] });
+  });
+
+  it("画像を外したことを端末に書けないまま、別の画像を付けても、外した画像は戻らない", async () => {
+    const { memos, getMemo, helpers, UNDO_OFFER_MS } = await loadWithImages();
+    silenceErrors();
+    memos.removeImage("b", "i1");
+    helpers.failNextWrite();
+    await advanceClock(UNDO_OFFER_MS);
+    await memos.addImages("b", [attached("x")]);
+    await idle();
+    expect((await getMemo("b"))!.images.map(({ id }) => id)).toEqual(["i2", "x"]);
+  });
+
+  it("続けて付けた画像の、後の方を書いている間に届いた、ほかの端末の画像も出す", async () => {
+    const { memos } = await loadWithImages([]);
+    const first = memos.addImages("b", [attached("x")]);
+    const second = memos.addImages("b", [attached("y")]);
+    await first;
+    memos.applyOutsideChanges({ saved: [arrivedB("other", "x")], deleted: [] });
+    await second;
+    expect(imagesOfB(memos)).toEqual(["other", "x", "y"]);
+  });
+
+  // 新しいメモは、端末に書き終えるまで、全部の項目を書いている最中になる
+  it("書いたばかりのメモに付け足した画像を書き直す前に、ほかの端末で付いた画像が届いても、両方を残す", async () => {
+    const { memos, getMemo, applyRemoteMemos, helpers, RETRY_DELAY_MS } = await loadWithImages();
+    silenceErrors();
+    const { id } = memos.add("新しい");
+    const recover = helpers.failWritesOfMemoWithImages(id);
+    await memos.addImages(id, [attached("x")]);
+    recover();
+    await helpers.markAllSent();
+    const other = { ...memos.list.find((m) => m.id === id)!, images: [memoImage("other")] };
+    await memos.applyReceived(await applyRemoteMemos([{ ...other, deletedAt: null }], 1), false);
+    await advanceClock(RETRY_DELAY_MS);
+    expect((await getMemo(id))!.images.map((image) => image.id)).toEqual(["other", "x"]);
+  });
+
+  it("受け取りが端末に書いて、まだ画面に出していない画像を、付け足しても消さない", async () => {
+    const { memos, getMemo, applyRemoteMemos } = await loadWithImages();
+    const received = await applyRemoteMemos([arrivedB("i1", "i2", "other")], 1);
+    const adding = memos.addImages("b", [attached("x")]);
+    await memos.applyReceived(received, false);
+    await adding;
+    expect(imagesOfB(memos)).toEqual(["i1", "i2", "other", "x"]);
+    expect((await getMemo("b"))!.images).toEqual(inList(memos, "b")!.images);
+  });
+
+  it("付けて送り終えた画像が、ほかの端末で外された後に、別の画像を付けても、外された画像は戻らない", async () => {
+    const { memos, getMemo, applyRemoteMemos, helpers } = await loadWithImages();
+    await memos.addImages("b", [attached("x")]);
+    await helpers.markAllSent();
+    // 端末には、外されたことがもう書かれていて、画面にはまだ出ていない
+    const received = await applyRemoteMemos([arrivedB("i1", "i2")], 1);
+    const adding = memos.addImages("b", [attached("y")]);
+    await memos.applyReceived(received, false);
+    await adding;
+    expect(imagesOfB(memos)).toEqual(["i1", "i2", "y"]);
+    expect((await getMemo("b"))!.images).toEqual(inList(memos, "b")!.images);
+  });
+
+  // 付けた画像は、メモを送るまで送信待ちにあり、送った後は、サーバの一覧にある
+  it("付けた画像は、送る前も送った後も、ほかの端末の変更を受け取って消えない", async () => {
+    const { memos, getImage, applyRemoteMemos, helpers } = await loadWithImages();
+    await memos.addImages("b", [attached("x")]);
+    await memos.applyReceived(await applyRemoteMemos([arrivedB("i1", "other")], 1), false);
+    expect(imagesOfB(memos)).toEqual(["i1", "i2", "x"]);
+    expect(await getImage("x", "large")).toBeDefined();
+
+    await helpers.markAllSent();
+    await memos.applyReceived(await applyRemoteMemos([arrivedB("i1", "other", "x")], 2), false);
+    expect(imagesOfB(memos)).toEqual(["i1", "other", "x"]);
+    expect(await getImage("x", "large")).toBeDefined();
+  });
+
   it("2つのメモに続けて付け足しても、先に書き終えたメモの画像だけを出す", async () => {
     const { memos } = await loadWithImages([]);
     const first = memos.addImages("a", [attached("x")]);
@@ -544,7 +642,7 @@ describe("カードで画像を付け足す・外す", () => {
     expect(memos.imageCount("none")).toBe(0);
   });
 
-  it(`上限(${MAX_IMAGES}枚)を超える分は付けず、その枚数を返し、端末にも残さない(サーバが受け付けず、送れなくなるため)`, async () => {
+  it(`上限(${MAX_IMAGES}枚)を超える分は付けず、その枚数を返し、端末にも残さない`, async () => {
     const { memos, getOutbox } = await loadWithImages(
       Array.from({ length: MAX_IMAGES - 1 }, (_, i) => memoImage(`i${i}`)),
     );
