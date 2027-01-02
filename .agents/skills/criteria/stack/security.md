@@ -2,7 +2,7 @@
 
 ## Signing in
 
-- **4.1.3, 15.3.4** (Cloudflare): The address comes from something only Cloudflare sets.
+- **4.1.3, 15.3.4** (Cloudflare): The address comes from `CF-Connecting-IP`, which Cloudflare sets. `X-Forwarded-For` can begin with what the client sent, since Cloudflare only adds to it.
 
 ## Staying signed in
 

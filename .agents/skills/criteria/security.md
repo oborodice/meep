@@ -7,7 +7,7 @@ The numbers are requirements of [OWASP ASVS 5.0.0](https://github.com/OWASP/ASVS
 - **6.1.1, 6.3.1**: Guessing the password is slowed enough for one that a person would choose. Work out how many tries a day get through, from one address and from many. Then the other side: what a stranger can do with wrong tries to keep the owner out, and for how long.
 - **2.3.4**: Tries sent at the same moment can't get past the count.
 - **4.1.3, 15.3.4**: The address that is counted comes from something that the client can't set. Try IPv6 forms, a missing header and one sent by the client.
-- **6.2.1, 6.2.4, 6.2.12**: A short, common or leaked password is refused, or whoever sets it is at least warned there. The same for the API's token and for guesses at it.
+- **6.2.1, 6.2.4, 6.2.12**: A password that is short, common, leaked or expected, such as the app's name, is refused, or whoever sets it is at least warned there. Short is under 15 characters where the password is the only factor, and under 8 otherwise. Nobody has to mix kinds of characters ([NIST SP 800-63B-4](https://pages.nist.gov/800-63-4/sp800-63b.html), section 3.1.1.2, for both). The same holds for the API's token, and guesses at it are slowed as 6.1.1, 6.3.1 ask for the password.
 - **6.3.2, 13.2.3**: Nothing deploys with the example value of a secret, or with an empty secret that lets everyone in.
 - **6.2.5, 6.2.8, 6.2.9**: Any characters and at least 64 of them work, and the password is compared exactly as typed: nothing trims, cuts or changes it on the way, from where it is set to the comparison. This holds for every ASCII punctuation mark, alone, in pairs and before letters.
 - **6.2.6, 6.2.7**: The field hides what is typed, and pasting and password managers work.

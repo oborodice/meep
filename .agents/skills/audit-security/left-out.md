@@ -7,7 +7,7 @@ What [OWASP ASVS 5.0.0](https://github.com/OWASP/ASVS/tree/v5.0.0_release/5.0/en
 An item is in the criteria when the code or configuration in the repository, or what the instructions have someone who runs a copy do, can meet or break it. The items were chosen for an app with one user, who signs in with a password, on Cloudflare. So a project reads in the source what it has or does beyond that:
 
 - **On another platform**: the entries below whose reason is Cloudflare.
-- **Several users, or signing in another way**: V9, V10, 6.1.2, 6.2.3, 6.2.10, 6.2.11, 6.4.1, 6.4.2, 6.4.4, 6.5, 6.6, 6.8, 7.1.3, 7.4.2, 7.5.1, 7.6, 8.4, 11.2.2 and 11.4.4.
+- **Several users, or signing in another way**: V9, V10, 6.1.2, 6.2.3, 6.2.10, 6.2.11, 6.4.1, 6.4.2, 6.4.4, 6.5, 6.6, 6.8, 7.1.3, 7.4.2, 7.5.1, 7.6, 8.4, 11.2.2 and 11.4.4. Of 6.2.11, 6.2.1 asks that expected passwords are refused or warned about, without a written list.
 - **Encryption of its own, GraphQL, WebSocket or WebRTC**: 11.3, 11.6, 4.3, 4.4 and V17.
 - **Markup, templates, archives or file names from users, or a regular expression or a query for LDAP, XPath, mail, XML and the like built from input**: 1.2.6 to 1.2.9, 1.3.1, 1.3.5, 1.3.7 to 1.3.9, 1.3.11, 1.5.1, 5.2.3, 5.4.2 and 5.4.3.
 - **WebAssembly, processes with several steps, old browsers, redirects or requests to outside addresses**: 1.4.1, 1.4.3, 2.3.1, 3.7.1, 3.7.2 and 15.3.2.

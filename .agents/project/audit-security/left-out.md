@@ -28,7 +28,7 @@ What was left out here beyond [the skill's page](../../skills/audit-security/lef
 - **5.2.3**: no archive is unpacked.
 - **5.4.2**: no response carries a file name.
 - **5.4.3**: only the owner uploads, and every image is redrawn.
-- **6.1.2, 6.2.11**: a list of forbidden words makes sense for many users; 6.2.1 asks about weak passphrases.
+- **6.1.2, 6.2.11**: a written list of forbidden words makes sense for many users; 6.2.1 asks about weak and expected passphrases.
 - **6.2.3, 7.5.1**: the secrets are changed by deploying, which takes the Cloudflare account, not in the app.
 - **6.2.10**: nothing asks for a new passphrase from time to time.
 - **6.4.1, 6.4.2, 6.4.4**: no passphrase is handed out, there are no hints, and there is no second factor to lose.
