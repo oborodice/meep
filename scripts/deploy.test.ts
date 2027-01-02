@@ -188,9 +188,11 @@ describe("デプロイ", () => {
     expect(existsSync(dirname(handed[0]!.path))).toBe(false);
   });
 
-  it("デプロイの後も D1 が見つからなければ、止める", () => {
+  it("デプロイの後も D1 が見つからなければ、次にすることを伝えて止める", () => {
     const shell = fake([[], []]);
-    expect(() => deploy(shell, "meep", secretsFile)).toThrow('"meep"');
+    expect(() => deploy(shell, "meep", secretsFile)).toThrow(
+      '"meep" was not found after the deploy.\nRun "npm run deploy" again.',
+    );
     expect(changes(shell.ran)).toEqual([BUILD, DEPLOY]);
   });
 });
