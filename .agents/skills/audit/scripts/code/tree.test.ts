@@ -88,6 +88,12 @@ it("visit は、節を、囲む節と並べて外側から返す", () => {
   ]);
 });
 
+it("visit は、型の引数のある呼び出しの中も、書いてある順に返す", () => {
+  const { roots } = treeOf({ path: "a.ts", source: "f<A>(b);" });
+  const names = roots.flatMap((root) => [...visit(root)]).flatMap(({ node }) => nameOf(node) ?? []);
+  expect(names).toEqual(["f", "A", "b"]);
+});
+
 it("nameOf は、識別子と、既定値付きの引数の名前を返す", () => {
   expect(nameOf(find("a;", "Identifier"))).toBe("a");
   expect(nameOf(find("function f(b = 1) {}", "AssignmentPattern"))).toBe("b");

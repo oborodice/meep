@@ -33,6 +33,10 @@ it("何に渡したか分からない関数も、渡したものとして返す"
   expect(measured("f()(() => {});")).toEqual(["1 a.ts:1 (given to a call)"]);
 });
 
+it("かっこで囲んですぐに呼ぶ関数は、何かに渡した関数とみなさない", () => {
+  expect(measured("(function () {})();")).toEqual(["1 a.ts:1 (no name)"]);
+});
+
 it("分かれ道・繰り返しの重なりを数える。else if は深くせず、中の関数は、その関数で数える", () => {
   const source = [
     "function deep() { for (const a of b) { if (a) { try { c(); } catch {} } } }",

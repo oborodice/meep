@@ -53,9 +53,9 @@ function importsIn(node: Node): Found[] {
       return nameOf(child(node, "callee")) === "require"
         ? found(children(node, "arguments")[0], ALL, false)
         : [];
-    // typeof import("…") 等。行き先の名前が、.ts の木では source、.svelte の木では argument
+    // typeof import("…") 等
     case "TSImportType":
-      return found(child(node, "source") ?? child(node, "argument"), ALL, true);
+      return found(child(node, "argument"), ALL, true);
     default:
       return [];
   }

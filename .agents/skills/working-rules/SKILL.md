@@ -28,7 +28,10 @@ The skills, and what their scripts print, name a script as in `node <skills>/wor
 - **What a script needs of the project** it reads there. Without it, the script does the rest, and its output says what it left out. One that can do nothing then stops and says what it lacks: go on without it.
   - `package.json`: which of `npm run check`, `npm run lint` and `npm run format:check` the project has.
   - `.agents/project/settings.json`: [what the project sets](#what-a-project-sets).
-  - The packages `vite` (from version 8) and `svelte`: they read the JavaScript, TypeScript and Svelte that a script measures or searches. Without `svelte`, its components are left out.
+  - The packages `acorn` (from version 8.16.0) and `@sveltejs/acorn-typescript` (from 1.0.11): they read the JavaScript and TypeScript that a script measures or searches. Without them, such a script stops before it begins, and prints what is missing and the command that adds it. Only `what-to-read.ts` goes on, and says that it measured no function or file.
+    - Adding them changes the project, so no script does it: ask whoever you work for, or, when you can't, say in your report which scripts didn't run.
+    - A file that they can't read is named as left out. Read it yourself.
+  - The package `svelte`: it reads the components. Without it, they are left out, and `what-to-read.ts` measures no function or file when one of them changed.
   - The package `playwright`: the scripts of the audits use the running app with it.
   - The packages `svelte` and `typescript`: `old-browsers.ts` reads with them what was built, the CSS and the JavaScript.
   - `package.json` and `tsconfig.json`: the other names under which its files are imported, such as `@/…`.

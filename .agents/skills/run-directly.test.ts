@@ -11,6 +11,8 @@ import {
 import { tmpdir } from "node:os";
 import { dirname, join } from "node:path";
 import { describe, expect, it, onTestFinished } from "vitest";
+import { readSource } from "./audit/scripts/code/code-files.ts";
+import { readImports } from "./audit/scripts/code/imports.ts";
 import { WRONG_ARGS } from "./working-rules/scripts/args.ts";
 
 // スクリプトは、リポジトリの一番上で、Claude Code が通る道のり(シンボリックリンクの .claude/skills/)を通して動かす
@@ -93,6 +95,50 @@ describe("スキルのスクリプトが勧めるコマンド", () => {
   });
 });
 
+// コードを読むパッケージ(audit/scripts/code/parser.ts)がないときに勧めるコマンド
+const INSTALL = "npm install -D acorn @sveltejs/acorn-typescript";
+
+describe("コードを読むスクリプト", () => {
+  const read = (path: string) => readSource(join(import.meta.dirname, path));
+  const reads = (path: string, seen = new Set<string>()): boolean => {
+    if (path === "audit/scripts/code/parser.ts") return true;
+    if (seen.has(path)) return false;
+    seen.add(path);
+    return readImports([path], read).some(
+      ({ file, types }) => file !== undefined && !types && reads(file, seen),
+    );
+  };
+  // ほかの仕事もする what-to-read.ts は、残りを出す(下で確かめる)
+  const readers = scripts.filter(
+    (path) => path !== "review-pr/scripts/what-to-read.ts" && reads(path),
+  );
+
+  it("拾う", () => {
+    expect(readers).toContain("audit-refactoring/scripts/measure.ts");
+  });
+
+  // 何もない一覧や、途中までの一覧を出すと、調べて何もなかったように見える
+  it.each(readers)(
+    "%s は、パッケージがなければ、何も出さず、入れるコマンドを言って失敗する",
+    (script) => {
+      const top = mkdtempSync(join(tmpdir(), "without-"));
+      onTestFinished(() => rmSync(top, { recursive: true, force: true }));
+      writeFileSync(join(top, "A.svelte"), "<p>あ</p>");
+      writeFileSync(join(top, "a.ts"), "let a: string;");
+      spawnSync("git", ["init", "-q"], { cwd: top });
+      // 引数にファイルが要るもの
+      const files = /\/(?:breaks|texts)\.ts$/.test(script) ? ["A.svelte", "a.ts"] : [];
+      const { status, stdout, stderr } = spawnSync(
+        process.execPath,
+        [join(root, SKILLS, script), ...files],
+        { cwd: top, encoding: "utf8", timeout: START_LIMIT },
+      );
+      expect({ status, stdout }).toEqual({ status: 1, stdout: "" });
+      expect(stderr).toContain(INSTALL);
+    },
+  );
+});
+
 // スキルの外のプロジェクトで、スキルの置き場所(ここ)のファイルを、そのプロジェクトのものと取り違えないか
 describe("パッケージもここの決まりもない、ほかのプロジェクトで動かす what-to-read.ts", () => {
   function elsewhere(files: Record<string, string>) {
@@ -124,25 +170,22 @@ describe("パッケージもここの決まりもない、ほかのプロジェ�
   it("測れないと言って、残りを出す。ここだけの観点(sync)は出さない", () => {
     const printed = elsewhere({})("--base", "main");
     expect(printed).toContain("Functions and files not measured");
+    expect(printed).toContain(INSTALL);
     expect(printed).toContain("\n- security, ");
     expect(printed).not.toContain("\n- sync, ");
   });
 
-  it("vite が古くても、測れないと言う", () => {
+  it("コードを読むパッケージを読み込めなければ、コードのせいにせず、わけと入れるコマンドを1度だけ言う", () => {
     const run = elsewhere({
-      "node_modules/vite/package.json": '{ "main": "index.js" }',
-      "node_modules/vite/index.js": "exports.version = 7;",
-    });
-    expect(run("--base", "main")).toContain("lacks the package vite (from version 8)");
-  });
-
-  it("vite を読み込めなければ、コードのせいにせず、そのわけを1度だけ言う", () => {
-    const run = elsewhere({
-      "node_modules/vite/package.json": '{ "main": "index.js" }',
-      "node_modules/vite/index.js": 'throw new Error("no native binding");',
+      "node_modules/acorn/package.json": '{ "version": "8.19.2", "main": "index.js" }',
+      "node_modules/acorn/index.js": 'throw new Error("cut off");',
+      "node_modules/@sveltejs/acorn-typescript/package.json":
+        '{ "version": "1.0.13", "main": "index.js" }',
+      "node_modules/@sveltejs/acorn-typescript/index.js": "",
     });
     const printed = run("--base", "main");
-    expect(printed.split("vite can't be loaded: no native binding")).toHaveLength(2);
+    expect(printed.split("acorn can't be loaded: cut off")).toHaveLength(2);
+    expect(printed.split(INSTALL)).toHaveLength(2);
     expect(printed).not.toContain("can't be parsed");
   });
 

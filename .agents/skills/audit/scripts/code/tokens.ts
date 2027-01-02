@@ -9,7 +9,7 @@ interface Token {
 }
 
 // 中を分けずに、1語とするもの: 文字列・正規表現・数・テンプレート
-const WHOLE = new Set(["Literal", "TemplateLiteral", "TSTemplateLiteralType"]);
+const WHOLE = new Set(["Literal", "TemplateLiteral"]);
 
 // 引用符や / がどこで閉じるかは、文字の並びだけでは決まらない。木にあるものは、その終わりまでを1語とする
 export function tokensOf(file: CodeFile): Token[] {

@@ -1,5 +1,5 @@
 // 動かしたプロジェクトのファイルの場所。スキルの置き場所からは決めない: スキルは、プロジェクトの外にも入る
-import { existsSync } from "node:fs";
+import { existsSync, readFileSync } from "node:fs";
 import { createRequire } from "node:module";
 import { dirname, join } from "node:path";
 import { failureText } from "./failure.ts";
@@ -15,10 +15,10 @@ export function projectRoot(from = process.cwd()): string {
 // path は、一番上からの道のり
 export const inProject = (path: string): string => join(projectRoot(), path);
 
-// 使うパッケージが、プロジェクトにないか、古いか、読み込めない
+// 使うパッケージが、プロジェクトにないか、読み込めない
 export class NoPackage extends Error {}
 
-export const lacksPackage = (name: string) =>
+const lacksPackage = (name: string) =>
   new NoPackage(`the project lacks the package ${name}, which this script needs`);
 
 // スキルはパッケージを持たないため、動かしたプロジェクトのものを使う。T は、その中身の型
@@ -33,5 +33,21 @@ export function fromProject<T>(name: string): T {
     return load(name);
   } catch (error) {
     throw new NoPackage(`the project's package ${name} can't be loaded: ${failureText(error)}`);
+  }
+}
+
+// プロジェクトにあるパッケージの版。なければ undefined。
+// package.json を exports に載せないパッケージもあるため、読み込むファイルから上へ、版のあるものを探す
+export function versionInProject(name: string): string | undefined {
+  let folder: string;
+  try {
+    folder = dirname(createRequire(inProject("package.json")).resolve(name));
+  } catch {
+    return undefined;
+  }
+  for (; ; folder = dirname(folder)) {
+    const path = join(folder, "package.json");
+    const { version } = existsSync(path) ? JSON.parse(readFileSync(path, "utf8")) : {};
+    if (version !== undefined || folder === dirname(folder)) return version;
   }
 }

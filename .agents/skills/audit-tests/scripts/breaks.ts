@@ -3,6 +3,7 @@ import { readArgs, showUsage } from "../../working-rules/scripts/args.ts";
 import { printFailure } from "../../working-rules/scripts/failure.ts";
 import { realShell, type Shell } from "../../working-rules/scripts/shell.ts";
 import { codeFiles, lineAt, readSource } from "../../audit/scripts/code/code-files.ts";
+import { needParser } from "../../audit/scripts/code/parser.ts";
 import { child, text, treeOf, visit, type Node } from "../../audit/scripts/code/tree.ts";
 import { testsFor } from "./tests-of.ts";
 
@@ -158,6 +159,7 @@ export function main(args: string[], shell: Shell, readFile = readSource): numbe
   if ("help" in read) return showUsage(USAGE, read);
   const { values, positionals } = read;
   try {
+    needParser();
     const list = positionals.map(readChoice).flatMap(({ file, numbers }) => {
       const source = readFile(file);
       if (numbers === undefined) {
