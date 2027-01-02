@@ -4,7 +4,7 @@ How an agent divides its work into commits, pull requests and issues, what it wr
 
 What holds in one project only stands in `.agents/project/working-rules.md` in the root of that project: read it too if it exists.
 
-- One meaning per commit. Every commit passes the project's type check, lint and format check, which the scripts of [work-issue](../work-issue/SKILL.md) run as `npm run check`, `npm run lint` and `npm run format:check`, as far as the project has them; the tests pass for the pull request as a whole.
+- One meaning per commit. Every commit passes the project's type check, lint and format check, which the scripts of [work-issue](../work-issue/SKILL.md) run as `npm run check`, `npm run lint` and `npm run format:check`, as far as the project [has them](SKILL.md#what-a-project-lacks); the tests pass for the pull request as a whole.
 - Formatting-only changes go in their own commit. Tests of different levels (unit, integration) or features go in separate commits; a commit that adds a tool carries one test that shows its setup works.
 - A bug found by a test is fixed in its own commit, together with the test that shows it.
 - Before fixing a mistake that can stand in several places, say in one sentence what goes wrong, as widely as it holds.

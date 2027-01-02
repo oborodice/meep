@@ -28,7 +28,7 @@ A finding names the mistake that would ship, and shows it in one of these ways:
 - **Time**: seconds measured before and after the change you propose.
 - **A rule on how tests are written**, from an item or the project's document on its tests: the rule, the lines that break it, and the mistake that gets through or the harmless change that fails the test because of it. For a rule about time or clarity, such as failing a blocked wait as soon as it's blocked, the seconds measured are enough. For a missing test file (T41) and for T91, T96 and T97, the rule and the lines are enough; all places that break one rule are one finding.
 
-Each guard that can go and each test that can't fail is a finding of its own, with what the person would then notice, also when several breaks got through together: whoever checks a finding gives it one verdict.
+Each guard that can go and each test that can't fail is a finding of its own, with what the person would then notice, also when several breaks got through together: whoever checks a finding gives it one verdict. The exception is a project [without any tests](#when-something-is-missing).
 
 It is no finding when:
 
@@ -112,6 +112,7 @@ They look up what is the same in every audit, and don't say that something is wr
 
 ### When something is missing
 
+- **The project has no tests at all**: follow [What a project lacks](../working-rules/SKILL.md#what-a-project-lacks). That is one finding, whatever number of items ask for tests: choose the breaks as in [Breaking the code](#breaking-the-code), but eight in all, and show what each does in the running app or with a small script. The proposal recommends a framework that fits the project, names the first tests to write, and recommends with them a type check, a lint and CI where they are lacking too. The items about how tests are, such as fakes, have nothing to look at, and their lines say so.
 - **`gh` isn't there or isn't signed in**: `ci-history.ts` can't run. Settle T1 from CI's workflow alone, and T11 and T17 from your own runs, and say so in their lines. List T4 and T9 as not checked.
 - **Chromium isn't there or doesn't start**: install it as the project's setup says. When neither that nor [another build](../audit/running-the-app.md#drive-it-with-a-script) helps, the tests that need a browser can't run, so no break in a component counts as tried. List the items of part 6 as not checked. Don't conclude anything from reading alone.
 - **A test fails before you broke anything**: run it three times alone. When it passes, it is unsteady (T11). When it doesn't, compare with CI at that commit, and name what differs on your machine.

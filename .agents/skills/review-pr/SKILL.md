@@ -27,6 +27,8 @@ The script and the rules come from the checkout you started in. When what is che
 
 From the root of that checkout, run `node <skills>/review-pr/scripts/what-to-read.ts` with the arguments you were given. It needs a clone whose remote `origin` is the repository on GitHub, with the packages installed to measure long functions and files. When it says that the pull request comes from outside, [From outside](#from-outside) comes before everything else.
 
+Where there is no remote `origin`, as [What a project lacks](../working-rules/SKILL.md#what-a-project-lacks) says, compare the branch with the local default branch yourself (`git diff main...<branch>`), and look yourself for what the change made large. The script still prints the headings with `--headings`, and then what to read with `--answers <file>` alone.
+
 Put every file that you write outside your worktree ([step 2](#2-go-through-what-the-script-printed)), such as what the script prints, in a folder that `mktemp -d <scratchpad>/review-<part>-XXXXXX` makes (`review-all` without a part), and note the path that it prints: other reviewers, also an earlier one of your part, may share the scratchpad.
 
 The script prints the `git diff` that shows the change, the functions, files and folders that the change made large, and then one of three things:
@@ -54,7 +56,7 @@ Make one pass for the headings that it says hold for every change, if it printed
 
 An item is written for the whole codebase. Apply it to what this change can affect, not to everything it names. What its words mean, such as "every state", stands in the first lines of each viewpoint's files, which the script prints before its items. The links in what it prints start from `<skills>/criteria/`. How to look for what breaks it stands in the skill of its viewpoint, `audit-<viewpoint>/SKILL.md`.
 
-Reading alone misses much. At the places that matter most, such as those where a mistake would go unnoticed, try the change, with commands that take seconds rather than minutes:
+Reading alone misses much. At the places that matter most, such as those where a mistake would go unnoticed, try the change, with commands that take seconds rather than minutes, and where the project has no tests or another check is missing, as [What a project lacks](../working-rules/SKILL.md#what-a-project-lacks) says:
 
 - Tests: break the changed code, in one place at a time, and see whether its tests notice. Choose other breaks than the obvious ones, which the author has tried. For a fixed mistake, also put the old code back: the test of the fix fails, and shows that mistake.
 - Documents: run the commands and examples that changed, word for word, and compare what they do with what the text says.
@@ -82,7 +84,7 @@ Where `gh pr list` fails because GraphQL is refused, find the pull request with 
   - In your own file, correct either instead, and go through those items.
   - Touching what a heading names doesn't contradict a "no" yet, also in a round for the fixes alone: the change has to be able to break an item under it. Where the reasons say that the answers are for the fixes alone, hold them against those.
 - If C77 of `refactoring` was yours, weigh the change's worth again, now that you know what the issue says of the problem.
-- Something the description claims and the change doesn't do is a finding.
+- Something the description claims and the change doesn't do is a finding. So is a check that it claims and that nobody could have run, since the project [lacks](../working-rules/SKILL.md#what-a-project-lacks) what it needs. That the project lacks it is none: recommend it at the end of the report, unless the description does.
 - So is a changed expected result of an existing test, or a test that was taken out, for which the description doesn't name the behavior that was meant to change, unless T109 of `tests` allows it.
 - If the headings for every change were yours and an agent wrote the change, hold the description against [Commits, pull requests and issues](../working-rules/records.md), and the commits too when you got a number: with `--base`, they may not be sorted yet.
 - When the change fixes a mistake that can stand in several places, check the search that the description names, against the rule in [Commits, pull requests and issues](../working-rules/records.md): is its sentence wide enough, and is a place missing? Without one, search yourself.

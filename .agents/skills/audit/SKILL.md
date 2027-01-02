@@ -33,7 +33,7 @@ Read [common.md](common.md) first: the rules the specialists and the checking ag
 
 ## 1. Prepare
 
-- Where the project isn't on GitHub, run as with `dry-run`, and compare only with the code comments and `docs/` in step 5. Without any remote `origin`, no worktree can be made: everyone works in the checkout itself, one after the other.
+- Where the project isn't on GitHub, run as with `dry-run`, leave out `records.ts` and `find-issues.ts`, and compare only with the code comments and `docs/` in step 5 ([What a project lacks](../working-rules/SKILL.md#what-a-project-lacks)). Without any remote `origin`, `worktrees.ts` stops: make each worktree by hand, with `git worktree add --detach <path> <commit>`, and take it away at the end with `git worktree remove <path>`.
 - Read the records of past audits: `node <skills>/audit/scripts/records.ts read <viewpoint>…`. After the records it prints the commit each viewpoint was last audited at, which is where `changed` starts from; without one, audit the whole codebase. When it says that it can't read a record, look yourself whether that one names a viewpoint of yours.
 - Without `changed` or `dry-run`, look at what changed since each viewpoint's last audit of everything, whose commit the script prints too: `git fetch -q origin`, then `git diff --stat <commit> origin/main`. When it is only a few files that a viewpoint covers, ask once, for all such viewpoints, whether `changed` is enough, and wait for the answer: an audit of the same code finds mostly the same again, at the same cost.
 - Make a worktree for each viewpoint, so that the specialists' servers and files don't mix: `node <skills>/audit/scripts/worktrees.ts add <viewpoint>…`. It takes the latest `origin/main`; when that doesn't hold the skill as you read it, new or changed, add `--at <commit>` with a commit that does. It prints the full hash of the commit, which is the one you audit, and what it was taken from, then the paths.
@@ -182,5 +182,6 @@ Then report to the maintainer, in the language that [Language](../working-rules/
 
 - first what step 4 set aside, as [Private findings](../working-rules/private-findings.md) asks: the draft's address or, without one, the text in full; what the checking agent did; and for one in doubt, what the doubt is. The maintainer decides how each is handled.
 - the issues opened and the record, as URLs. After a dry run, say plainly that nothing was opened, give their full text instead, and ask the maintainer whether to open the issues.
+- what the project [lacks](../working-rules/SKILL.md#what-a-project-lacks) and is recommended, once for the whole audit, unless a finding of `audit-tests` holds it
 - what needs a person or a real device
 - steps or items of these skills that were unclear, wrong or gave a false finding

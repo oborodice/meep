@@ -47,6 +47,8 @@ One of these, produced by you:
 - a measured value, and the limit it passes
 - the number of the item it breaks, with the lines that break it and the harm that follows
 
+Where a step takes a test, a type check or another tool that the project doesn't have, follow [What a project lacks](../working-rules/SKILL.md#what-a-project-lacks). When the brief of the [audit](SKILL.md) skill gave you your viewpoint, leave recommending it to `audit-tests` and to whoever runs that audit.
+
 For that, you may use the scripts of any viewpoint. Its SKILL.md, in `audit-<viewpoint>/` next to this folder, says how to run them, and the bounds it sets hold while you do.
 
 Say also how often the problem occurs and what it does then, so that the maintainer can decide whether a fix is [worth the code](../criteria/refactoring.md#worth) before anyone starts on it.
