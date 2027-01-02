@@ -5,7 +5,8 @@ import { SETTLE_MS } from "../../audit/scripts/app/app.ts";
 import type { Pixel } from "../../audit/scripts/contrast-ratio.ts";
 
 // selector に当たる要素の色と、その真ん中の後ろに塗られている色のコントラスト比。低い順。
-// 文字の色(color)は、自分の文字を持つ要素と、アイコン(svg)だけを測る。placeholder は、出ている案内の文字の色
+// 文字の色(color)は、自分の文字を持つ要素と、アイコン(svg)だけを測る。placeholder は、出ている案内の文字の色。
+// 線の色(borderTopColor、outlineColor)は、その線を引いている要素だけを測る
 export async function contrast(
   tab: Page,
   selector: string,
@@ -79,9 +80,16 @@ export async function contrast(
         return name + disabled;
       }
 
+      // 線(border か outline)は、引いていない要素も、色を持つ
+      function drawsEdge(element: Element): boolean {
+        const edge = property === "outlineColor" ? "outline" : "borderTop";
+        const style = getComputedStyle(element);
+        return style[`${edge}Style`] !== "none" && style[`${edge}Width`] !== "0px";
+      }
+
       const found: { ratio: number; name: string }[] = [];
       const measure = (element: Element) => {
-        if (ofText && !hasText(element)) return;
+        if (!(ofText ? hasText(element) : drawsEdge(element))) return;
         const color = colorOf(element);
         if (window.isClear(color) || !element.checkVisibility(VISIBLE)) return;
         const behind = layersBehind(element);

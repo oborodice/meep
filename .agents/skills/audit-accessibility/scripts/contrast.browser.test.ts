@@ -94,6 +94,16 @@ it("線は、要素の外の面と比べる", async () => {
   expect(await contrast(tab, "main button", "borderTopColor")).toEqual(["21.00 <button> 黒い"]);
 });
 
+it.each([
+  ["borderTopColor", "border"],
+  ["outlineColor", "outline"],
+] as const)("%s は、線を引いていない要素では測らない", async (property, line) => {
+  await show(`<button style="${line}: 2px none black">なし</button>
+    <button style="${line}: 0 solid black">太さ0</button>
+    <button style="${line}: 2px solid black">あり</button>`);
+  expect(await contrast(tab, "main button", property)).toEqual(["21.00 <button> あり"]);
+});
+
 it("画面の外にあるものの線も、その要素の薄さを入れて測る", async () => {
   await show(
     `<button style="margin-top: 3000px; opacity: 0.5; border: 2px solid black">薄い</button>`,
