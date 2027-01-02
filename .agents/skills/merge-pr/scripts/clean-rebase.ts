@@ -3,7 +3,7 @@ import { mkdtempSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import type { Shell } from "../../working-rules/scripts/shell.ts";
-import { withWorktree } from "../../working-rules/scripts/worktree.ts";
+import { withWorktree } from "../../working-rules/scripts/temporary-worktree.ts";
 
 // 使う人の設定で、出力の形が変わらないようにする
 const PATCHES =

@@ -7,7 +7,7 @@ import { readArgs, showUsage } from "../../working-rules/scripts/args.ts";
 import { printFailure } from "../../working-rules/scripts/failure.ts";
 import { readSettings, SETTINGS_FILE } from "../../working-rules/scripts/settings.ts";
 import { realShell, type Shell } from "../../working-rules/scripts/shell.ts";
-import { withWorktree } from "../../working-rules/scripts/worktree.ts";
+import { withWorktree } from "../../working-rules/scripts/temporary-worktree.ts";
 
 // 設定にないときの、ビルドの出力
 const DEFAULT_OUTPUT = "dist";
