@@ -57,8 +57,8 @@ The whole list is more than an agent's context holds. Go through it in these par
 1. the documents for people outside: W1, W7, and W21, W22
 2. the documents for those who change the code: W6, W8 to W11, and W23
 3. names and links: W12 to W15
-4. what the skills say, step by step: W24, W25, W71 to W74, W81 to W89
-5. what compares documents or looks at all of them: W26, W27, W31 to W33, W41 to W45, W51 to W56, W61 to W65, W94, W95, W99 and W100
+4. what the skills say, step by step, and the examples in all documents: W24, W25, W71 to W74, W81 to W89
+5. what compares documents or looks at all of them: W26, W27, W102, W31 to W33, W41 to W45, W51 to W56, W61 to W65, W94, W95, W99 and W100
 6. what is asked of a change: W90 to W92. When the scope is the whole codebase, W13, W14, W41 and W42 ask W90 of the text that stands, W31 to W33 ask W91, and W92 is asked by all the viewpoints together: say so in the line.
 
 In every part:
@@ -92,6 +92,7 @@ git clone -q "file://$PWD" <your folder>/fresh
 
 - Start there with the step after `git clone`. The secrets files that a step has you make there are your own: leave the example values in, or make some up.
 - Without the project's version manager on the machine, such as `mise`, go on with the Node.js there when it is the version that the project asks for, and name the steps with that manager under "For a person". With another version, a step that fails shows nothing about the text.
+- For whether a command works when pasted (W23), try it with harmless stand-ins for the programs that it names, in a shell that is interactive and has no settings of its own, such as `zsh -f -i`. A command that your tool runs doesn't show it: there, `#` begins a comment. `git grep -nE '^[^#|][^#]* # ' -- '*.md'` finds the comments behind commands, except behind one that holds a `#` itself.
 - Never run the platform's command line against an account, such as Cloudflare's `npx cf` without `--local`, nor what [Bounds](../audit/common.md#bounds) keeps from running for real. Compare those commands with the script's code and with `--help` (`npx cf d1 query --help`).
 - SQL from a document runs in a temporary test, written like the ones beside it, on a database of its own that the migrations made.
 - For the examples in the audit skills, [build the app](../audit/running-the-app.md#build-it) in the worktree first, and give each script a free port.
@@ -118,9 +119,10 @@ List these under "For a person", without those that the scope doesn't touch, and
 
 ## The references
 
-The rules and the numbers are the criteria's own. How a text reads (W34, W35, W93, W96 to W98) and what a skill says of itself (W99) were compared with these, and [left-out.md](left-out.md) says what was left out, and why:
+The rules and the numbers are the criteria's own. Each of these covers a part of them, and none is followed as a whole: [left-out.md](left-out.md) says what was left out, and why. No guide covers AGENTS.md: the items under that heading are the criteria's own.
 
-- **Documents in general**: [Diátaxis](https://diataxis.fr/) and [Google's developer documentation style guide](https://developers.google.com/style)
-- **Markdown**: [Google's Markdown style guide](https://google.github.io/styleguide/docguide/style.html) and the rules of [markdownlint](https://github.com/DavidAnson/markdownlint/blob/main/doc/Rules.md)
-- **Lists**: the pages of [Microsoft](https://learn.microsoft.com/en-us/style-guide/scannable-content/lists) and [Google](https://developers.google.com/style/lists)
-- **Text written by an AI**: Wikipedia's [Signs of AI writing](https://en.wikipedia.org/wiki/Wikipedia:Signs_of_AI_writing), [humanizer](https://github.com/blader/humanizer), and for skills [Anthropic's best practices](https://platform.claude.com/docs/en/agents-and-tools/agent-skills/best-practices)
+- **Text in general**, from lists, tables and steps to commands, examples and the description of an API (W7, W15, W21, W23, W25, W34, W35, W43, W44, W54, W93, W96, W98, W102): [Google's developer documentation style guide](https://developers.google.com/style), chosen because it covers most kinds of text in one place and is kept up to date.
+- **Text that an AI wrote or changed**, in addition to Google's guide (W96 to W98): Supabase's skill [`review-the-docs`](https://github.com/supabase/supabase/blob/c30eed96/.agents/skills/review-the-docs/SKILL.md) and its [style guide](https://github.com/supabase/supabase/tree/6cf74b7e20/apps/docs/style-guide), chosen because, of 13 such skills compared, it asks most clearly what the reader loses. Google's guide decides how a sentence is written, Supabase's whether it is needed.
+- **Mistakes found in documents**, whose kinds were held against the criteria as a whole: the studies by Aghajani and others of [2019](https://emadpres.github.io/pdfs/icse2019.pdf) and [2020](https://emadpres.github.io/pdfs/icse2020.pdf), chosen because they start from what went wrong and are peer-reviewed. That of 2019 sorts 878 real cases into 162 kinds, and that of 2020 asks which of them matter. They give no rules for writing, so they contradict none of the others.
+- **Steps to follow**, such as installing and updating (W21, W26, W27, W35, W96): Sandia's [Technical Procedures Writer's Guide](https://www.osti.gov/servlets/purl/1761029) (SAND2021-0153), chosen because it is built on what makes people err, and its appendix C lists the traps. It decides what a step has to tell, and Google's guide how it is written. Where Sandia wants a text repeated, Google's guide holds: link to it instead (W42).
+- **Skills** (W43, W44, W74, W97, W99): [Anthropic's best practices](https://platform.claude.com/docs/en/agents-and-tools/agent-skills/best-practices), chosen because they come from the makers of the format and are kept up to date. For skills they hold over Google's guide: it explains what a reader may not know, while a skill leaves out what an agent knows already.
