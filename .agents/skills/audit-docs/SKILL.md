@@ -57,8 +57,8 @@ The whole list is more than an agent's context holds. Go through it in these par
 1. the documents for people outside: W1, W7, and W21, W22
 2. the documents for those who change the code: W6, W8 to W11, and W23
 3. names and links: W12 to W15
-4. what the skills say, step by step: W24, W25, W71 to W74, W81 to W89
-5. what compares documents or looks at all of them: W26, W27, W31 to W33, W41 to W45, W51 to W56, W61 to W65, W94, W95, W99 and W100
+4. what the skills say, step by step, and the examples in all documents: W24, W25, W71 to W74, W81 to W89
+5. what compares documents or looks at all of them: W26, W27, W102, W31 to W33, W41 to W45, W51 to W56, W61 to W65, W94, W95, W99 and W100
 6. what is asked of a change: W90 to W92. When the scope is the whole codebase, W13, W14, W41 and W42 ask W90 of the text that stands, W31 to W33 ask W91, and W92 is asked by all the viewpoints together: say so in the line.
 
 In every part:
@@ -92,6 +92,7 @@ git clone -q "file://$PWD" <your folder>/fresh
 
 - Start there with the step after `git clone`. The secrets files that a step has you make there are your own: leave the example values in, or make some up.
 - Without the project's version manager on the machine, such as `mise`, go on with the Node.js there when it is the version that the project asks for, and name the steps with that manager under "For a person". With another version, a step that fails shows nothing about the text.
+- For whether a command works when pasted (W23), try it with harmless stand-ins for the programs that it names, in a shell that is interactive and has no settings of its own, such as `zsh -f -i`. A command that your tool runs doesn't show it: there, `#` begins a comment. `git grep -nE '^[^#|][^#]* # ' -- '*.md'` finds the comments behind commands, except behind one that holds a `#` itself.
 - Never run the platform's command line against an account, such as Cloudflare's `npx cf` without `--local`, nor what [Bounds](../audit/common.md#bounds) keeps from running for real. Compare those commands with the script's code and with `--help` (`npx cf d1 query --help`).
 - SQL from a document runs in a temporary test, written like the ones beside it, on a database of its own that the migrations made.
 - For the examples in the audit skills, [build the app](../audit/running-the-app.md#build-it) in the worktree first, and give each script a free port.
