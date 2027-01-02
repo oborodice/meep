@@ -21,7 +21,7 @@ Read these next, and follow them:
 
 One person, one device, one tab, a connection that works, though it may be slow. Mistakes that need anything else belong to another viewpoint, and get one line under "Outside the viewpoint":
 
-- a lost connection, a failed request, a full or blocked storage, several tabs or devices, an old version: the project's own viewpoint for these, if it has one
+- a lost connection, a failed request, a full or blocked storage, several tabs or devices, an old version: the project's own viewpoint for these. Without one, they are yours
 - where focus goes, and what a screen reader hears: `audit-accessibility`
 - code that works but is hard to read: `audit-refactoring`
 - a step that fails, or a limit of the platform's, in a deploy or an update, and any mistake in a scheduled job but those of B18 and B36: `audit-operations`. A failing step of any other script is yours (B59).
@@ -56,6 +56,7 @@ Run the script there, such as `cd <your folder>/repo && node <skills>/work-issue
 
 What has to hold stands in the criteria, often with what to try: reading alone doesn't settle that. Besides:
 
+- **Writing and editing**: for B68, kill the program between two writes, or make a write fail partway, such as by a limit on the size of a file (`ulimit -f`). Then start it again, and read what is there.
 - **Features that meet**: write down what a person can do and what can be open or under way, from the app's top component and what it renders. Then go through the pairs, and list in the report the ones you tried.
 - **Timing**: for B30, [`pressTwice`](../audit/running-the-app.md#drive-it-with-a-script) tells what the second press went to, `holdKey` there holds a key, and `pressSlowly` presses for a moment.
 - **Svelte**: for B41, open and close each screen, entry and layer a hundred times and compare what [`countLeftovers` and `countStarted`](trying-out.md) return. For B42, use the dev server too: it prints warnings that the built app doesn't.
@@ -74,6 +75,7 @@ Chromium on a computer imitates a phone's keyboard, fingers and browser only in 
 ## The references
 
 - **Svelte**: its [best practices](https://svelte.dev/docs/svelte/best-practices) and its page on [`$effect`](https://svelte.dev/docs/svelte/$effect), chosen because they come from Svelte's authors and change with it. The items B37 to B41 follow them, as far as breaking a rule leads to a mistake that a person can meet.
+- **A save that stops halfway** (B68): requirement 2.3.3 of [OWASP ASVS 5.0.0](https://github.com/OWASP/ASVS/blob/v5.0.0_release/5.0/en/0x11-V2-Validation-and-Business-Logic.md), chosen because it says in one sentence what has to be there afterwards: all of the operation, or the state before it.
 - **No guide** covers the rest. The lists that were looked at rank security weaknesses, or sort bugs into kinds by which two readers can't decide whether code is right. The project's past bugs stand in its place, with the edge values and failure paths that the [criteria on tests](../criteria/tests.md#everywhere) name (T88, T89). They show only what was already found, so a kind of bug that no item names is worth a line under "The skill".
 
 The numbers of the items are the criteria's own. [left-out.md](left-out.md) says which kinds of past bugs and which advice were left out, and why.

@@ -12,6 +12,7 @@ Each item names a kind of mistake that an app can make, and what is right.
 - **B6**: At the length limit, one over it, and back under it, the text, the notice and what is saved agree. See what becomes of text over the limit when the card is left, trashed or reloaded.
 - **B7**: Undo and redo walk through the steps the person made: typed, pasted, cut, dropped, converted by an IME. They never bring back another entry's text or an older version of text that changed elsewhere, and they start empty where the comments say they do.
 - **B8**: Lists are in the order the screen promises, also with equal times, after editing, restoring and undoing, and after a reload.
+- **B68**: A save that stops halfway, by a crash, a killed process or a full disk, leaves the old data or the new, whole: no file that was emptied or half written, and never only a part of what belongs together. Look at each file that is written over in place, and at each change that takes more than one write. What signing in writes is 2.3.3 of `security`, and a scheduled job K44 of `operations`.
 
 ## Typing through an IME
 
