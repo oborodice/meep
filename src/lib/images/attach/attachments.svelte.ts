@@ -10,7 +10,13 @@ import {
 } from "../resize";
 
 // 添付する画像(縮めたもの)と、その ID(書きかけとして端末に残すとき(drafts.svelte.ts)も、メモに付いた後も同じ)・サムネイルを出すための URL(ページの中だけで使う)
-type Attachment = { readonly id: string; readonly image: ResizedImage; readonly url: string };
+type Attachment = {
+  readonly id: string;
+  readonly image: ResizedImage;
+  readonly url: string;
+  // 書きかけと一緒に端末に保存しようとして、できていないか(保存できるまで、そう伝える)
+  saveFailed: boolean;
+};
 
 // 縮め終えた画像の、溜めずにすぐ付ける付け方(カード)。付け終えたら、付けられた枚数で解決する(縮めている間に、ほかで画像が付いて、上限を超えることも、端末に書けないこともあるため)
 type Attach = (images: AttachedImage[]) => Promise<number>;
@@ -18,6 +24,8 @@ type Attach = (images: AttachedImage[]) => Promise<number>;
 // 上限の枚数の知らせ。添付した枚数や、今は添付できないことには触れない(縮めている途中の画像で上限に達しているときも、
 // 出している間に画像を外したときも、正しいままにするため)
 const LIMIT_MESSAGE = `画像は1つのメモに${MAX_IMAGES}枚が上限です。`;
+// 端末に保存できていない・できなかった知らせの、後ろの文
+const CHECK_SPACE = "端末の空き容量を確認してください。";
 
 // 添付している途中(縮めて、カードなら端末に書き終えるまで)の画像があるか(このタブの、書く欄とカードの全て)
 let attachingCalls = $state(0);
@@ -29,7 +37,7 @@ function countAttaching(change: 1 | -1): void {
   setAttaching(isAttaching());
 }
 
-// メモに付ける前の画像。選んだ・貼り付けた・落とした画像を縮めて溜め、外す・付けられなかった理由を伝える。書きかけ1つごとに1つ作る。カードの分は、同じメモのカードで共有する(card-attachments.ts)。
+// メモに付ける前の画像。選んだ・貼り付けた・落とした画像を縮めて溜め、外す・付けられなかった理由と、付いたまま端末に保存できていないことを伝える。書きかけ1つごとに1つ作る。カードの分は、同じメモのカードで共有する(card-attachments.ts)。
 // サムネイルの URL は、外したとき・空にしたとき・取り出したときに片付ける。出していた画面が消えたら(空の書きかけを片付けるとき・カードが消えるとき)、leaveScreen を呼ぶ
 export class Attachments {
   // もうメモに付いている枚数(カードで付け足すとき)。上限の枚数は、これと合わせて数える
@@ -57,7 +65,7 @@ export class Attachments {
     this.#attached = attached;
   }
 
-  get items(): readonly Attachment[] {
+  get items(): readonly Readonly<Attachment>[] {
     return this.#items;
   }
 
@@ -73,8 +81,27 @@ export class Attachments {
     return this.#added;
   }
 
+  // 出す知らせ。端末に保存できていない画像の分は、保存できる・外すと消え、試し直すたびに出し直さないように、画像の今の状態から作る。
+  // 何枚あっても1つにまとめ(同じ文で「追加」を画面の外に押し出さないように)、何枚目かで伝える(貼り付けた画像は、どれも同じ名前のことがあるため)。
+  // 添付し終えてから伝える(一度に選んだ画像は1枚ずつ保存するため、途中で伝えると、1枚増えるたびに読み上げる)
   get errors(): readonly string[] {
-    return this.#errors;
+    const positions = this.#items.flatMap(({ saveFailed }, i) => (saveFailed ? [i + 1] : []));
+    if (this.#attaching || positions.length === 0) return this.#errors;
+    return [
+      ...this.#errors,
+      `${positions.join("・")}枚目の画像: 端末に保存できていません。${CHECK_SPACE}`,
+    ];
+  }
+
+  // 書きかけと一緒に端末に保存できていない画像があるか
+  get saveFailed(): boolean {
+    return this.#items.some(({ saveFailed }) => saveFailed);
+  }
+
+  // その画像を、書きかけと一緒に端末に保存できなかった・できた(drafts.svelte.ts)。もう外していれば、何もしない
+  setSaveFailed(id: string, failed: boolean): void {
+    const item = this.#items.find((item) => item.id === id);
+    if (item) item.saveFailed = failed;
   }
 
   // 縮め終えるのを待っている画像のうち、付けられる枚数。選んだときから、サムネイルの場所を空けておく
@@ -145,7 +172,8 @@ export class Attachments {
   }
 
   #push(id: string, image: ResizedImage): void {
-    this.#items.push({ id, image, url: URL.createObjectURL(image.thumb) });
+    const url = URL.createObjectURL(image.thumb);
+    this.#items.push({ id, image, url, saveFailed: false });
   }
 
   // 端末に残しておいた書きかけの画像を戻す(元のファイルの名前は残していない)
@@ -189,7 +217,7 @@ export class Attachments {
   unsaved = (images: readonly ResizedImage[]): void => {
     for (const image of images)
       this.#tell(
-        `${this.#names.get(image.large) ?? "画像"}: 端末に保存できなかったため、添付できませんでした。端末の空き容量を確認してください。`,
+        `${this.#names.get(image.large) ?? "画像"}: 端末に保存できなかったため、添付できませんでした。${CHECK_SPACE}`,
       );
   };
 

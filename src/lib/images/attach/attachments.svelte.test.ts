@@ -12,6 +12,7 @@ import {
   type ResizedImage,
 } from "../resize";
 import { quietPeriod } from "../../../test/wait";
+import { flushSync, watch } from "../../../test/watch.svelte";
 
 // 縮める処理は差し替える(本物で縮めることは、resize のブラウザのテストと、書く欄のテストで確かめている)
 vi.mock("../resize", async (importOriginal) => ({
@@ -520,6 +521,43 @@ describe("端末に保存できなかった画像", () => {
     attachments.clear();
     attachments.unsaved([a, c]);
     expect(attachments.errors).toEqual([unsaved("a"), unsaved("c")]);
+  });
+
+  it("書きかけの画像は、付いたまま、保存できるか外すまで、何枚目かを1つにまとめて、ほかの知らせと一緒に伝える", async () => {
+    const attachments = new Attachments();
+    vi.mocked(resizeImage).mockRejectedValueOnce(new UnreadableImageError());
+    await attachments.add(["x", "a", "b", "c"].map((name) => imageFile(name)));
+    const [a, , c] = attachments.items;
+    const watched = watch(() => attachments.errors);
+    const broken = "x: 対応していない形式か、壊れたファイルです。";
+    const notSaved = (positions: string) =>
+      `${positions}枚目の画像: 端末に保存できていません。端末の空き容量を確認してください。`;
+    for (const { id } of [a, c]) attachments.setSaveFailed(id, true);
+    flushSync();
+    expect(watched.at(-1)).toEqual([broken, notSaved("1・3")]);
+    attachments.setSaveFailed(a.id, false);
+    flushSync();
+    expect(watched.at(-1)).toEqual([broken, notSaved("3")]);
+    attachments.remove(2);
+    flushSync();
+    expect(watched.at(-1)).toEqual([broken]);
+    expect(await names(attachments)).toEqual(["a", "b"]);
+  });
+
+  it("書きかけの画像を保存できていないことは、続けて縮めている画像を添付し終えてから伝える", async () => {
+    const attachments = new Attachments();
+    await attachments.add([imageFile("a")]);
+    const resizing = gate();
+    vi.mocked(resizeImage).mockImplementationOnce(async (file) => {
+      await resizing.opened;
+      return resizeByName(file);
+    });
+    const adding = attachments.add([imageFile("b")]);
+    attachments.setSaveFailed(attachments.items[0].id, true);
+    expect(attachments.errors).toEqual([]);
+    resizing.open();
+    await adding;
+    expect(attachments.errors).toHaveLength(1);
   });
 });
 

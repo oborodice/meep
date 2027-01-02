@@ -1,5 +1,6 @@
 import { openDB } from "idb";
 import { beforeEach, describe, expect, it, vi } from "vitest";
+import type { StoredDraft } from "#shared/db";
 import { silenceErrors } from "#shared/test/console";
 import { testLocks } from "#shared/test/locks";
 import { stubBrowser } from "../../test/browser";
@@ -74,6 +75,15 @@ async function abandon(categoryId: string | null, body: string): Promise<void> {
 // 次に書き始める書きかけの ID を決める。端末から読むと ID の順に並ぶため、最後に書いたものを後ろに置き、並べ直していることを確かめる
 function nextDraftId(n: number): void {
   vi.spyOn(crypto, "randomUUID").mockReturnValueOnce(`${n}-0-0-0-0`);
+}
+
+// 書きかけをメモに追加する。書く欄(MemoForm.svelte)と同じ順に呼ぶ
+function add({ memos, drafts }: Tab, draft: Draft) {
+  memos.add(draft.body, draft.categoryId, draft.attachments.images, {
+    onUnsaved: draft.attachments.unsaved,
+    id: draft.id,
+  });
+  drafts.added(draft);
 }
 
 // 端末にある書きかけの本文
@@ -291,7 +301,10 @@ describe("読み込み直す・落ちる", () => {
     draft.attachments.restore([{ id: "a", ...first }]);
     await idle();
     const second = resized("b");
-    vi.spyOn(second.large, "arrayBuffer").mockRejectedValueOnce(new Error("unreadable"));
+    // 一緒に書くときも、1枚だけで書くときも読めない
+    vi.spyOn(second.large, "arrayBuffer")
+      .mockRejectedValueOnce(new Error("unreadable"))
+      .mockRejectedValueOnce(new Error("unreadable"));
     draft.attachments.restore([{ id: "b", ...second }]);
     await idle();
     reading.resolve(new ArrayBuffer(1));
@@ -357,6 +370,286 @@ describe("読み込み直す・落ちる", () => {
   });
 });
 
+describe("端末に入らない画像があるとき", () => {
+  // 画像(ids)を付けて「書きかけ」と書き、そのうち failing だけが端末に入らないタブ
+  async function tabShortOfRoom(ids: string[], failing: string[]) {
+    silenceErrors();
+    const tab = await openTab();
+    const makeRoom = tab.helpers.failImageWrites(...failing);
+    const draft = await tab.write(null, "画像の前");
+    draft.attachments.restore(ids.map((id) => attached(id)));
+    draft.body = "書きかけ";
+    await idle();
+    return { tab, draft, makeRoom };
+  }
+  const notSaved = (position: number) =>
+    `${position}枚目の画像: 端末に保存できていません。端末の空き容量を確認してください。`;
+
+  // 画像を読み終えるのを待つ getDrafts を使わず、端末の書きかけをじかに読む
+  async function readRaw(): Promise<StoredDraft[]> {
+    const db = await openDB("meep");
+    const rows = (await db.getAll("meta")) as StoredDraft[];
+    db.close();
+    return rows.filter((row) => typeof row === "object" && "owner" in row);
+  }
+
+  it("本文と、入る画像を残し、入らない画像だけを伝える。画像は書く欄に出したままにする", async () => {
+    const { tab, draft } = await tabShortOfRoom(["a", "b", "c"], ["b"]);
+    expect(await tab.getDrafts()).toMatchObject([
+      { body: "書きかけ", images: [{ id: "a" }, { id: "c" }] },
+    ]);
+    expect(await nameOf({ large: (await tab.getImage("c", "large"))! })).toBe("c");
+    expect(draft.attachments.errors).toEqual([notSaved(2)]);
+    expect(draft.attachments.images.map(({ id }) => id)).toEqual(["a", "b", "c"]);
+  });
+
+  it("続けて打った本文は、入らない画像を読み終えるのを待たずに残し、知らせは増やさない", async () => {
+    const { tab, draft } = await tabShortOfRoom(["a"], ["a"]);
+    const reading = Promise.withResolvers<ArrayBuffer>();
+    const [{ large }] = draft.attachments.images;
+    large.arrayBuffer = () => reading.promise;
+    draft.body = "続き";
+    await idle();
+    expect(await readRaw()).toMatchObject([{ body: "続き" }]);
+    reading.resolve(new ArrayBuffer(1));
+    await idle();
+    expect(await storedBodies(tab)).toEqual(["続き"]);
+    expect(draft.attachments.errors).toEqual([notSaved(1)]);
+  });
+
+  it.each(["書き直しで", "次に打ったときに"])(
+    "空きができたら、%s画像も残し、知らせを消す",
+    async (when) => {
+      const { tab, draft, makeRoom } = await tabShortOfRoom(["a", "b"], ["a"]);
+      const failing = vi.fn<(failing: boolean) => void>();
+      (await import("../storage/edit-locks")).onFailedWritesChanged(failing);
+      makeRoom();
+      if (when === "次に打ったときに") {
+        draft.body = "続き";
+        await idle();
+      } else await advanceClock(tab.RETRY_DELAY_MS);
+      expect(await tab.getDrafts()).toMatchObject([
+        { body: draft.body, images: [{ id: "a" }, { id: "b" }] },
+      ]);
+      expect(await nameOf({ large: (await tab.getImage("a", "large"))! })).toBe("a");
+      expect(draft.attachments.errors).toEqual([]);
+      expect(failing).toHaveBeenLastCalledWith(false);
+    },
+  );
+
+  it("入らない画像があっても、後から付けた、入る画像は残す", async () => {
+    const { tab, draft } = await tabShortOfRoom(["a"], ["a"]);
+    draft.attachments.restore([attached("b")]);
+    await idle();
+    expect((await tab.getDrafts())[0].images).toMatchObject([{ id: "b" }]);
+    expect(draft.attachments.errors).toEqual([notSaved(1)]);
+  });
+
+  it("タブを閉じたら、次のタブは、本文と入った画像だけを引き取る", async () => {
+    const { tab } = await tabShortOfRoom(["a", "b"], ["a"]);
+    await tab.close();
+    const claimed = (await (await openTab()).drafts.claim(null))!;
+    expect(claimed.body).toBe("書きかけ");
+    expect(await Promise.all(claimed.attachments.images.map(nameOf))).toEqual(["b"]);
+  });
+
+  it("全て書けなければ、画像のせいとは伝えず、書けるようになったら全て残す", async () => {
+    silenceErrors();
+    const tab = await openTab();
+    const makeRoom = tab.helpers.failWrites();
+    const draft = await tab.write(null, "書きかけ");
+    draft.attachments.restore([attached("a")]);
+    await idle();
+    expect(draft.attachments.errors).toEqual([]);
+    makeRoom();
+    await advanceClock(tab.RETRY_DELAY_MS);
+    expect(await tab.getDrafts()).toMatchObject([{ body: "書きかけ", images: [{ id: "a" }] }]);
+  });
+
+  // 画像(ids)を付け、1枚目だけを書こうとしているところで止める(一緒には書けなかった後)。
+  // fail で、その書き込みを失敗させる。その後は書ける
+  async function whileTryingFirst(ids: string[]) {
+    silenceErrors();
+    const tab = await openTab();
+    const draft = await tab.write(null, "書きかけ");
+    const images = ids.map((id) => attached(id));
+    const reading = Promise.withResolvers<ArrayBuffer>();
+    vi.spyOn(images[0].large, "arrayBuffer")
+      .mockRejectedValueOnce(new Error("unreadable"))
+      .mockReturnValueOnce(reading.promise);
+    draft.attachments.restore(images);
+    await idle();
+    const fail = async () => {
+      reading.reject(new Error("unreadable"));
+      await idle();
+    };
+    return { tab, draft, images, fail };
+  }
+
+  it("画像を1枚ずつ試している間に外した画像は、端末に残さない", async () => {
+    const { tab, draft, fail } = await whileTryingFirst(["a", "b"]);
+    draft.attachments.remove(1);
+    await fail();
+    expect(await tab.getDrafts()).toMatchObject([{ body: "書きかけ" }]);
+    expect(await tab.getImage("b", "large")).toBeUndefined();
+  });
+
+  it("画像を1枚ずつ試している間に追加したら、書きかけを作り直さない", async () => {
+    const { tab, draft, fail } = await whileTryingFirst(["a", "b"]);
+    add(tab, draft);
+    await fail();
+    expect(await tab.getDrafts()).toEqual([]);
+    expect((await tab.getAllMemos()).map(({ body }) => body)).toEqual(["書きかけ"]);
+  });
+
+  it("画像を一緒に書いている間に空にしたら、書きかけを作り直さない", async () => {
+    silenceErrors();
+    const tab = await openTab();
+    const draft = await tab.write(null, "書きかけ");
+    const image = attached("a");
+    const reading = Promise.withResolvers<ArrayBuffer>();
+    image.large.arrayBuffer = () => reading.promise;
+    draft.attachments.restore([image]);
+    await idle();
+    draft.body = "";
+    draft.attachments.remove(0);
+    reading.reject(new Error("unreadable"));
+    await idle();
+    expect(await tab.getDrafts()).toEqual([]);
+    expect(await tab.getImage("a", "large")).toBeUndefined();
+  });
+
+  it("1枚ずつ試している間に次の保存が始まったら、残りの画像は、次の保存だけが試す", async () => {
+    const { draft, images, fail } = await whileTryingFirst(["a", "b"]);
+    const read = vi.spyOn(images[1].large, "arrayBuffer");
+    await advanceClock(1);
+    draft.body = "続き";
+    await idle();
+    await fail();
+    expect(read).toHaveBeenCalledTimes(1);
+    expect(draft.attachments.errors).toEqual([]);
+  });
+
+  it("打ち続けていても、入らない画像の後ろの、入る画像を残し、入らない画像だけを伝える", async () => {
+    silenceErrors();
+    const tab = await openTab();
+    const draft = await tab.write(null, "画像の前");
+    const [a, b] = [attached("a"), attached("b")];
+    // a を読み終える(読めない)前に、いつも次の文字を打つ
+    const unreadable = new Error("unreadable");
+    let reading: PromiseWithResolvers<ArrayBuffer>[] = [];
+    const read = vi.spyOn(a.large, "arrayBuffer").mockImplementation(() => {
+      const started = Promise.withResolvers<ArrayBuffer>();
+      reading.push(started);
+      return started.promise;
+    });
+    draft.attachments.restore([a, b]);
+    await idle();
+    for (const body of ["1", "12", "123", "1234", "12345"]) {
+      const earlier = reading;
+      reading = [];
+      await advanceClock(1);
+      draft.body = body;
+      await idle();
+      for (const { reject } of earlier) reject(unreadable);
+      await idle();
+    }
+    expect(reading).not.toEqual([]);
+    expect(await readRaw()).toMatchObject([{ images: [{ id: "b" }] }]);
+    expect(draft.attachments.errors).toEqual([notSaved(1)]);
+    // 読み終えるのを待つ後のテストを、止めない
+    read.mockRejectedValue(unreadable);
+    for (const { reject } of reading) reject(unreadable);
+    await idle();
+  });
+
+  it("1枚ずつ試している間に始まった次の保存が、画像ごと書けたら、保存できていない知らせを消す", async () => {
+    const { tab, draft, fail } = await whileTryingFirst(["a"]);
+    draft.body = "続き";
+    await idle();
+    await fail();
+    expect(await tab.getDrafts()).toMatchObject([{ body: "続き", images: [{ id: "a" }] }]);
+    expect(draft.attachments.errors).toEqual([]);
+  });
+
+  it("もう残した画像を、重なった後の保存が書けなくても、保存できていないとは伝えない", async () => {
+    const { tab, draft, makeRoom } = await tabShortOfRoom(["a"], ["a"]);
+    makeRoom();
+    // 2つの保存が1枚ずつ試し、先の方だけが書ける
+    const failed = tab.helpers.failImageWritesAfterFirst("a");
+    draft.body = "続き";
+    await Promise.resolve();
+    draft.body = "続きの続き";
+    await idle();
+    expect(failed()).toBe(true);
+    expect(await tab.getDrafts()).toMatchObject([{ body: "続きの続き", images: [{ id: "a" }] }]);
+    expect(draft.attachments.errors).toEqual([]);
+  });
+
+  it("ほかの画像を試している間に、その画像を外して打った本文も、書き直しを待たずに残す", async () => {
+    const { tab, draft, makeRoom } = await tabShortOfRoom(["a", "b"], ["a", "b"]);
+    makeRoom();
+    const reading = Promise.withResolvers<ArrayBuffer>();
+    draft.attachments.images[1].large.arrayBuffer = () => reading.promise;
+    draft.body = "続き";
+    await idle();
+    draft.attachments.remove(1);
+    draft.body = "続きの続き";
+    await idle();
+    reading.resolve(new ArrayBuffer(1));
+    await idle();
+    expect(await tab.getDrafts()).toMatchObject([{ body: "続きの続き", images: [{ id: "a" }] }]);
+    expect(await tab.getImage("b", "large")).toBeUndefined();
+  });
+
+  it("何枚も入らなければ、全て試してから、1度にまとめて伝える", async () => {
+    silenceErrors();
+    const tab = await openTab();
+    const { watch } = await import("../../test/watch.svelte");
+    tab.helpers.failImageWrites("a", "b");
+    const draft = tab.drafts.open(null);
+    const seen = watch(() => draft.attachments.errors);
+    draft.attachments.restore([attached("a"), attached("b")]);
+    await idle();
+    expect(seen.filter((errors) => errors.length > 0)).toEqual([
+      ["1・2枚目の画像: 端末に保存できていません。端末の空き容量を確認してください。"],
+    ]);
+  });
+
+  it("残した本文を、入らない画像だけを残して消したら、端末からも消す", async () => {
+    const { tab, draft } = await tabShortOfRoom(["a"], ["a"]);
+    draft.body = "";
+    await idle();
+    expect(await tab.getDrafts()).toEqual([]);
+    expect(draft.attachments.images).toHaveLength(1);
+  });
+
+  it("本文のない書きかけの画像が入らなければ、そう伝えて、空の書きかけは残さず、空きができたら残す", async () => {
+    silenceErrors();
+    await abandon(null, "前からある書きかけ");
+    const tab = await openTab();
+    const makeRoom = tab.helpers.failImageWrites("a");
+    const draft = tab.drafts.open(null);
+    draft.attachments.restore([attached("a")]);
+    await idle();
+    expect(draft.attachments.errors).toEqual([notSaved(1)]);
+    expect(await storedBodies(tab)).toEqual(["前からある書きかけ"]);
+    makeRoom();
+    await advanceClock(tab.RETRY_DELAY_MS);
+    expect(await storedBodies(tab)).toEqual(["", "前からある書きかけ"]);
+    expect(await tab.getImage("a", "large")).toBeDefined();
+  });
+
+  it("画像のない書きかけを書けなければ、少し置くまで書き直さない", async () => {
+    const error = silenceErrors();
+    const tab = await openTab();
+    tab.helpers.failWrites();
+    await tab.write(null, "書きかけ");
+    await idle();
+    expect(error).toHaveBeenCalledTimes(1);
+  });
+});
+
 describe("タブが2つ以上あるとき", () => {
   it("先に書き始めたものでも、最後に直したものから引き取る", async () => {
     const first = await openTab();
@@ -417,15 +710,6 @@ describe("タブが2つ以上あるとき", () => {
 });
 
 describe("追加する", () => {
-  // 書く欄(MemoForm.svelte)と同じ順に呼ぶ
-  function add({ memos, drafts }: Tab, draft: Draft) {
-    memos.add(draft.body, draft.categoryId, draft.attachments.images, {
-      onUnsaved: draft.attachments.unsaved,
-      id: draft.id,
-    });
-    drafts.added(draft);
-  }
-
   it("書きかけは消え、読み込み直しても戻らない。続けて書いたものは、別の書きかけになる", async () => {
     const tab = await openTab();
     const draft = await tab.write(null, "追加した");
@@ -518,6 +802,23 @@ describe("追加する", () => {
     expect((await tab.getAllMemos())[0].images).toMatchObject([{ id: "a" }]);
     expect(await nameOf({ large: (await tab.getImage("a", "large"))! })).toBe("a");
     expect(await tab.getOutbox()).toHaveLength(2);
+  });
+
+  it("入らない画像があるまま追加したら、メモには本文と入る画像だけを付けて伝え、書きかけは残さない", async () => {
+    silenceErrors();
+    const tab = await openTab();
+    tab.helpers.failImageWrites("a");
+    const draft = await tab.write(null, "追加した");
+    draft.attachments.restore([attached("a"), attached("b")]);
+    await idle();
+    add(tab, draft);
+    await idle();
+    await advanceClock(tab.RETRY_DELAY_MS);
+    expect(await tab.getAllMemos()).toMatchObject([{ body: "追加した", images: [{ id: "b" }] }]);
+    expect(await tab.getDrafts()).toEqual([]);
+    expect(draft.attachments.errors).toEqual([
+      "画像: 端末に保存できなかったため、添付できませんでした。端末の空き容量を確認してください。",
+    ]);
   });
 
   it("書きかけの書き直しを待っている間に追加したら、書き直さない(次に書いたものが、2つの書きかけにならないように)", async () => {

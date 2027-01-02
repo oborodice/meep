@@ -58,3 +58,13 @@ it("止めた所(狭い画面でメニューを引き出した間の中身)で�
   await expect.poll(item).not.toBe(before);
   expect(item()).toHaveTextContent("a.heic: 壊れたファイルです。");
 });
+
+it("前の知らせが消えても増えても、変わらない知らせは作り直さない(また読ませないように)。同じ文も並べる", async () => {
+  const { container, rerender } = await render(ImageErrors, { errors: ["前", "同じ", "同じ"] });
+  const last = [...container.querySelectorAll("li")].slice(1);
+  await rerender({ errors: ["同じ", "同じ"] });
+  expect([...container.querySelectorAll("li")]).toEqual(last);
+  await rerender({ errors: ["新しい前", "同じ", "同じ", "新しい後"] });
+  expect([...container.querySelectorAll("li")].slice(1, 3)).toEqual(last);
+  expect(last.every((line) => line.isConnected)).toBe(true);
+});

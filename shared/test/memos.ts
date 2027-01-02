@@ -109,18 +109,38 @@ export function failNextWrite(): void {
 // 書き込みを、戻すまで全て失敗させる(容量の不足が続くとき)。返す関数を呼ぶと、また書けるようにする(空きを作ったとき)
 export const failWrites = () => failAll("put");
 
-// 画像(ids)の書き込みを、全て失敗させる(メモと一緒に書くときも、1枚だけで書くときも)。容量の不足で、その画像だけが入らないとき
-export function failImageWrites(...ids: string[]): void {
-  const fails = (value: unknown) =>
-    typeof value === "object" && value !== null && "kind" in value && "id" in value
-      ? ids.includes(String(value.id))
-      : false;
-  vi.spyOn(IDBObjectStore.prototype, "put").mockImplementation(function (
+// fails が選ぶ書き込みだけを失敗させる。返す関数を呼ぶと、また書けるようにする
+function failPuts(fails: (value: unknown) => boolean): () => void {
+  const spy = vi.spyOn(IDBObjectStore.prototype, "put").mockImplementation(function (
     this: IDBObjectStore,
     ...args
   ) {
     return Reflect.apply(fails(args[0]) ? abortAfter("put") : originals.put, this, args);
   });
+  return () => spy.mockRestore();
+}
+
+const isImageOf = (value: unknown, ids: readonly string[]) =>
+  typeof value === "object" && value !== null && "kind" in value && "id" in value
+    ? ids.includes(String(value.id))
+    : false;
+
+// 画像(ids)の書き込みを、全て失敗させる(メモと一緒に書くときも、1枚だけで書くときも)。容量の不足で、その画像だけが入らないとき。
+// 返す関数を呼ぶと、また書けるようにする(空きを作ったとき)
+export const failImageWrites = (...ids: string[]) => failPuts((value) => isImageOf(value, ids));
+
+// 画像(id)を、1度は書けて、その後は書けないようにする(重なった保存の、先の方だけが書けたとき)。
+// 返す関数は、失敗させた書き込みがあるかを答える
+export function failImageWritesAfterFirst(id: string): () => boolean {
+  let puts = 0;
+  // 1度に、大きい画像とサムネイルの2つを書く
+  const fails = () => puts > 2;
+  failPuts((value) => {
+    if (!isImageOf(value, [id])) return false;
+    puts += 1;
+    return fails();
+  });
+  return fails;
 }
 
 // メモの保存と受け取りだけを、全て失敗させる(カテゴリと、打った文字だけを残す書き込み(keepUnsaved)は書ける)。

@@ -1,4 +1,11 @@
-import { deleteDraft, getDrafts, putDraft, takeOverDraft, type StoredDraft } from "#shared/db";
+import {
+  deleteDraft,
+  getDrafts,
+  putDraft,
+  takeOverDraft,
+  type AttachedImage,
+  type StoredDraft,
+} from "#shared/db";
 import { categories } from "../categories/categories.svelte";
 import { cancelRetry, writeWithRetry } from "../storage/retry-write";
 import { heldIds } from "../storage/shared-locks";
@@ -38,23 +45,61 @@ function store(draft: Draft): void {
   if (draft.empty && !stored.has(id)) return;
   stored.add(id);
   draft.updatedAt = Date.now();
-  writeWithRetry(id, async () => {
-    if (draft.empty) return deleteDraft(id);
-    const { images } = draft.attachments;
-    const written = await putDraft(
-      {
+  writeWithRetry(id, () => (draft.empty ? deleteDraft(id) : storeWhatFits(draft)));
+}
+
+// 書きかけを、まだ残していない画像と一緒に書く。書けなければ(容量の不足等)、本文を先に書いてから、画像を1枚ずつ書き、
+// 書けなかった画像を伝える(画像のせいで、本文まで失わないように)。その画像は書く欄に出したままにし、次の保存と書き直しで、また試す。
+// 前に書けなかった画像があれば、初めから分けて書く(打つたびに、本文が、書けない画像を待たないように)。
+// 全て書けたかで解決する
+async function storeWhatFits(draft: Draft): Promise<boolean> {
+  const { attachments, updatedAt } = draft;
+  const added = attachments.images.filter((image) => !storedImages.has(image.id));
+  if (added.length === 0) return write(draft, []);
+  const tried = new Set<string>();
+  if (attachments.saveFailed || !(await write(draft, added))) {
+    // 待つ間に、追加した・空にしたなら、残るものがなく、何も書かれない(putDraft)
+    if (!(await write(draft, []))) return false;
+    // まだ試していない画像から試す(打ち続けて、残りを次の保存に任せ続けても、入る画像が、入らない画像の後ろで待ち続けないように)
+    const failed = new Set(attachments.items.filter((item) => item.saveFailed).map(({ id }) => id));
+    for (const image of added.toSorted((a, b) => +failed.has(a.id) - +failed.has(b.id))) {
+      // 待つ間に外した・追加したメモのものになった画像は書かない(誰も片付けないため)
+      if (!attachments.items.some((item) => item.id === image.id)) continue;
+      await write(draft, [image]);
+      tried.add(image.id);
+      // 次の保存が始まったら、残りは任せる(遅い端末で何枚も入らないと、打つたびに重なり、次の本文が何秒も遅れるため)
+      if (draft.updatedAt !== updatedAt) break;
+    }
+  }
+  // 試し終えてから、まとめて伝える(1枚ずつ伝えると、そのたびに読み上げ、下のボタンも動くため)。
+  // 重なったほかの保存が残した画像は、これが書けなくても、保存できている
+  for (const { id } of added) {
+    const isStored = storedImages.has(id);
+    if (isStored || tried.has(id)) attachments.setSaveFailed(id, !isStored);
+  }
+  return added.every(({ id }) => storedImages.has(id));
+}
+
+// 書きかけの今の中身を、まだ残していない画像のうち added だけを付けて書く
+async function write(draft: Draft, added: readonly AttachedImage[]): Promise<boolean> {
+  const written = await putDraft(
+    {
+      id: draft.id,
+      owner,
+      categoryId: draft.categoryId,
+      body: draft.body,
+      images: draft.attachments.images.map(({ id, width, height, type }) => ({
         id,
-        owner,
-        categoryId: draft.categoryId,
-        body: draft.body,
-        images: images.map(({ id, width, height, type }) => ({ id, width, height, type })),
-        updatedAt: draft.updatedAt,
-      },
-      images.filter((image) => !storedImages.has(image.id)),
-    );
-    if (written) for (const image of images) storedImages.add(image.id);
-    return written;
-  });
+        width,
+        height,
+        type,
+      })),
+      updatedAt: draft.updatedAt,
+    },
+    added,
+  );
+  if (written) for (const { id } of added) storedImages.add(id);
+  return written;
 }
 
 // 書きかけの中身を、変わったかを比べられる形にする

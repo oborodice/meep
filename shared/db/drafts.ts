@@ -1,5 +1,6 @@
 import type { IDBPObjectStore, StoreNames } from "idb";
 import { IMAGE_KINDS, type MemoImage } from "../image";
+import { isEmptyMemo } from "../memo";
 import { connection, readImages, untilDone } from "./connection";
 import { dropRemovedImages, type AttachedImage } from "./images";
 import { queueImage, type DraftStores } from "./outbox";
@@ -34,17 +35,25 @@ export async function dropDraft<T extends StoreNames<MeepDB>[]>(
 }
 
 // 書きかけを保存する。前に付いていて外れた画像は消す。added は、まだ保存していない画像。
+// draft の画像のうち、端末にも added にもないもの(容量の不足等で、まだ保存できていない)は、付けずに書く(中身がどこにもない画像を指さないように)。
+// 端末にあるかは、書くときに調べる(呼んだ後に、先の保存が書き終えた画像を、外れたものとして消さないように)。
+// 本文もなく、付ける画像も残らなければ、書かずに消す(空の書きかけを、次のタブが、前からある書きかけより先に引き取らないように)。
 // 送信待ちには積まない(追加するまでは、この端末だけのもの)。
 // 返す Promise は、書き込み終えたら、書けたかで解決する(失敗しても拒否しない)
 export function putDraft(draft: StoredDraft, added: readonly AttachedImage[]): Promise<boolean> {
-  const stored = readImages(added);
+  const reading = readImages(added);
   return writeDraft(async ({ meta, ...stores }) => {
     // 消す前に待つ(readImages)
-    const addedRows = await stored;
-    const before = await getDraft(meta, draft.id);
-    await dropRemovedImages(stores, before?.images ?? [], draft.images);
+    const addedRows = await reading;
+    const before = (await getDraft(meta, draft.id))?.images ?? [];
+    await dropRemovedImages(stores, before, draft.images);
     await Promise.all(addedRows.map((image) => stores.images.put(image)));
-    await meta.put(draft, draftKey(draft.id));
+    const stored = new Set([...before, ...added].map((image) => image.id));
+    const images = draft.images.filter((image) => stored.has(image.id));
+    const key = draftKey(draft.id);
+    await (isEmptyMemo(draft.body, images.length)
+      ? meta.delete(key)
+      : meta.put({ ...draft, images }, key));
   });
 }
 
