@@ -5,6 +5,7 @@
   import { isImeKey } from "../ime";
   import { dialogOpen } from "../ui/open-dialogs";
   import TooLongAlert, { tooLongInput } from "../ui/TooLongAlert.svelte";
+  import { BUBBLE_FRAME } from "../ui/tooltip";
   import { normalizeCategoryName } from "./category-name";
 
   // カテゴリの名前の入力欄。サイドバーの行の中で、カテゴリを足すときと、名前を変えるときに使う。
@@ -96,12 +97,12 @@
 <!-- 長すぎるときの知らせ。下の行に重ねて出す(下の行を動かすと、直して消えたときや、下の行を押そうとしたときに、押す所がずれるため)。
      カードと違い、保存されていないとは言わない(欄が開いたままで、まだ決まっていないと分かり、打ち直すのも短い1行のため。
      文が長いと、画面の下の端で、上の入力欄が空けた分に収まらない)。
-     押しは下の行へ通す。枠・背景・角の丸み・影は、アイコンの吹き出し(tooltip.ts)とそろえる。
+     押しは下の行へ通す。
      出していない間は、一覧の項目に付く余白も消し、何も見えないようにする -->
 <div
   class={[
     "pointer-events-none absolute top-full left-0 z-10",
-    tooLong ? "rounded-box border border-line bg-base-200 px-2 py-0.5 shadow-sm" : "p-0",
+    tooLong ? [BUBBLE_FRAME, "px-2 py-0.5"] : "p-0",
   ]}
 >
   <TooLongAlert
