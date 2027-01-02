@@ -8,6 +8,7 @@ import type { MemoImage } from "#shared/image";
 
 // 端末(devices.id)ごとの、この行に最後に書いた変更の印(ChangeToken)。同じ変更の送り直しを見分ける(synced.ts の upsertChange)。
 // 端末は1件ずつ順に送り、後の変更を送ってから前の変更を送り直すことはないため、端末ごとに最後の1つだけでよい。
+// ただし、端末が応答を待つのをやめた通信は、後の変更より遅れて届くことがある。見分けられず、削除した行でなければ、前の変更が(間に届いたほかの端末の変更にも)勝つが、めったにないため、受け入れている。
 // 見分けるときは、どの端末の印とも比べる(サインインし直すと、同じ端末でも ID が変わるため)。JSON の文字で持つ。画面には返さない
 const changeTokens = () => text("change_tokens", { mode: "json" }).$type<Record<string, string>>();
 
