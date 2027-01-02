@@ -2,6 +2,7 @@
 // テストが落ちれば、そのテストは壊れたコードを見つけられる。--list は、壊し方の一覧を1つずつ試す。
 // 壊さなくても落ちるものは、何も示さないので、数えずに別に出す
 import { readFileSync, writeFileSync } from "node:fs";
+import { resolve } from "node:path";
 import { stripVTControlCharacters } from "node:util";
 import { readArgs, showUsage } from "./args.ts";
 import { failureText, printFailure } from "./failure.ts";
@@ -13,6 +14,8 @@ const USAGE = [
   "       node scripts/break-check.ts --help",
   '  <breaks.json>: [{ "file": <file>, "search": <search>, "replace": <replace>, "tests": [<test-file>, …] }, …]',
   "  a <search> or <replace> that starts with -: put -- before the arguments",
+  "  a <test-file> is a whole file that Vitest runs, without a line, or a folder with one; anything else stops the script before the first break.",
+  "  Vitest also runs the tests elsewhere whose path holds it, as scripts/a.test.ts is in lib/scripts/a.test.ts: see what failed",
   "  keep each break valid code: one that keeps the tests from running, such as one that doesn't parse, is reported as not run, not as caught",
   "  a break that makes the tests hang: stop Vitest's worker (the node process at full load); it counts as caught",
   "  what fails without a break too doesn't count: to see it, the tests run once more without one (once for a whole list,",
@@ -279,12 +282,33 @@ function runVitest(shell: Shell, testFiles: string[]): TestRun {
   return { passed: succeeded, output: stripVTControlCharacters(output) };
 }
 
+// Vitest は、どのテストにも合わない道のり(書き間違い、テストでないファイル、リンクの先)を、黙って飛ばす。
+// 残りのテストが通ると、壊したのに見つけなかったように見えるので、テストのファイルか、そのあるフォルダでないものがあれば、壊す前に止める。
+// 名前の一部や、後ろの :<行> は、Vitest は受け取るが、渡した人の思うテストがあるのかを確かめられないため、通さない
+function refuseUnknownTests(shell: Shell, testFiles: string[]): void {
+  // 空の名前があると、Vitest は全部のテストを流すか、言葉にならないエラーで止まる
+  if (testFiles.includes("")) throw new Error("The name of a test file is empty");
+  const paths = [...new Set(testFiles)];
+  // --json は最後に置く。後ろに言葉があると、Vitest はそれを書き出すファイルの名前と読み、そのファイルを上書きする
+  const answer = shell.read("npx", ["vitest", "list", "--filesOnly", ...paths, "--json"]);
+  const listed: { file: string }[] = JSON.parse(answer);
+  const holdsTest = (path: string) =>
+    listed.some(({ file }) => file === path || file.startsWith(`${path}/`));
+  const unknown = paths.filter((path) => !holdsTest(resolve(path)));
+  if (unknown.length > 0) {
+    throw new Error(
+      `Not a test file that Vitest runs, nor a folder with one: ${unknown.join(", ")}`,
+    );
+  }
+}
+
 // 壊し方を1つ試す。見つからなければ 1、試せなければ 2
 function checkOne(
   shell: Shell,
   [file, search, replace, ...testFiles]: [string, string, string, ...string[]],
 ): number {
   try {
+    refuseUnknownTests(shell, testFiles);
     const runTests = (tests: string[]) => runVitest(shell, tests);
     const outcome = breakCheck(
       runTests,
@@ -303,11 +327,15 @@ function checkOne(
   }
 }
 
-// 一覧を試す。どれかが見つからないか試せなければ 1、一覧が読めなければ 2
+// 一覧を試す。どれかが見つからないか試せなければ 1、一覧が読めないか、テストのファイルでもフォルダでもないものがあれば 2
 function checkListFile(shell: Shell, listFile: string): number {
   let list: ListedBreak[];
   try {
     list = readList(readFileSync(listFile, "utf8"));
+    refuseUnknownTests(
+      shell,
+      list.flatMap(({ tests }) => tests),
+    );
   } catch (error) {
     printFailure(error);
     return 2;

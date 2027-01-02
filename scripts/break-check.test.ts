@@ -1,7 +1,7 @@
 import { spawnSync } from "node:child_process";
 import { existsSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
-import { join } from "node:path";
+import { join, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import {
@@ -530,15 +530,26 @@ describe("main", () => {
   const CAUGHT = { succeeded: false, output: FAILED, stopped: false };
   const MISSED = { succeeded: true, output: " Tests  4 passed (4)", stopped: false };
 
+  // Vitest が見つける、テストのファイル
+  const LISTED = JSON.stringify(
+    ["a.test.ts", "b.test.ts", "c.test.ts", "sub/d.test.ts"].map((path) => ({
+      file: resolve(path),
+      projectName: "unit",
+    })),
+  );
+
   // テストを流す代わりに、流したコマンドとその時のファイルの中身を覚え、決めた結果を返す。unbroken は、壊さずに流したときの結果
-  function vitestShell(result: Attempt, unbroken = MISSED): Shell & { seen: string[] } {
+  function vitestShell(
+    result: Attempt,
+    unbroken = MISSED,
+  ): Shell & { seen: string[]; ran: string[] } {
     const seen: string[] = [];
     const attempt = (command: string, args: string[]) => {
       const content = readFileSync(file, "utf8");
       seen.push(`${[command, ...args].join(" ")}: ${content}`);
       return content === ORIGINAL ? unbroken : result;
     };
-    return { ...fakeShell([]), attempt, seen };
+    return { ...fakeShell([], { "npx vitest list --filesOnly": LISTED }), attempt, seen };
   }
 
   // 一覧のファイルを書き、その道のりを返す
@@ -597,6 +608,52 @@ describe("main", () => {
     expect(main([file, "<=", "<", "a.test.ts"], shell)).toBe(2);
     expect(shell.seen).toEqual([]);
     expect(console.error).toHaveBeenCalledWith(`'<=' occurs 0 times in ${file}, not once`);
+  });
+
+  it("書き間違い・名前の一部・行を付けたものを渡せば、何も壊さずに、それだけを挙げて 2 で終わる", () => {
+    const shell = vitestShell(MISSED);
+    const wrong = ["aa.test.ts", "d.test.ts", "sub/d", "a.test/", "a.test.ts:3"];
+    expect(main([file, "<", "<=", "a.test.ts", ...wrong], shell)).toBe(2);
+    // --json は最後: 後ろに言葉があると、Vitest はそのファイルに書き出す
+    expect(shell.ran).toEqual([
+      "npx vitest list --filesOnly a.test.ts aa.test.ts d.test.ts sub/d a.test/ a.test.ts:3 --json",
+    ]);
+    expect(shell.seen).toEqual([]);
+    expect(console.error).toHaveBeenCalledWith(
+      "Not a test file that Vitest runs, nor a folder with one: aa.test.ts, d.test.ts, sub/d, a.test/, a.test.ts:3",
+    );
+  });
+
+  it.each(["sub", "./sub/"])(
+    "テストのあるフォルダ(%s)を渡せば、そのまま Vitest に渡す",
+    (folder) => {
+      const shell = vitestShell(CAUGHT);
+      expect(main([file, "<", "<=", folder], shell)).toBe(0);
+      expect(shell.seen[0]).toBe(`npx vitest run ${folder}: export const limit = a <= b;\n`);
+    },
+  );
+
+  it("空の名前が混じれば、Vitest に何も聞かずに、2 で終わる", () => {
+    const shell = vitestShell(MISSED);
+    expect(main([file, "<", "<=", "a.test.ts", ""], shell)).toBe(2);
+    expect([...shell.ran, ...shell.seen]).toEqual([]);
+    expect(console.error).toHaveBeenCalledWith("The name of a test file is empty");
+  });
+
+  it("--list のどれかにテストの見つからないものがあれば、初めの壊し方も試さずに、1度だけ挙げて、2 で終わる", () => {
+    const listFile = writeList([
+      { ...toLessOrEqual, tests: ["a.test.ts"] },
+      { ...toLessOrEqual, tests: ["aa.test.ts"] },
+      { ...toLessOrEqual, tests: ["aa.test.ts", "a.test.ts"] },
+    ]);
+    const shell = vitestShell(CAUGHT);
+    expect(main(["--list", listFile], shell)).toBe(2);
+    // 長い一覧でも、コマンドが OS の上限を超えないように
+    expect(shell.ran).toEqual(["npx vitest list --filesOnly a.test.ts aa.test.ts --json"]);
+    expect(shell.seen).toEqual([]);
+    expect(console.error).toHaveBeenCalledWith(
+      "Not a test file that Vitest runs, nor a folder with one: aa.test.ts",
+    );
   });
 
   it("--list で一覧のファイルを渡せば、壊し方ごとに、そのテストを流し、結果を出す", () => {
