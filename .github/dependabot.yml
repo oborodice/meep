@@ -1,6 +1,8 @@
 version: 2
 # 出たばかりの版は、7日待ってから PR にする(cooldown)。乗っ取られた版が出ても、気付かれて取り下げられる前に、
 # 自動マージで入らないように。セキュリティの更新は待たない(Dependabot の決まり)
+# npm の日数は、.npmrc の min-release-age と同じにする(手で入れるときに待つ日数)。
+# それがある間、npm の cooldown に include や exclude を書いても、Dependabot は使わない
 updates:
   - package-ecosystem: "npm"
     directory: "/"
