@@ -73,6 +73,24 @@ describe("新しい版が見つかったとき", () => {
     await vi.waitFor(() => expect(reload).toHaveBeenCalledOnce());
   });
 
+  it("前に取った版が待っていても、もっと新しい版を取っている途中なら、そちらを待って交代を頼む(1回押せば、一番新しい版になるように)", async () => {
+    const older = new FakeWorker("installed");
+    const newest = new FakeWorker("installing");
+    registration.waiting = older;
+    registration.update.mockImplementation(async () => {
+      registration.installing = newest;
+    });
+    const result = update();
+    await vi.waitFor(() => expect(registration.update).toHaveBeenCalled());
+    expect(newest.postMessage).not.toHaveBeenCalled();
+
+    newest.setState("installed");
+    await expect(result).resolves.toBe(true);
+    expect(newest.postMessage).toHaveBeenCalledWith(SKIP_WAITING);
+    expect(older.postMessage).not.toHaveBeenCalled();
+    expect(reload).toHaveBeenCalledOnce();
+  });
+
   it("交代し終える前は、読み込み直さない(古い版のまま読み込み直さないように)", async () => {
     const worker = new FakeWorker("installed");
     worker.postMessage.mockImplementation(() => worker.setState("activating"));
@@ -124,6 +142,22 @@ describe("切り替えられないとき", () => {
     worker.setState("redundant");
     await expect(result).resolves.toBe(false);
     expect(worker.postMessage).not.toHaveBeenCalled();
+    expect(reload).not.toHaveBeenCalled();
+  });
+
+  it("もっと新しい版を入れるのに失敗したら、前に取った版が待っていても交代せず、失敗を返す(交代しても、また古いと言われるため)", async () => {
+    silenceErrors();
+    const older = new FakeWorker("installed");
+    const newest = new FakeWorker("installing");
+    registration.waiting = older;
+    registration.update.mockImplementation(async () => {
+      registration.installing = newest;
+    });
+    const result = update();
+    await vi.waitFor(() => expect(registration.update).toHaveBeenCalled());
+    newest.setState("redundant");
+    await expect(result).resolves.toBe(false);
+    expect(older.postMessage).not.toHaveBeenCalled();
     expect(reload).not.toHaveBeenCalled();
   });
 });

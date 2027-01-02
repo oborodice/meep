@@ -45,7 +45,9 @@ async function fetchNewVersion(
   registration: ServiceWorkerRegistration,
 ): Promise<ServiceWorker | null> {
   await registration.update();
-  const worker = registration.waiting ?? registration.installing;
+  // 前に取り終えた古い版が待っている間に、もっと新しい版を取っていることがある。待っている方に交代すると、また古いと言われるため、
+  // 取っている方を選ぶ。それを入れるのに失敗しても、待っている方には交代しない
+  const worker = registration.installing ?? registration.waiting;
   if (worker) await untilState(worker, "installed");
   return worker;
 }
