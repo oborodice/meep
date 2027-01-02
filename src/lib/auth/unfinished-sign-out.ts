@@ -23,9 +23,12 @@ export const unfinishedSignOut = {
   },
 
   // サーバが、requestedAt に送ったリクエストに、サインインしている端末として応えた。
-  // 消さないと、ずっと後にサインインが切れただけでも、データを消してしまう
+  // 消さないと、ずっと後にサインインが切れただけでも、データを消してしまう。
+  // 印の時刻が今より先なら、付けた後に時計が戻っている。いつ伝え始めたか分からず、これから届くかもしれないため、
+  // 消さずに、今伝え始めたことにする(そのままだと、時計が追い付くまで、何に応えても消えない)
   stillSignedIn(requestedAt: number): void {
-    if (requestedAt >= Number(localStorage.getItem(UNFINISHED_KEY)) + ARRIVED_AFTER_MS)
-      unfinishedSignOut.clear();
+    const begunAt = Number(localStorage.getItem(UNFINISHED_KEY));
+    if (requestedAt >= begunAt + ARRIVED_AFTER_MS) unfinishedSignOut.clear();
+    else if (begunAt > Date.now()) unfinishedSignOut.begin();
   },
 };

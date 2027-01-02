@@ -11,6 +11,7 @@ import { gate } from "../../test/gate";
 import { whenReadingAll } from "../../test/when-reading-all";
 import { SIGN_OUT_WAIT_MS } from "../storage/edit-locks";
 import { API_TIMEOUT_MS } from "#shared/api";
+import { DAY_MS } from "#shared/time";
 import { imageFile, resizeByName } from "../../test/images";
 import type { Unsent } from "./sign-out";
 
@@ -1020,6 +1021,45 @@ describe("サーバの返事を失ったとき(サインアウトが済んだか
     // 偽の時計を進めると、送り直し等の予約も動くため、時刻だけを変える
     vi.setSystemTime(Date.now() + ARRIVED_AFTER_MS + offset);
     expect(await syncNow()).toBe("done");
+    answerPullWith(401);
+    await syncNow();
+    expect(session.signInRequired).toBe(true);
+    if (left === 0) await vi.waitFor(() => expect(reload).toHaveBeenCalledOnce());
+    await idle();
+    expect((await storedAfterSignOut()).memos).toHaveLength(left);
+  });
+
+  // answeredAt は、受け取りに応えた時刻(届いたはずの頃までの長さ ARRIVED_AFTER_MS の、何倍たったか)
+  it.each([
+    {
+      name: "時計が大きく戻っても、次に応えたときから数えて、届いたはずの頃に応えたら、その後にサインインが切れても、メモを残す",
+      ahead: 365 * DAY_MS,
+      answeredAt: [0, 1],
+      left: 1,
+    },
+    {
+      name: "時計が大きく戻った後に1度応えただけなら、まだ届いていないかもしれないため、後の 401 でメモを消す",
+      ahead: 365 * DAY_MS,
+      answeredAt: [0],
+      left: 0,
+    },
+    {
+      name: "時計が戻っていなければ、途中で応えても、数え直さない",
+      ahead: 0,
+      answeredAt: [0.5, 1],
+      left: 1,
+    },
+  ])("$name", async ({ ahead, answeredAt, left }) => {
+    const { signOut, session, syncNow, ARRIVED_AFTER_MS, helpers, answerPullWith } =
+      await loseAnswer();
+    const now = Date.now();
+    vi.setSystemTime(now + ahead);
+    await signOut({ discard: true });
+    await helpers.saveMemo(helpers.memo("a"));
+    for (const times of answeredAt) {
+      vi.setSystemTime(now + times * ARRIVED_AFTER_MS);
+      expect(await syncNow()).toBe("done");
+    }
     answerPullWith(401);
     await syncNow();
     expect(session.signInRequired).toBe(true);
