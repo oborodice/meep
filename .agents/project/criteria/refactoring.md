@@ -4,10 +4,6 @@
 
 - **C36** (Meep): A number without a name isn't one that `shared/time.ts` holds already.
 
-## Comments
-
-- **C44** (Meep): No Japanese comment repeats the English text that goes into `openapi.yml`.
-
 ## Form
 
 [[Language](../../../docs/CODE.md#language) in CODE.md.]
