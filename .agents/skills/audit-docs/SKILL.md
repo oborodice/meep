@@ -77,7 +77,7 @@ Leave out what a test or the linter of the project already checks on every chang
 
 ### The scripts
 
-They show where to look, and don't say that something is wrong. Run them from the worktree's root:
+They show where to look, and don't say that something is wrong. Run them from the worktree's root. In a project that holds skills that it didn't write, give each script the project's own documents as arguments, such as `$(git ls-files '*.md' ':!<skills>')`: otherwise nearly all that is listed stands in those skills. For the same reason, add `':!<skills>'` to each `git grep` on this page. `<skills>` is here the folder in which git holds the files, not one of links to it, as `.claude/skills` often is.
 
 - **Names**: `node <skills>/audit-docs/scripts/unknown-names.ts` lists what stands in backticks or 「brackets」 in a document and nowhere outside the documents. Many are fine: a tool's own flags and warnings, what a browser offers, a file the reader is to make. The rest were renamed or removed. It can't see a name that still exists but now means something else, or a call such as `a.b()` that is gone while `a` and `b` each stand somewhere, and it doesn't read code blocks.
 - **Repeated text**: `node <skills>/audit-docs/scripts/repeated-text.ts` lists the longer runs of words that stand in two places. It can't see a rule told twice in other words.
