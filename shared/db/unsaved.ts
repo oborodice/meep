@@ -3,14 +3,14 @@ import { isEmptyMemo } from "../memo";
 import { connection, currentDb, isClosed } from "./connection";
 import { mergeChange, writeWithOutbox, type WriteStores } from "./outbox";
 import { hasReceivedIn } from "./received";
-import { unsavedKey, unsavedKeys, type MeepDB, type SyncedStore, type Unsaved } from "./schema";
-
-export function dropUnsaved<T extends StoreNames<MeepDB>[]>(
-  meta: IDBPObjectStore<MeepDB, T, "meta", "readwrite">,
-  id: string,
-): Promise<void> {
-  return meta.delete(unsavedKey(id));
-}
+import {
+  dropUnsaved,
+  unsavedKey,
+  unsavedKeys,
+  type MeepDB,
+  type SyncedStore,
+  type Unsaved,
+} from "./schema";
 
 // 打った文字を、読まずに書き、すぐ締め切る(commit)。画面がなくなる直前に始めても残るように。
 // ふつうの保存は、先に今の行を読むため、その返事を待つ間に画面がなくなると残らない。読まずに行ごと書くと、

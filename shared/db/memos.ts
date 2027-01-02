@@ -5,7 +5,7 @@ import { dropDraft } from "./drafts";
 import { addImages, dropRemovedImages, type AttachedImage } from "./images";
 import { mergeChange, writeWithOutbox } from "./outbox";
 import { assertReceived } from "./received";
-import { dropUnsaved } from "./unsaved";
+import { dropUnsaved } from "./schema";
 
 export async function getAllMemos(): Promise<Memo[]> {
   return (await connection()).getAll("memos");
