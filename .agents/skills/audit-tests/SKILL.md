@@ -60,7 +60,9 @@ One line each under "Outside the viewpoint":
 
 ## Breaking the code
 
-This is how the items under "What a break must not get past" are settled. All breaks can't be tried, so choose them the same way in every audit:
+Before you break a file, read the tests that start a command and would run its code. Their environment lets nothing outside the machine be reached, also with the guard in that code gone. Where something could be, that is the finding (T98): leave that test out of every run with a break in that code, such as by a copy of its file without it.
+
+The items under "What a break must not get past" are settled in these steps. All breaks can't be tried, so choose them the same way in every audit:
 
 1. List the ways to break the files of an item: `node <skills>/audit-tests/scripts/breaks.ts <file>…`. Where it can't read the code, choose them by reading: the same kinds, which its `--help` names.
 2. Choose up to eight for each item. Take them in this order, those in files that changed most recently (`git log --format=%as -1 -- <file>`; in a shallow clone, first `git fetch --unshallow`) first:
@@ -133,10 +135,10 @@ What has to hold stands in the criteria. This is how to look:
   - For T20, compare a stand-in and the real store member by member. For T24, send the same request in a temporary test of the server, and compare. For T27, run each command that reads, and compare. For T110, make the code ask for another address or run another command: a test fails.
 - **Passing for the wrong reason**: `test-spots.ts` prints the places.
   - Break what a test names, and see it fail: T34 (each of two promises), T36, and T94, above all for the tests that `test-spots.ts` prints without an assertion. For T30, put a wrong value in the place of the right one. For T31, break the setup of one without a neighbor. For T33, ask whether doing nothing would pass.
-  - For T94, also take the last five fixes of mistakes that came with a test, and put the code from before each back. For T109, take the expected results that the last changes of the tests altered (`git log -p -20 --format='%h %s' -- '*.test.ts'`): the commit's subject, a document or a comment says that the behavior was meant to change. Whether the pull request named it is for its review.
+  - For T94, also take the last five fixes of mistakes that came with a test, and put the code from before each back. For T109, take the expected results that the last changes of the tests altered, and the tests that they took out (`git log -p -20 --format='%h %s' -- '*.test.ts'`): the commit's subject, a document or a comment says that the behavior was meant to change. Whether the pull request named it is for its review.
   - For the rows in T38, find the break that only one of two like rows catches. For the tests in it, compare the lists of the tests that each break made fail: no test fails only for breaks for which another one fails too.
   - For T37, make a change that keeps the behavior and fails the test. Of the checked calls (`git grep -nE 'toHaveBeenCalled(Times|Once|ExactlyOnce|\()'`), look for those that only ask for something, and whose number and order don't matter. For T39, take the line out and run the test, in its file and alone (`-t`), since an earlier test in the file can hide the need.
-  - For T40, search the names for what the code of the app and the server and `docs/` no longer know. For T97, search the names for numbers, and compare each limit or duration there with the body.
+  - For T40, search the names for what the code of the app and the server and `docs/` no longer know. For T97, search the names for numbers, and compare each limit or duration there with the body. For T98, what [Breaking the code](#breaking-the-code) begins with finds the tests that could reach the outside.
   - For T41, take the files that `untested-files.ts` prints, and break each condition in them, to see what the tests that import them let through.
 - **What a break must not get past**: choose and try breaks as [Breaking the code](#breaking-the-code) says, for each item.
   - For T54, change each name. For T66, break a migration that the last release doesn't have, or a copy of the last one.

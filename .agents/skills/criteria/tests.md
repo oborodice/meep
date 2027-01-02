@@ -49,7 +49,7 @@ Every test that replaces something, and the helpers that do.
 Every test that is added or changed, every file of code that is added or extracted, and the shared helpers of the tests.
 
 - **T94**: Every test fails when the code that it covers is broken, also one without an assertion of its own, through its helper, its wait or a throw. Of a new test, this is seen: the code is broken on purpose, by hand or with a script, and the test fails. For the test of a fixed mistake, the break is the code from before the fix, and the failure shows that mistake.
-- **T109**: The expected result of an existing test changes, also to a looser one, only because the behavior was meant to change, and the pull request names that behavior. Where only tests change, a check may also get stricter, or be mended by another of these items. The changed test is seen to fail as T94 asks of a new one.
+- **T109**: The expected result of an existing test changes, also to a looser one, only because the behavior was meant to change, and the pull request names that behavior. The same holds for a test that goes, unless another item asks for it (T38, T40). Where only tests change, a check may also get stricter, or be mended by another of these items. The changed test is seen to fail as T94 asks of a new one.
 - **T29**: A check inside a condition or a loop always runs: the list is never empty, and each branch is taken by a row of the test.
 - **T30**: Each check that passes for many values names the value, or a wrong one can't get there.
 - **T31**: A test that something is absent, empty or not called has another beside it, with the same setup, where it is there.
@@ -72,7 +72,7 @@ Every test that is added or changed.
 - **T91**: Each test keeps every rule that the project has for its kind, also where no other item asks for them. Its name is in the [language](../working-rules/records.md#language) that the project gives test names, else in English.
 - **T96**: Each behavior is tested at the lowest level that can show it: in a unit test when the code decides from its inputs, in an integration test when the behavior lies in what is stored, in a browser test when it lies in what the page shows.
 - **T97**: A test uses the existing helpers, not a new one of its own or a formula typed again. A limit or duration whose number the test's name states stands in the body as that number too: with the constant there, the test passes when the constant is wrong. Every other one comes from the code's constant, not from a copied number, such as to move the clock on or to go one over the limit. Where the constant isn't exported, and A64 of `architecture` allows no export for tests alone, the number is written out.
-- **T98**: A test leaves what others share as it found it, such as the page, the storage, the clock and what it replaced.
+- **T98**: A test touches nothing but its own. It reaches nothing outside this machine, such as a real account, a remote database or a deployed copy of the app, also not while the code that it covers is broken: breaks are made on purpose (T94). On this machine, it leaves what others share as it found it, such as the page, the storage, the clock and what it replaced.
 
 ## What a break must not get past
 
@@ -142,4 +142,4 @@ Every change to code that a test can cover, also one without a test.
 - **T88**: Edge values: empty, one, the limit, one over the limit, missing fields, duplicates. Of the limits, take every comparison with a constant that holds a limit, a step or a time.
 - **T89**: Failure paths: network errors, the answers 400, 401, 409 and 5xx, a write that the storage refuses, storage that is blocked. Take every `catch` and `finally`.
 - **T90**: Timing: what happens while something is pending, and when it is repeated or arrives out of order. Take every line that stops or outdates what is still under way (a timer, a request, an observer, a listener), where something late could then reach the person.
-- **T100**: Other tabs and old versions, for what is stored, what tabs tell each other and the API.
+- **T100**: Old versions and other tabs: where a change touches what is stored, a lock, what tabs tell each other or the API, a test has the last release's version on the other side. For all of these but the API, another test has a second tab there.
