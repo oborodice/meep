@@ -1,6 +1,6 @@
 ---
 name: audit-security
-description: Audit the app's security against criteria chosen from OWASP ASVS 5.0 and what it leaves out (GitHub Actions, the supply chain, the PWA), and report findings with evidence. Only a person starts it, or the audit skill.
+description: Audit the app's security against criteria chosen from OWASP ASVS 5.0 and GitHub's secure use reference, and for what they leave out (installing packages, the PWA, deploying, coding agents), and report findings with evidence. Only a person starts it, or the audit skill.
 argument-hint: "[changed since <commit>]"
 disable-model-invocation: true
 ---
@@ -84,5 +84,7 @@ What the platform does in front of a deployed app (TLS, plain HTTP, its own limi
 
 ## The references
 
-- [OWASP ASVS 5.0.0](https://github.com/OWASP/ASVS/tree/v5.0.0_release/5.0/en), levels 1 and 2, gives the numbers. The criteria put them in other words; when an item is unclear, read the requirement there. [left-out.md](left-out.md) says which ones were left out and why.
-- For a fix, the [Cheat Sheets](https://cheatsheetseries.owasp.org/).
+- **The app and its server**: [OWASP ASVS 5.0.0](https://github.com/OWASP/ASVS/tree/v5.0.0_release/5.0/en), levels 1 and 2, which gives the numbers. Level 1 is the minimum, and of level 2 ASVS says that "most applications should be striving to achieve this level". Level 3 isn't taken as a whole: it is for showing the highest level of security, mostly defense in depth. Three items ask something of it: M2 (14.2.8), 11.2.1 (11.2.4) and 15.1.2 (15.2.4). The criteria put the requirements in other words; when an item is unclear, read the requirement there.
+- **Workflows** (M9 to M14): GitHub's [secure use reference](https://docs.github.com/en/actions/reference/security/secure-use), chosen because it is by the maker, and ASVS leaves out how an app is built in CI. It has no versions: read it anew in each run.
+- [left-out.md](left-out.md) says what was left out of the two, and why. What a guide on a single tool adds stands in [stack.md](stack.md).
+- For a fix, OWASP's [Cheat Sheets](https://cheatsheetseries.owasp.org/).

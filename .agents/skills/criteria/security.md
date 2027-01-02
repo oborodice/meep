@@ -1,6 +1,6 @@
 # Security
 
-The numbers are requirements of [OWASP ASVS 5.0.0](https://github.com/OWASP/ASVS/tree/v5.0.0_release/5.0/en), levels 1 and 2. Those that begin with `M` are these criteria's own, for what ASVS doesn't ask; each says in brackets, or above its group, where it comes from or what it is about. Where the text says who is allowed or what is right, it is the reference's view: a project may differ on purpose, and that difference is what to report.
+The numbers are requirements of [OWASP ASVS 5.0.0](https://github.com/OWASP/ASVS/tree/v5.0.0_release/5.0/en), levels 1 and 2. Those that begin with `M` are these criteria's own, for what ASVS doesn't ask at these levels; each says in brackets, or above its group, where it comes from or what it is about. Where the text says who is allowed or what is right, it is the reference's view: a project may differ on purpose, and that difference is what to report.
 
 ## Signing in
 
@@ -60,7 +60,7 @@ The token is the one that a device gets by signing in.
 - **5.2.2, 1.3.4**: Only the types of image that the app needs are stored, judged by the contents and not by what the sender says; SVG and HTML are refused. Try a file that starts like an allowed type and goes on as something else, and open it as a page of its own.
 - **5.3.2**: Where an image is stored comes from checked values only, and nobody can replace an image that exists.
 - **5.4.1**: No file name from outside is kept or used for a download.
-- **M2** (location in photos): No path sends or stores a photo with its location: try a small image, a pasted and a dropped one.
+- **M2** (ASVS 14.2.8, level 3; location in photos): No path sends or stores a photo with its location: try a small image, a pasted and a dropped one.
 
 ## What stays on a device
 
