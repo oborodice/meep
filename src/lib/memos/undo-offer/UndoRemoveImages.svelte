@@ -3,14 +3,15 @@
 
   // 出している知らせの「元に戻す」
   let button = $state<HTMLButtonElement>();
-  // 「元に戻す」を選ぶ前に選んでいた所
-  let before: HTMLElement | null = null;
+  // 「元に戻す」を選ぶ前に選んでいた所。WeakRef にするのは、離れた一覧をメモリに残さないように(card-list-focus.ts の neighbor と同じ)
+  let before: WeakRef<HTMLElement> | null = null;
 
   // キーボードで画像を外したら、「元に戻す」を選ぶ(メモを削除したときと同じ。画面の終わりにあり、消えるまでに Tab ではたどり着けないため)。
   // マウス・指で外したときは、選んでいる所(本文等)から離れない
   export async function focusUndoRemove(): Promise<void> {
     await tick();
-    before = document.activeElement as HTMLElement | null;
+    const active = document.activeElement as HTMLElement | null;
+    before = active && new WeakRef(active);
     button?.focus({ preventScroll: true });
   }
 </script>
@@ -80,8 +81,9 @@
     if (e.key !== "Escape" || isImeKey(e) || !removed) return;
     e.preventDefault();
     const { memoId } = removed;
-    const card = before?.closest<HTMLElement>("[data-memo-id]");
-    if (card?.dataset.memoId !== memoId || !tryFocus(before)) focusCardRow(memoId);
+    const place = before?.deref();
+    const card = place?.closest<HTMLElement>("[data-memo-id]");
+    if (card?.dataset.memoId !== memoId || !tryFocus(place)) focusCardRow(memoId);
   }
 </script>
 
