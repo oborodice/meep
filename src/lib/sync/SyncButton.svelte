@@ -44,7 +44,8 @@
     try {
       const outcome = await syncNow();
       // 初めての受け取りが終わっていない間は、できなかったことを、受け取れていない知らせが伝える。
-      // 結果にも残すと、ほかのタブが受け取り終えたときに、隠れていた「同期できませんでした。」が出てしまう
+      // 結果にも残すと、ほかのタブが受け取り終えたときに、隠れていた「同期できませんでした。」が出て、
+      // 次の受け取り(sync.ts の PULL_INTERVAL_MS)まで残ることがある
       if (firstReceipt.state === null) syncStatus.showResult(outcome);
       announceBehind(standing, outcome);
     } finally {

@@ -20,6 +20,8 @@ let browser: Browser;
 
 // 送った結果を、ほかのタブに知らせる通り道の名前(shared/send.ts)
 const RESULT_CHANNEL = "meep-send-result";
+// 受け取った結果を、ほかのタブに知らせる通り道の名前(sync.ts)。変えると、更新の途中で並ぶ前の版のタブと、知らせ合わなくなる
+const RECEIVE_RESULT_CHANNEL = "meep-receive-result";
 
 // 準備
 
@@ -1240,6 +1242,167 @@ describe("長く受け取れていないか(receiveFailingLong)", () => {
   });
 });
 
+describe("2つのウィンドウを並べて開いているとき(一定間隔で受け取るのは、先に開いたほうだけ)", () => {
+  // どちらも受け取り終えたところまで進める。answer で、この後の受け取りの応え方を変える
+  async function sideBySide() {
+    silenceErrors();
+    let status = 200;
+    let page: Page = {};
+    server((url) => (isPull(url) && status !== 200 ? status : answers(204, page)(url)));
+    const first = await load();
+    first.startSync();
+    await idle();
+    // 読み込み直した別のものを、2つ目のウィンドウにする(ブラウザの代わりとロックは、1つ目と分け合う)
+    vi.resetModules();
+    const second = {
+      ...(await import("./sync")),
+      ...(await import("./sync-status.svelte")),
+    };
+    second.startSync();
+    await idle();
+    const windows = [first, second];
+    return {
+      second,
+      helpers: first.helpers,
+      answer: (next: number, nextPage: Page = {}) => void ([status, page] = [next, nextPage]),
+      nextPull: () => advanceClock(first.PULL_INTERVAL_MS),
+      pullsUntilLong: first.RECEIVE_FAILING_LONG_MS / first.PULL_INTERVAL_MS,
+      failingLong: () => windows.map(({ syncStatus }) => syncStatus.receiveFailingLong),
+      saveFailed: () => windows.map(({ syncStatus }) => syncStatus.saveFailed),
+    };
+  }
+
+  it("長く受け取れないと、どちらも受け取れていないとし、また受け取れたら、どちらもやめる", async () => {
+    const { answer, nextPull, pullsUntilLong, failingLong } = await sideBySide();
+    answer(500);
+    const before = browser.otherTabs.postedTo(RECEIVE_RESULT_CHANNEL).length;
+    // 1回目に失敗してから数える
+    for (let i = 0; i < pullsUntilLong; i++) await nextPull();
+    expect(failingLong()).toEqual([false, false]);
+    await nextPull();
+    expect(failingLong()).toEqual([true, true]);
+
+    answer(200);
+    await nextPull();
+    expect(failingLong()).toEqual([false, false]);
+    expect(browser.otherTabs.postedTo(RECEIVE_RESULT_CHANNEL).slice(before)).toEqual([
+      ...Array<string>(pullsUntilLong + 1).fill("failed"),
+      "received",
+    ]);
+  });
+
+  it("続きのページが届き始めたら、受け取り終える前でも、どちらも数えるのをやめる", async () => {
+    const { answer, nextPull, pullsUntilLong, failingLong } = await sideBySide();
+    answer(500);
+    // 1ページ目が届く回の次に、数え続けていれば長いとなるところまで進める
+    for (let i = 1; i < pullsUntilLong; i++) await nextPull();
+    const second = gate();
+    let page = 0;
+    server(async (url) => {
+      if (!isPull(url)) return answers()(url);
+      if (++page === 1) return changes({ memosSeq: 1, more: true });
+      await second.opened;
+      return changes({ memosSeq: 1 });
+    });
+    await nextPull();
+    await nextPull();
+    expect(page).toBe(2);
+    expect(failingLong()).toEqual([false, false]);
+    second.open();
+    await idle();
+  });
+
+  describe("初めての受け取りに、どちらも失敗した後", () => {
+    // 後に開いたほうの、初めての受け取りの様子(seen)を見張る。answer で、この後の受け取りの応え方を変える
+    async function bothFailedFirst() {
+      silenceErrors();
+      let answer: (url: string) => number | Response | Promise<Response> = () => 500;
+      server((url) => (isPull(url) ? answer(url) : answers()(url)));
+      const first = await load();
+      await first.memos.load();
+      first.startSync();
+      await idle();
+      vi.resetModules();
+      const { startSync } = await import("./sync");
+      const { memos } = await import("../memos/memos.svelte");
+      const { firstReceipt } = await import("./first-receipt.svelte");
+      const { watch, flushSync } = await import("../../test/watch.svelte");
+      await memos.load();
+      startSync();
+      await idle();
+      const seen = watch(() => firstReceipt.state);
+      return {
+        seen,
+        answerWith: (next: typeof answer) => void (answer = next),
+        nextPull: async () => {
+          await advanceClock(first.PULL_INTERVAL_MS);
+          flushSync();
+        },
+      };
+    }
+
+    it("先に開いたほうが受け取り終えたら、後に開いたほうは、受け取っているとは一瞬も伝えずに終える", async () => {
+      const { seen, answerWith, nextPull } = await bothFailedFirst();
+      answerWith(() => changes({ memos: [remoteMemo("a")], memosSeq: 1 }));
+      await nextPull();
+      expect(seen).toEqual(["failing", null]);
+    });
+
+    it("先に開いたほうに続きのページが届き始めたら、後に開いたほうも、受け取っていると伝える", async () => {
+      const { seen, answerWith, nextPull } = await bothFailedFirst();
+      const last = gate();
+      let page = 0;
+      answerWith(async () => {
+        if (++page > 1) await last.opened;
+        return changes({ memosSeq: 1, more: page === 1 });
+      });
+      await nextPull();
+      expect(seen).toEqual(["failing", "receiving"]);
+      last.open();
+      await idle();
+    });
+  });
+
+  it("後に開いたほうが1度だけ失敗しても、先に開いたほうが受け取れたら、できなかった結果も消し、長く受け取れていないとはしない", async () => {
+    const { second, answer, nextPull, pullsUntilLong, failingLong } = await sideBySide();
+    answer(500);
+    const outcome = await second.syncNow();
+    expect(outcome).toBe("notReceived");
+    second.syncStatus.showResult(outcome);
+
+    answer(200);
+    await nextPull();
+    expect(second.syncStatus.result).toBe(null);
+    expect(second.syncStatus.receiveFailing).toBe(false);
+    for (let i = 0; i <= pullsUntilLong; i++) await nextPull();
+    expect(failingLong()).toEqual([false, false]);
+  });
+
+  it("受け取った分を端末に保存できないと、どちらも保存できなかったとし、次に受け取れたら、どちらもやめる", async () => {
+    const { helpers, answer, nextPull, saveFailed } = await sideBySide();
+    answer(200, { memos: [remoteMemo("a")], memosSeq: 1 });
+    const writable = helpers.failWrites();
+    await nextPull();
+    expect(saveFailed()).toEqual([true, true]);
+
+    writable();
+    await nextPull();
+    expect(saveFailed()).toEqual([false, false]);
+  });
+
+  it("後に開いたほうが保存できなかったときも、どちらも保存できなかったとし、先に開いたほうが受け取れたら、どちらもやめる", async () => {
+    const { second, helpers, answer, nextPull, saveFailed } = await sideBySide();
+    answer(200, { memos: [remoteMemo("a")], memosSeq: 1 });
+    const writable = helpers.failWrites();
+    await second.syncNow();
+    expect(saveFailed()).toEqual([true, true]);
+
+    writable();
+    await nextPull();
+    expect(saveFailed()).toEqual([false, false]);
+  });
+});
+
 describe("同期ボタン(syncNow)", () => {
   it("送信待ちを送ってから受け取り、できたとする。端末と画面に反映する", async () => {
     const { syncNow, memos, helpers } = await load();
@@ -1956,6 +2119,33 @@ describe("新しい版に端末の保存を譲ったとき", () => {
     await openNewerVersion(DB_NAME);
     await advanceClock(RETRY_DELAY_MS);
     expect(syncStatus.writesFailing).toBe(true);
+  });
+
+  it("受け取った分を書いている間に譲ったのなら、保存できなかったとはせず、ほかのタブにも知らせない", async () => {
+    silenceErrors();
+    server(answers(204, { memos: [remoteMemo("a")], memosSeq: 1 }));
+    const { syncNow, syncStatus, isClosed, DB_NAME } = await load();
+    const { put } = IDBObjectStore.prototype;
+    let yielding: Promise<void> | undefined;
+    vi.spyOn(IDBObjectStore.prototype, "put").mockImplementation(function (
+      this: IDBObjectStore,
+      ...args
+    ) {
+      yielding ??= openNewerVersion(DB_NAME);
+      const request = Reflect.apply(put, this, args);
+      // 接続を閉じるまで、読み続けて書き込みを終わらせず、閉じたら取り消す
+      const abortOnceClosed = () => {
+        if (isClosed()) this.transaction.abort();
+        else this.count().addEventListener("success", abortOnceClosed);
+      };
+      request.addEventListener("success", abortOnceClosed);
+      return request;
+    });
+    await syncNow();
+    await yielding;
+    expect(isClosed()).toBe(true);
+    expect(syncStatus.saveFailed).toBe(false);
+    expect(browser.otherTabs.postedTo(RECEIVE_RESULT_CHANNEL)).toEqual([]);
   });
 
   it("一定間隔の受け取りを手放す(ほかの表のタブが代われるように)", async () => {

@@ -23,7 +23,7 @@ let online = $state(navigator.onLine);
 let failing = $state(false);
 let receiving = $state(false);
 let receiveFailing = $state(false);
-// 受け取れないまま、一定間隔の受け取りを続けている長さ
+// 受け取れないまま、表にあった長さ
 let receiveFailingMs = $state(0);
 const receiveFailingLong = $derived(receiveFailingMs >= RECEIVE_FAILING_LONG_MS);
 let waitingLong = $state(false);
@@ -119,7 +119,7 @@ export const syncStatus = {
   setReceiving(value: boolean): void {
     receiving = value;
   },
-  // 前回受け取ったときに失敗したか(サインインが要る・画面が古いときは含めない)。次に(何ページにも分かれていれば、その1ページでも)受け取れるまで戻らない
+  // 前回受け取ったとき(ほかのタブが受け取ったときも。sync.ts)に失敗したか(サインインが要る・画面が古いときは含めない)。次に(何ページにも分かれていれば、その1ページでも)受け取れるまで戻らない
   get receiveFailing(): boolean {
     return receiveFailing;
   },
@@ -131,7 +131,7 @@ export const syncStatus = {
   get receiveFailingLong(): boolean {
     return receiveFailingLong;
   },
-  // 一定間隔の受け取り(sync.ts)が回ってくるたびに、その間隔を足す。時刻の差で測ると、眠っていた間・裏にあった間も入り、
+  // 表にある間、受け取りの間隔(sync.ts)がたつたびに、その間隔を足す。時刻の差で測ると、眠っていた間・裏にあった間も入り、
   // 失敗の回数で測ると、書くたびの受け取りで早く、応えないサーバでは遅くなるため
   addReceiveFailingTime(ms: number): void {
     if (receiveFailing && online) receiveFailingMs += ms;
