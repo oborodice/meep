@@ -32,10 +32,10 @@ Build the app and drive it with a script, as [running-the-app.md](../audit/runni
 - `press(tab, key)` presses a key and says what has the focus after it: its line in the tree, its box, and how many of nine points in it can be seen. `focused(tab)` says the same without a key.
 - `tree(tab)` prints what Chromium gives a screen reader. It leaves out `aria-current`, which Chromium doesn't hand over here: look for that in the page. A disabled button reads `disabled=true` whether it is `disabled` or `aria-disabled`.
 - `announced(tab)` returns what the live regions were given since the last call. It marks what a screen reader may not read: a region that arrived with its text, and one that was inert at that moment.
-- `contrast(tab, selector, property)` measures the `color` of icons and of elements with text of their own, or with `property` a `placeholder` that is showing or an edge (`borderTopColor`, `outlineColor`). It compares with the background colors behind the middle of each element, and leaves out what is hidden or fully transparent.
+- `contrast(tab, selector, property)` measures the `color` of icons and of elements with text of their own, or with `property` a `placeholder` that is showing or an edge (`borderTopColor`, `outlineColor`). With an edge, it also lists elements that draw none: look at their border or outline first. It names a field only by its placeholder: to tell fields apart, measure each with a selector of its own. It compares with the background colors behind the middle of each element, and leaves out what is hidden or fully transparent.
 - `contrastOnPicture(target)` is for text over what `contrast` doesn't see: images, blur and shadows. It returns the worst ratio in the box of one text or icon. Pass the text or icon itself, not a round button around it.
 - `contrastBetween(tab, a, b)`, in [`compare-pictures.ts`](../audit-usability/scripts/compare-pictures.ts) of `audit-usability`, returns the ratio between two points of the screen, such as `[100, 40]`. Take it for what the other two miss: a mark that is a fill, for which `contrast` gives only the ratio of the text on it, and what a CSS mask makes fainter, which both measure as if there were no mask. Put one point in the fill, the other beside it. Letters are too thin for a point: to measure a mask over text, write `█` in their place.
-- `coveredControls(tab)` scrolls to each control and lists those that are cut off or covered at one of nine points, also when they have the focus. What lets presses through covers a control too, when it draws a surface or a picture.
+- `coveredControls(tab)` scrolls to each control and lists those that are cut off or covered at one of nine points, also when they have the focus. A field without an `aria-label` is listed without a name. What lets presses through covers a control too, when it draws a surface or a picture.
 
 Further ways:
 
@@ -60,7 +60,7 @@ What has to hold stands in the criteria. This is how to look:
   - For M4, do each action whose result can't be told from where the focus is. For M5, press each such button again while it waits.
 - **Colors and contrast**: use `contrast` for text in every state, `contrastOnPicture` for text over an image or a blurred page, and `contrastBetween` for the marks for chosen and focused (1.4.11). For M6, take screenshots with `forcedColors`.
 - **Zoom, text size and turning the device**: look at a screenshot, compare the page's `scrollWidth` with the window's width, and use `coveredControls`. For 1.4.4, take a size in between as well, such as 150%.
-- **Mouse and touch**: for 2.5.8, find the edge of a target with `elementFromPoint`. For 2.5.2, read every `pointerdown` and `mousedown` handler.
+- **Mouse and touch**: for 2.5.8, find the edge of a target with `elementFromPoint`, which gives the area that the criterion counts. On a phone, Chromium gives a tap to a control up to about 16px away too, so a tap that works proves nothing here. For 2.5.2, read every `pointerdown` and `mousedown` handler.
 - **Time and motion**: for 2.2.1, measure how long it takes to get there with keys, and with a screen reader that first reads the message. For M7, read every `transition`, `animate-`, `@keyframes` and scroll, and list what still runs.
 
 ## For a person
