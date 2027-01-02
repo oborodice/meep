@@ -74,7 +74,7 @@ The finding also names the commit that brought the case, the last one that `git 
 The levels are those of [common.md](../audit/common.md#severity). For code that works today they mean:
 
 - **High**: not used. Code that loses data now is a mistake, and goes to `audit-bugs`.
-- **Medium**: your trial change, written as the code suggests, did something wrong to the person using the app, the type check, the lint and the tests, as far as the project has them, all passed, and the change's author wouldn't notice on first trying it.
+- **Medium**: your trial change, written as the code suggests, did something wrong to the person using the app, the type check, the lint and the tests, as far as the project has them, all passed, and the change's author wouldn't notice on first trying it. A test that failed only because it names the value that you changed on purpose counts as passed once it names the new one.
 - **Low**: every other finding. A proposal of C77 is always low, since nothing goes wrong today, and comes after the other low ones. Among these proposals, the one that loses least for the most code comes first.
 
 Propose the smallest fix, by its name in [Fowler's catalog](https://refactoring.com/catalog/) where it has one, and say what moves where. A finding is nearly always public: a cost to whoever changes the code gives a stranger nothing.
