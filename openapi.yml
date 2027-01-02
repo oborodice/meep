@@ -76,7 +76,8 @@ components:
               - height
               - type
           description: Images attached to the memo, in the order they were attached. Only
-            metadata; the image data cannot be fetched with this API yet
+            metadata, with the width and height in pixels; the image data cannot
+            be fetched with this API yet
       required:
         - id
         - body
