@@ -28,7 +28,7 @@ What the references of the criteria ([general](../criteria/refactoring.md) and [
 - **Long Function, the call for ever smaller functions**: C79 to C81 set the limit.
 - **Long Parameter List, a parameter that another one gives**: C8 asks for a reason for a long list, and a short one costs little.
 - **Comments, an assertion for a state that has to hold**: C15 asks that a wrong order can't be called, or is named where the calls are declared.
-- **Feature Envy, and Shotgun Surgery and Insider Trading between files**: `audit-architecture` (A65; A33 and A40; A6). Whether two files are one stays here: C81.
+- **Feature Envy, and Shotgun Surgery and Insider Trading between files**: `audit-architecture` (A65; A15, A33 and A35 to A40; A6). Whether two files are one stays here: C81.
 
 ## Svelte's best practices
 
