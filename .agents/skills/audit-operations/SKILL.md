@@ -45,7 +45,7 @@ Judge limits and times by the same as [audit-performance](../audit-performance/S
 
 Each of these gets one line under "Outside the viewpoint":
 
-- whether a sentence in the documentation is true: `audit-docs`. A step that the owner needs and that isn't there is yours.
+- whether a sentence in the documentation is true, and a step that is missing from installing or updating while all goes well, also when K1 or K12 shows it: `audit-docs` (W21, W22). A step that is missing once something failed, or for the logs, the limits, a changed secret, a lost device or getting data back, is yours.
 - how fast something is, how much a query reads and how to make it cheaper: `audit-performance`. That a limit is reached, and what happens then, is yours.
 - secrets, who can get in, what a stranger can use up, what the logs must not hold, whether they show guessing or a new sign-in, what runs during an install: `audit-security`
 - a lost request, or two devices, tabs or versions at work together: the project's own viewpoint for these, if it has one. What a restore or an update by the owner does to devices is yours.

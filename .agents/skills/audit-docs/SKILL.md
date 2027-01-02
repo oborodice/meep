@@ -44,6 +44,7 @@ One line each under "Outside the viewpoint":
 - a script that does something other than its `--help` says: `audit-bugs`
 - a comment about the code beside it: `audit-refactoring`. One about something elsewhere is yours (W8).
 - whether the code keeps what the API's description promises, and whether the promise was changed: `audit-architecture`. Whether its sentences are clear and true is yours.
+- what the owner needs once a deploy or an update failed, and a step that is missing for the logs, the platform's limits, a changed secret, a lost device or getting data back: `audit-operations`. So W32 gets no finding here: its line names that audit, which makes these errors happen (K4, K6, K11, K12, K23, K24). A step missing while all goes well is yours (W21, W22), and so is whether a step says what to expect and what can't be undone (W26, W27).
 - text the app shows: `audit-usability`
 - instructions that are true but leave a hole: `audit-security`
 - whether a skill leads an agent to good work: the [smoke test](../smoke-test/SKILL.md) shows that, not reading
