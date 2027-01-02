@@ -2,7 +2,7 @@ import { createRoute, OpenAPIHono, z } from "@hono/zod-openapi";
 import { and, asc, eq, isNull } from "drizzle-orm";
 import { categoryOf, inCategory, TRASH_DAYS } from "#shared/memo";
 import type { AppEnv } from "../env";
-import { categories, memos } from "../schema";
+import { categories, isListed, memos } from "../schema";
 import { currentSeq, withNextSeq } from "../seq";
 import { idParam, invalidRequestHook, memoImage } from "../validate";
 
@@ -110,12 +110,8 @@ app.openapi(listMemos, async (c) => {
   const db = c.var.db;
 
   const [rows, existing] = await Promise.all([
-    // 条件と並びは、索引 memos_live_created と合わせる(schema.ts)
-    db
-      .select()
-      .from(memos)
-      .where(and(isNull(memos.deletedAt), isNull(memos.trashedAt)))
-      .orderBy(asc(memos.createdAt), asc(memos.id)),
+    // 並びは、索引 memos_live_created と合わせる(schema.ts。条件は、どちらも isListed)
+    db.select().from(memos).where(isListed).orderBy(asc(memos.createdAt), asc(memos.id)),
     db
       .select({ id: categories.id, name: categories.name })
       .from(categories)
@@ -156,8 +152,10 @@ app.openapi(trashMemo, async (c) => {
   const { id } = c.req.valid("param");
   const db = c.var.db;
 
-  const live = and(eq(memos.id, id), isNull(memos.deletedAt));
-  const [memo] = await db.select({ id: memos.id }).from(memos).where(live);
+  const [memo] = await db
+    .select({ id: memos.id })
+    .from(memos)
+    .where(and(eq(memos.id, id), isNull(memos.deletedAt)));
   if (!memo) return c.notFound();
 
   await withNextSeq(db, [
@@ -165,7 +163,7 @@ app.openapi(trashMemo, async (c) => {
       db
         .update(memos)
         .set({ trashedAt: Date.now(), seq: currentSeq })
-        .where(and(live, isNull(memos.trashedAt))),
+        .where(and(eq(memos.id, id), isListed)),
     ],
   ]);
   return c.body(null, 204);

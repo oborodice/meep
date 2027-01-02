@@ -1,4 +1,4 @@
-import { sql } from "drizzle-orm";
+import { sql, type SQL } from "drizzle-orm";
 import { index, integer, sqliteTable, text, uniqueIndex } from "drizzle-orm/sqlite-core";
 import type { MemoImage } from "#shared/image";
 
@@ -35,13 +35,15 @@ export const memos = sqliteTable(
   },
   (t) => [
     uniqueIndex("memos_seq").on(t.seq),
-    // 今あるメモ(削除・ゴミ箱でない)を、書いた順に並べる。外部用 API の一覧(v1/memos.ts)が、返す行だけを読むように
+    // 今あるメモ(isListed)を、書いた順に並べる。外部用 API の一覧(v1/memos.ts)が、返す行だけを読むように
     // (ないと、削除の印だけ残した行・ゴミ箱の行も毎回全部読み、無料枠の1日の読み取りの上限に近づく)
-    index("memos_live_created")
-      .on(t.createdAt, t.id)
-      .where(sql`${t.deletedAt} IS NULL AND ${t.trashedAt} IS NULL`),
+    index("memos_live_created").on(t.createdAt, t.id).where(isListed),
   ],
 );
+
+// 今あるメモ(削除もされず、ゴミ箱にもない)を選ぶ条件。
+// 索引 memos_live_created でも使うため、変えるとマイグレーションが要る。and・isNull で書かないのも、作られる SQL の字面が変わり、同じ条件でも索引の作り直しになるため
+export const isListed: SQL = sql`${memos.deletedAt} IS NULL AND ${memos.trashedAt} IS NULL`;
 
 // カテゴリ。メモと同じく、削除したカテゴリも差分として伝えるために残す(論理削除)。
 // 番号(seq)は、メモと同じ counters の番号から取る(メモとカテゴリで番号は重ならない)

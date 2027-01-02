@@ -12,6 +12,8 @@ type SyncedTable = typeof memos | typeof categories;
 type ServerOnly = "seq" | "changeTokens" | "trashReceivedAt";
 
 // since より後に変わった行を、番号の順に読む(削除したものも含む)。ほかの表と1度に読めるように、読む文のまま返す。読んだ行は toChanges に渡す。
+// 送った端末自身の変更も除かない。その行には、ほかの端末が変えた項目も入っている。端末は、送信待ちのある行を受け取っても、
+// 上書きせずに位置だけを進めるため(shared/db/received.ts)、除くと、その項目がもう届かない。
 // limit を渡すと、番号の小さい方からその数までにする(続きは、toChanges の返す seq を since にして受け取れる)
 export function changedSince<T extends SyncedTable>(
   db: DrizzleD1Database,
@@ -106,7 +108,7 @@ type ChangeSource = { deviceId: string; token: string };
 // - もう書いた変更の送り直し(応答だけが失われたとき。間にサインインし直して、deviceId が変わっていても)。
 //   書くと、その後のほかの端末の変更を戻してしまうため
 // 番号を振り直すと、送った端末は次の受け取りで、削除やほかの端末の変更をもう一度受け取る(振らないと、その端末が受け取った位置より前の
-// 変更は、もう届かない。送信待ちのある行は、受け取っても上書きせずに位置だけを進めるため、その端末にだけ古い内容が残る)。
+// 変更は、もう届かず、その端末にだけ古い内容が残る。changedSince)。
 // 返すのは、書き込みと届け直しの組。どちらか片方だけが書き換えるため、同じ番号で withNextSeq に渡す。
 // どちらも、書き換えた・届け直した行の deletedAt を返す
 export function upsertChange<T extends SyncedTable>(

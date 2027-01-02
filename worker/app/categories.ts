@@ -1,11 +1,11 @@
-import { and, eq, exists, isNotNull, isNull, sql } from "drizzle-orm";
+import { and, eq, exists, isNotNull, sql } from "drizzle-orm";
 import type { DrizzleD1Database } from "drizzle-orm/d1";
 import { Hono } from "hono";
 import { z } from "zod";
 import type { CategoryInput } from "#shared/api";
 import { isValidCategoryName } from "#shared/category";
 import type { AppEnv } from "../env";
-import { categories, counters, memos } from "../schema";
+import { categories, counters, isListed, memos } from "../schema";
 import { currentSeq, SEQ_COUNTER, withNextSeq } from "../seq";
 import { deletion, upsertChange } from "../synced";
 import { idParam, timestamp, validate } from "../validate";
@@ -70,27 +70,20 @@ function trashMemosIn(db: DrizzleD1Database, categoryId: string, now: number) {
       ),
     );
   // 番号を振る順を、書き込みの途中で変わらないように先に決める
-  const live = db
+  const listed = db
     .select({
       id: memos.id,
       rank: sql<number>`ROW_NUMBER() OVER (ORDER BY ${memos.id})`.as("rank"),
     })
     .from(memos)
-    .where(
-      and(
-        eq(memos.categoryId, categoryId),
-        isNull(memos.trashedAt),
-        isNull(memos.deletedAt),
-        exists(justDeleted),
-      ),
-    )
-    .as("live");
+    .where(and(eq(memos.categoryId, categoryId), isListed, exists(justDeleted)))
+    .as("listed");
   return [
     db
       .update(memos)
-      .set({ trashedAt: now, seq: sql`${currentSeq} + ${live.rank}` })
-      .from(live)
-      .where(eq(memos.id, live.id)),
+      .set({ trashedAt: now, seq: sql`${currentSeq} + ${listed.rank}` })
+      .from(listed)
+      .where(eq(memos.id, listed.id)),
     db
       .update(counters)
       .set({ value: sql`(SELECT MAX(${memos.seq}) FROM ${memos})` })
