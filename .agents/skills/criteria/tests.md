@@ -62,7 +62,7 @@ Every test that is added or changed, every file of code that is added or extract
 - **T39**: Each guard that a test switches off (a focus that may fall, a silenced warning, a type error let through) is still needed. The reason beside it holds.
 - **T40**: Every test is about something the app still does. None only checks that something removed is gone.
 - **T95**: A behavior that may be unwanted has no test until it is decided. An option that is built while its question is open has its tests all the same, since it ships if nobody answers otherwise; another answer changes them (T109). If a behavior stays that looks unwanted, its test states it as a rule, and a comment gives the reason.
-- **T41**: Each file that decides something has a test file of its own, written when the file is added or extracted. When code moves into a shared part, its tests move with it. Files with only types, constants or tables have none, and neither do helpers of tests, apart from those that T42 names.
+- **T41**: Each file that decides something has a test file of its own or, where that is the language's way, as with unit tests in Rust, tests of its own inside it. They are written when the file is added or extracted. When code moves into a shared part, its tests move with it. Files with only types, constants or tables have none, and neither do helpers of tests, apart from those that T42 names.
 - **T42**: Each shared helper of the tests is right by reading, is used, and does what its comment says. One that decides something has a test that would fail without it.
 
 ## How they are written
