@@ -82,6 +82,11 @@ it("画像がなければ、何も出さない", async () => {
   await expect.element(list).not.toBeInTheDocument();
 });
 
+it('role="list" を書いておく(Safari は、行頭の印を消した並びを、書かないと並びとして読み上げに伝えないため。Chromium では違いが出ないので、書いてあることだけを見る)', async () => {
+  await render(CardThumbnails, { memoId: MEMO_ID, name: NAME, images: images(1) });
+  await expect.element(list).toHaveAttribute("role", "list");
+});
+
 it(`${THUMBNAIL_SLOTS}枚までは、付けた順に全部出す`, async () => {
   await render(CardThumbnails, { memoId: MEMO_ID, name: NAME, images: images(THUMBNAIL_SLOTS) });
   await expect.poll(() => thumbnails.all()).toHaveLength(THUMBNAIL_SLOTS);

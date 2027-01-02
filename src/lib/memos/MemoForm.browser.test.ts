@@ -557,6 +557,14 @@ describe("画像を添付", () => {
     expect(addTop()).toBe(waiting);
   });
 
+  it('role="list" を書いておく(Safari は、行頭の印を消した並びを、書かないと並びとして読み上げに伝えないため。Chromium では違いが出ないので、書いてあることだけを見る)', async () => {
+    resizeQuickly();
+    await render(MemoForm);
+    await userEvent.upload(fileInput, [imageFile("a.png")]);
+    const list = page.getByRole("list", { name: "添付する画像" });
+    await expect.element(list).toHaveAttribute("role", "list");
+  });
+
   it("待っている画像の枠は、サムネイルと同じ縁の線を付け、画像と並んでいても読み上げに出さない", async () => {
     resizeQuickly();
     await render(MemoForm);

@@ -158,6 +158,11 @@ it("並べるものが変わっても、同じ項目の要素はそのまま使�
   expect(items.nth(1).element()).toBe(first);
 });
 
+it('role="list" を書いておく(Safari は、行頭の印を消した並びを、書かないと並びとして読み上げに伝えないため。Chromium では違いが出ないので、書いてあることだけを見る)', async () => {
+  await show(many.slice(0, 2));
+  await expect.element(page.getByRole("list")).toHaveAttribute("role", "list");
+});
+
 it("行は、プログラムからは選べ、Tab ではたどらない(行の中だけをたどる)", async () => {
   const button = createRawSnippet((entry: () => Entry) => ({
     render: () => `<button>${entry().label}</button>`,

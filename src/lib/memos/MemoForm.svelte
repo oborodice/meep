@@ -207,9 +207,11 @@
     ></textarea>
   </LinkUnderlines>
   {#if attachments.items.length + attachments.waiting > 0}
-    <!-- 枠だけの間は、中が空の並びになるため、読み上げに出さない -->
+    <!-- 枠だけの間は、中が空の並びになるため、読み上げに出さない。
+         role="list" は、Safari の VoiceOver に並びと伝えるため(行頭の印を消した並びは、付けないと、並びとして読まない) -->
     <ul
       class="flex flex-wrap gap-2"
+      role="list"
       aria-label="添付する画像"
       aria-hidden={attachments.items.length === 0 || undefined}
     >

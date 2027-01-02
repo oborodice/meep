@@ -34,6 +34,11 @@ it("知らせを、1件ずつ文の前に注意の印を付けて並べる。な
   await expect.element(alert).toBeEmptyDOMElement();
 });
 
+it('role="list" を書いておく(Safari は、行頭の印を消した並びを、書かないと並びとして読み上げに伝えないため。Chromium では違いが出ないので、書いてあることだけを見る)', async () => {
+  await render(ImageErrors, { errors: ["a.heic: 壊れたファイルです。"] });
+  await expect.element(alert.getByRole("list")).toHaveAttribute("role", "list");
+});
+
 it("モーダルの dialog が開いている間に増えた知らせは、閉じたときに、前からの分と一緒に入れ直して読ませる(後ろの知らせは、読み上げに出ないため)", async () => {
   const { rerender } = await render(ImageErrors, { errors: ["a.heic: 壊れたファイルです。"] });
   const dialog = openDialog();
