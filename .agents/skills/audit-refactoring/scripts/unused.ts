@@ -54,6 +54,8 @@ interface Module extends CodeFile, Tree {
   exports: Declared[];
   // 名前だけで使われたもの(メンバー・分割代入のキー)
   members: Set<string>;
+  // 名前 → その名前の節と、その名前のメンバーを指す節(a.f なら f)。関数ごとに全部の節を見ると、このリポジトリで2分かかる
+  named: Map<string | undefined, Visit[]>;
 }
 
 function importsOf(path: string, visits: Visit[], importedPath: ImportedPath) {
@@ -111,6 +113,9 @@ function readModule(file: CodeFile, importedPath: ImportedPath): Module {
     imports: importsOf(file.path, visits, importedPath),
     exports: exportsOf(visits),
     members: membersOf(visits),
+    named: Map.groupBy(visits, ({ node }) =>
+      nameOf(node.type === "MemberExpression" ? child(node, "property") : node),
+    ),
   };
 }
 
@@ -217,7 +222,7 @@ function namedFunctions(module: Module): (Declared & { owner?: string })[] {
       const value = child(node, "value");
       return value ? [{ owner, name, node: value }] : [];
     });
-  // 関数でなければ引数もない。呼ぶ所を探すのに時間がかかるため、先に除く
+  // 関数でなければ引数もない
   return [...top, ...methods].filter(({ node }) => isFunction(node));
 }
 
@@ -258,8 +263,9 @@ function callsIn(user: Module, module: Module, name: string, owner?: string): No
     "BinaryExpression",
   ];
   if (importsLazily(user, module)) return undefined;
+  const names = new Set([name, ...[...user.imports.keys()].filter(isTop)]);
   const calls: Node[] = [];
-  for (const { node, parents } of user.visits) {
+  for (const { node, parents } of [...names].flatMap((each) => user.named.get(each) ?? [])) {
     if (!isTarget(node)) continue;
     const parent = parents.at(-1);
     if (parent && child(parent, "callee") === node) calls.push(parent);
