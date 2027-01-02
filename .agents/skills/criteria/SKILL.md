@@ -22,9 +22,11 @@ An item can have a part in each of them, so don't read one file alone: a script 
 
 ## A change that breaks an item
 
-What a change adds or makes worse keeps the criteria. Where it breaks an item, its author fixes that. Only when the item can't reasonably be kept there, they ask the maintainer instead, in a [question](../work-issue/SKILL.md#questions) that names the item and the place.
+What a change adds or makes worse keeps the criteria and the project's rules, which are those in AGENTS.md and the documents that it names. "Item" stands below for both, except in an audit, whose own pages say what holds there for the project's rules. Where it breaks an item, its author fixes that. Only when the item can't reasonably be kept there, they ask the maintainer instead, in a [question](../work-issue/SKILL.md#questions) that names the item and the place.
 
 Two things alone settle a broken item without a fix: an exception that the item itself grants, or the maintainer's agreement for that place. Approving or merging a pull request is no such agreement to what they weren't told of. The author's own reason doesn't, such as "not worth it" or "to keep the change small", wherever it stands: in the pull request, an issue, a comment in the code or a document. This holds alike for whoever writes, reviews, audits or presents a change.
+
+When a change adds an item or makes one stricter, it keeps the new text too. When it writes an exception into an item or a skill, or loosens a rule there in another way, so that more is allowed than before, that grants nothing: what counts is the text from before the change. The loosened rule is itself a question to the maintainer, unless the task asked for that very change of the rule, in the issue that is worked on or in what the maintainer said. The description of the change names it either way, and who asked for it.
 
 It isn't about these:
 

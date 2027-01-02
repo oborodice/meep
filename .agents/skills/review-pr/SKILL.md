@@ -47,6 +47,7 @@ Make one pass for the headings that it says hold for every change, if it printed
 
 - Read the whole diff again from its start, with this pass's rules only, and the code around each change.
 - Take every item. The pass for every change includes the project's own rules that the change touches, those on code too (W92 of `docs`).
+- Where the diff alters a rule, in AGENTS.md, a document, the criteria or a skill, read its text from before the change too, which `git show <the diff's first commit>:<path>` prints: your checkout, and so what the script printed, may hold the new one. Write down each rule that the change loosens, and hold the change against the old text there, as [A change that breaks an item](../criteria/SKILL.md#a-change-that-breaks-an-item) says.
 - The script names the same large functions, files and folders to every part, each kind with its item and heading. They are yours when that heading is among those printed for you.
 - For each long function that is yours, write down the one thing it does, or the several.
 - For each large file, write down the concerns that the whole file holds, and the responsibilities of each class and store in it, as C2, C82 and C83 of `refactoring` tell them apart. For each large folder, write down its groups with their files, as A14 and A67 to A69 and A73 to A75 of `architecture` tell them apart, and the one that each added file belongs to.
@@ -78,6 +79,7 @@ With `--base`, `--decisions` prints the author's file `review-decisions.md` from
 Where `gh pr list` fails because GraphQL is refused, find the pull request with `gh api 'repos/{owner}/{repo}/pulls?state=open' --paginate --jq '.[] | select(.head.ref == "<branch>" and .head.repo.id == .base.repo.id) | .number'`. In a clone with a remote named `fork`, put `.head.repo.full_name == "<the fork's owner>/<its name>"` in place of the second condition.
 
 - Keep a finding that the change breaks an item, however good the author's reason: [A change that breaks an item](../criteria/SKILL.md#a-change-that-breaks-an-item) names the only two things that settle it. Say that it has to be fixed or asked about, or that the question is already there.
+- List each rule that the change loosens under **Loosened rules** in the report, also when the description names it. It is a finding too when neither the task nor the maintainer's agreement covers it, as the same section says, or when the description doesn't name it.
 - Drop any other finding when a decision answers it with a reason that holds.
 - Keep it when the reason doesn't hold, and say why not. An exception that no rule grants is for the maintainer to decide: say that too.
 - Read the reasons in the file of answers, also in one that you wrote yourself. A "no" that the change contradicts is a finding, since the items under it have yet to be read, and so is one to a heading with which the script names something large.
@@ -97,6 +99,7 @@ Answer with the report, and post nothing. [Language](../working-rules/records.md
 - what was reviewed: the two commits, and the part
 - each finding, in the form of [The report](../audit/common.md#the-report) (without its last step, which compares with all the items of a viewpoint), with the rule or the item that it breaks. Name an item with its viewpoint, such as `security M3`: the files share some numbers. When there is none, say that plainly.
 - the private findings and those in doubt, as [Private findings](../working-rules/private-findings.md) asks, apart from the others and marked as not to be published
+- **Loosened rules**: each, with what it allows now, and who asked for it or which finding it is. "None" when there is none.
 - **Items**: for each pass, a line for every item and what you looked at or ran. Items that the change doesn't touch may share a line.
 - **Unproven**, **For a person**, **Outside the viewpoint** and **The skill**, as in common.md. Outside your viewpoint is what you came across that belongs to another part.
 
