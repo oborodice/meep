@@ -1,27 +1,35 @@
-// 監査の記録(1回ごとに、1つの issue に付けるコメント)を、読み、付ける
+// 監査の記録(1回ごとに、1つの閉じた issue)を、読み、残す
 import { readFileSync } from "node:fs";
 import { readArgs, showUsage } from "../../working-rules/scripts/args.ts";
-import { printFailure } from "../../working-rules/scripts/failure.ts";
+import { failureText, printFailure } from "../../working-rules/scripts/failure.ts";
 import { readList } from "../../working-rules/scripts/github-list.ts";
 import { sendToGitHub } from "../../working-rules/scripts/github-send.ts";
 import { realShell, type Shell } from "../../working-rules/scripts/shell.ts";
 
-// 記録を付ける issue
-const ISSUE = "178";
 const USAGE = `usage: node <skills>/audit/scripts/records.ts read [<viewpoint>…]
        node <skills>/audit/scripts/records.ts post <file>
-read prints the records on #${ISSUE}, oldest first, then for each viewpoint the commit it was last
+A record is a closed issue with the title "Audit record: <date>", such as "Audit record: 2026-12-24".
+read prints the records, oldest first, then for each viewpoint the commit it was last
 audited at and, when that audit saw only what had changed, the commit of the last one that saw everything. It leaves out audits of a few items.
-post adds the record in <file> to #${ISSUE}, unless a later read couldn't make sense of it.`;
-const FIRST_LINE = "# Audit record";
+post opens an issue for the record in <file>, with the file's first line as the title, and closes it at
+once, unless a later read couldn't make sense of it.`;
+const TITLE = /^Audit record: \d{4}-\d{2}-\d{2}$/;
+const TITLE_START = "Audit record: ";
+// GitHub は、PR も issue の一覧に入れて返す
+const RECORDS =
+  `.[] | select(.pull_request == null and (.title | startswith("${TITLE_START}"))) | ` +
+  "{number, title, body, association: .author_association, url: .html_url}";
 const VIEWPOINTS = /^- Viewpoints: (.+)$/m;
-// 誰でもコメントできるので、記録として読むのは、この立場の人のものだけ
+// 誰でも issue を開けるので、記録として読むのは、この立場の人のものだけ
 const TRUSTED = ["OWNER", "MEMBER", "COLLABORATOR"];
 
-interface Comment {
+interface Issue {
+  number: number;
+  title: string;
+  // 空なら null
+  body: string | null;
   association: string;
   url: string;
-  body: string;
 }
 
 interface Audited {
@@ -53,20 +61,20 @@ function auditedIn(body: string): Audited | undefined {
   };
 }
 
-function readComments(shell: Shell): Comment[] {
-  return readList(
-    shell,
-    `issues/${ISSUE}/comments`,
-    ".[] | {association: .author_association, url: .html_url, body}",
-  );
+// 古い順に。同じ日のものは、開いた順
+function readRecords(shell: Shell): Issue[] {
+  return readList<Issue>(shell, "issues?state=all&per_page=100", RECORDS)
+    .filter(({ association, title }) => TRUSTED.includes(association) && TITLE.test(title))
+    .toSorted((a, b) => a.title.localeCompare(b.title) || a.number - b.number);
 }
 
 // 読めない記録があれば、そう伝えて false を返す
 function read(shell: Shell, viewpoints: string[]): boolean {
-  const records = readComments(shell)
-    .filter(({ association, body }) => TRUSTED.includes(association) && body.startsWith(FIRST_LINE))
-    .map(({ url, body }) => ({ url, body, audited: auditedIn(body) }));
-  for (const { url, body } of records) console.log(`=== ${url}\n${body}\n`);
+  const records = readRecords(shell).map(({ title, url, body }) => {
+    const text = body ?? "";
+    return { title, url, text, audited: auditedIn(text) };
+  });
+  for (const { title, url, text } of records) console.log(`=== ${title} ${url}\n${text}\n`);
   for (const viewpoint of viewpoints) {
     const last = records.findLast(({ audited }) => audited?.viewpoints.includes(viewpoint));
     const whole = records.findLast(({ audited }) => audited?.whole.includes(viewpoint));
@@ -87,9 +95,10 @@ function read(shell: Shell, viewpoints: string[]): boolean {
 }
 
 function post(shell: Shell, file: string, body: string): void {
-  if (!body.startsWith(FIRST_LINE) || !auditedIn(body)) {
+  const title = body.split(/\r?\n/, 1)[0].replace(/^# /, "");
+  if (!body.startsWith("# ") || !TITLE.test(title) || !auditedIn(body)) {
     throw new Error(
-      `${file} needs "${FIRST_LINE}" as its start, and the lines "- Commit: <full hash>" and "- Viewpoints: <names>"`,
+      `${file} needs "# ${TITLE_START}<year>-<month>-<day>" as its first line, and the lines "- Commit: <full hash>" and "- Viewpoints: <names>"`,
     );
   }
   const unscoped = partsOf(VIEWPOINTS.exec(body)![1]).filter((part) => !SCOPED.test(part));
@@ -98,7 +107,17 @@ function post(shell: Shell, file: string, body: string): void {
       `${file} needs "(whole)", "(changed since <hash>)" or "(only <items>)" after each viewpoint: ${unscoped.join(", ")}`,
     );
   }
-  console.log(sendToGitHub(shell, `issues/${ISSUE}/comments`, ["-F", `body=@${file}`]));
+  const url = sendToGitHub(shell, "issues", ["-F", `body=@${file}`, "-f", `title=${title}`]);
+  console.log(url);
+  const number = url.split("/").at(-1)!;
+  try {
+    sendToGitHub(shell, `issues/${number}`, ["-X", "PATCH", "-f", "state=closed"]);
+  } catch (error) {
+    throw new Error(
+      `the record is on #${number}, but that issue is still open: close it, and don't post the record again\n${failureText(error)}`,
+      { cause: error },
+    );
+  }
 }
 
 export function main(

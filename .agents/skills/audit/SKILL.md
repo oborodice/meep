@@ -129,7 +129,7 @@ Write each as [Commits, pull requests and issues](../working-rules/records.md) a
 
 ## 7. Write the record
 
-Write it to a file in this form, and post it on the issue that holds the project's audit records, where the next audit reads it, with `node <skills>/audit/scripts/records.ts post <file>`. The script reads and posts on the issue that its `--help` names: where the project's is another, use `gh api` for both instead.
+Write it to a file in this form, with the date as in `2026-12-24`, and run `node <skills>/audit/scripts/records.ts post <file>`. The script opens an issue for it, with the first line as the title, and closes it at once. The next audit finds it by that title, so leave the title as it is. When the script says that the issue is still open, close that one, and don't post the record again.
 
 When `main` doesn't hold the audited commit, such as the head of an unmerged branch or a merge that only this clone has, `Commit` is the commit of `main` that it was made from (`git merge-base origin/main <commit>`), and a line below it names the branch and its commit, or each branch that was merged.
 
