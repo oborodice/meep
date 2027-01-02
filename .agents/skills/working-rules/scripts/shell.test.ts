@@ -30,11 +30,14 @@ describe("本物のシェル(realShell)", () => {
     expect(realShell.attempt(...command)).toMatchObject({ succeeded: false, stopped: true });
   });
 
-  it("read と attempt は、場所を渡せば、そこで動かす", () => {
+  it("read・attempt・run は、場所を渡せば、そこで動かす", () => {
     const elsewhere = realpathSync(tmpdir());
     const command = node("console.log(process.cwd())");
     expect(realShell.read(...command, elsewhere)).toBe(elsewhere);
     expect(realShell.attempt(...command, elsewhere).output).toContain(`${elsewhere}\n`);
+    const isThere = node(`process.exit(process.cwd() === ${JSON.stringify(elsewhere)} ? 0 : 1)`);
+    expect(realShell.run(...isThere, elsewhere)).toBe(true);
+    expect(realShell.run(...isThere)).toBe(false);
   });
 
   it("read は、出力を末尾の改行を落として返し、失敗したら、エラーの出力を載せて投げる", () => {

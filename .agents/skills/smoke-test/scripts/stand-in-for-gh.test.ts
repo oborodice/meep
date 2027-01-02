@@ -101,7 +101,17 @@ function publish(opening: string, ...title: string[]): string {
   const text = sections.map((name) => `## ${name}\n\nNothing`).join("\n\n");
   writeFileSync(bodyFile(), `${opening}\n\n${text}\n`);
   const script = `${SKILLS}/work-issue/scripts/publish.ts`;
-  return succeed("node", script, "--make-public", "--label", "bug", bodyFile(), ...title);
+  return succeed(
+    "node",
+    script,
+    "--make-public",
+    "--label",
+    "bug",
+    "--check",
+    "true",
+    bodyFile(),
+    ...title,
+  );
 }
 
 // スクリプトが、代わりの知らないことを聞き始めると、ここで落ちる

@@ -82,7 +82,9 @@ describe("fromBranch", () => {
   });
 
   it("base が書き換えられていれば、載せ直すスクリプトを添えて投げる", () => {
-    expect(() => read([], "", "old")).toThrow(/origin\/next was rewritten.*squash\.ts$/);
+    expect(() => read([], "", "old")).toThrow(
+      /origin\/next was rewritten.*squash\.ts --check "<command>"…$/,
+    );
   });
 
   it("書き換えられたかどうか分からなければ、止めない", () => {

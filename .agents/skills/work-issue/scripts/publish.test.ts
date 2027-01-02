@@ -10,7 +10,6 @@ import {
   openPullRequest,
   OWN_TEMPLATE,
 } from "./publish.ts";
-import { NPM_PROJECT, readNpmProject } from "./test/npm-project.ts";
 import { realShell, type Shell } from "../../working-rules/scripts/shell.ts";
 import {
   check,
@@ -205,48 +204,51 @@ describe("findTemplates", () => {
   });
 });
 
+// 載せ直した後に確かめるコマンド
+const COMMANDS = ["types", "lint"];
+
 describe("catchUpWithBase", () => {
-  it("base を取ってきて、その上に載せ直し、型・lint・書式を確かめる", () => {
+  it("base を取ってきて、その上に載せ直し、渡したコマンドで確かめる", () => {
     const shell = fake([]);
-    expect(catchUpWithBase(shell, "main", readNpmProject)).toBe(true);
+    expect(catchUpWithBase(shell, "main", COMMANDS)).toBe(true);
     expect(shell.ran[0]).toBe(FETCH);
     expect(shell.ran.slice(shell.ran.indexOf(REBASE))).toEqual([
       REBASE,
       "git log --format=%s origin/main..",
       LOG,
-      "npm run -s check",
-      "npm run -s lint",
-      "npm run -s format:check",
+      "git rev-parse --show-toplevel",
+      "(/work/fix) sh -c types",
+      "(/work/fix) sh -c lint",
     ]);
   });
 
   it("まとめられていない fixup が残っていれば、確かめずに止める", () => {
     const shell = fake([], { "git log --format=%s origin/main..": "fixup! Add a" });
-    expect(() => catchUpWithBase(shell, "main", readNpmProject)).toThrow("fixup! Add a");
-    expect(shell.ran.some((line) => line.startsWith("npm"))).toBe(false);
+    expect(() => catchUpWithBase(shell, "main", COMMANDS)).toThrow("fixup! Add a");
+    expect(shell.ran.some((line) => line.startsWith("sh "))).toBe(false);
   });
 
   it("メッセージの長いコミットがあれば、確かめずに止める", () => {
     const shell = fake([], { [LOG]: "abc1234 Add a\n\nBecause b.\n\0" });
-    expect(() => catchUpWithBase(shell, "main", readNpmProject)).toThrow("abc1234 Add a");
-    expect(shell.ran.some((line) => line.startsWith("npm"))).toBe(false);
+    expect(() => catchUpWithBase(shell, "main", COMMANDS)).toThrow("abc1234 Add a");
+    expect(shell.ran.some((line) => line.startsWith("sh "))).toBe(false);
   });
 
   it("確かめが落ちれば、false を返す", () => {
-    expect(catchUpWithBase(fake(["npm run -s check"]), "main", readNpmProject)).toBe(false);
+    expect(catchUpWithBase(fake(["sh -c types"]), "main", COMMANDS)).toBe(false);
   });
 
   it("ぶつかれば、ぶつかったファイルを挙げて、確かめずに止める", () => {
     const shell = fake([REBASE], { [CONFLICTS]: "docs/CONTRIBUTING.md" });
-    expect(() => catchUpWithBase(shell, "main", readNpmProject)).toThrow(
+    expect(() => catchUpWithBase(shell, "main", COMMANDS)).toThrow(
       "conflicts in:\ndocs/CONTRIBUTING.md",
     );
-    expect(shell.ran.some((line) => line.startsWith("npm"))).toBe(false);
+    expect(shell.ran.some((line) => line.startsWith("sh "))).toBe(false);
   });
 
   it("取ってこられなければ、載せ直さずに止める", () => {
     const shell = fake([FETCH, FETCH]);
-    expect(() => catchUpWithBase(shell, "main", readNpmProject)).toThrow(FETCH);
+    expect(() => catchUpWithBase(shell, "main", COMMANDS)).toThrow(FETCH);
     expect(shell.ran).not.toContain(REBASE);
   });
 });
@@ -400,11 +402,11 @@ describe("main", () => {
     shell: ReturnType<typeof fake>,
     body = BODY,
     templates: Record<string, string> = {},
+    checks = COMMANDS.flatMap((command) => ["--check", command]),
   ) => {
     const files: Record<string, string> = {
       "round.md": body,
       [OWN_TEMPLATE]: FORM,
-      ...NPM_PROJECT,
       ...templates,
     };
     const read = (path: string) => {
@@ -412,7 +414,7 @@ describe("main", () => {
       if (text === undefined) throw new Error(`no such file: ${path}`);
       return text;
     };
-    return main(args, shell, read, fakePause(shell.ran), () => CI);
+    return main([...checks, ...args], shell, read, fakePause(shell.ran), () => CI);
   };
 
   it("本文と題とラベルを渡せば、それで PR を作り、その PR の CI が通るのを待つ", async () => {
@@ -555,8 +557,17 @@ describe("main", () => {
     expect(shell.ran.indexOf("git rev-parse HEAD")).toBeGreaterThan(shell.ran.indexOf(REBASE));
   });
 
+  it("何で確かめるかを渡さなければ、何も動かさずに、そう言って 2 で終わる", async () => {
+    vi.spyOn(console, "error").mockImplementation(() => {});
+    const shell = fake([], { [LIST]: OPEN });
+    expect(await run(["round.md"], shell, BODY, {}, [])).toBe(2);
+    expect(shell.ran).toEqual([]);
+    expect(console.error).toHaveBeenCalledWith(expect.stringContaining("nothing was changed"));
+  });
+
   it("載せ直した後の確かめが落ちれば、push せずに 1 で終わる", async () => {
-    const shell = fake(["npm run -s lint"], { [LIST]: OPEN });
+    vi.spyOn(console, "error").mockImplementation(() => {});
+    const shell = fake(["sh -c lint"], { [LIST]: OPEN });
     expect(await run(["round.md"], shell)).toBe(1);
     expect(shell.ran.some((line) => line.startsWith("git push"))).toBe(false);
   });
