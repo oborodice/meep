@@ -11,7 +11,7 @@ What the references of the criteria ([general](../criteria/bugs.md) and [stack](
 These came up, but another viewpoint looks for them:
 
 - **Focus that falls to the page, names and notices for screen readers, contrast**: `audit-accessibility`.
-- **Keys that go on into another text**, after what had the focus went away: `audit-accessibility` (M8, M9).
+- **Keys that go on into another text**, after what had the focus went away: `audit-accessibility` (M9).
 - **Parts that are off by a few pixels, overlap or look cramped**: `audit-usability`. What code measures stays here: B43 to B46.
 - **Requests, rows and storage spent for nothing**: `audit-performance`.
 - **Contents kept after deletion, uploads without a limit, sign-in counts**: `audit-security`.
