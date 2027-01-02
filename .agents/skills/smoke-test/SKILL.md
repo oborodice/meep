@@ -56,6 +56,6 @@ Tell whoever works there to put `<your folder>/bin` first in PATH, in every shel
 
 ## 4. Post the result
 
-Post it as a comment on the pull request, once that is open. Name there the commit that was tried, and each change that the run didn't use. Each remark of the agent ends in one of three places: fixed in the pull request, in an issue, or answered in that comment with the reason why it needs neither. What is [private or in doubt](../working-rules/private-findings.md) goes in none of them: the comment gives only the number of such findings.
+Post it as a comment on the pull request, once that is open. Name there the commit that was tried, and each change that the run didn't use. Each remark of the agent ends in one of three places: fixed in the pull request, in an issue, or answered in that comment with the reason why it needs neither. For one about an item that [the change breaks](../criteria/SKILL.md#a-change-that-breaks-an-item), neither an issue nor a reason is enough: it is fixed, or becomes a question for the maintainer. What is [private or in doubt](../working-rules/private-findings.md) goes in none of them: the comment gives only the number of such findings.
 
 What changes after the result is tried again only when it changes a step that an agent follows or what a script does. Otherwise a line in that comment says what changed and why it needs no trial.

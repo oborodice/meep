@@ -118,6 +118,7 @@ A pull request is ready for approval once it needs nothing else:
 - Someone who didn't write it has reviewed it, or its author checked it where [Handing work on](../working-rules/SKILL.md#handing-work-on) leaves that to them, and the body says so. Nothing that matters was left open.
 - CI is green, and it can be merged without a conflict.
 - You have read the diff, and it holds only its own change, by the right authors.
+- You have read its "Decisions", "Left" and comments, and the comments that the diff adds to the code, for each place where [the change breaks an item](../criteria/SKILL.md#a-change-that-breaks-an-item), also where the text names no item or the reason sounds good. Each is settled as that section says, or is already a question to the maintainer. Any other goes back to the work, which fixes it or asks.
 - No question to the maintainer is open in it, and what the project's own rules ask for before a merge is done.
 - When it closes an issue that took several pull requests, someone who wrote none of them has compared the issue and every decision in its comments with what the default branch will hold after the merge. A comment on the issue says what is missing, and what moved to another issue and whether it is named there. Each gap is closed, or the maintainer agreed to leave it.
 
@@ -128,6 +129,7 @@ Say, so that it can be understood without opening anything:
 - what it is about, in plain words and not only by its number, with a link
 - what is different afterwards: before and after, or an example, and pictures for a visual change
 - whether it is worth its code
+- whether it breaks an item of the criteria: none, or which, where, and that they agreed to it
 - what was checked, and what is left, also what the smoke test names as unused
 - what can start once it is merged
 
