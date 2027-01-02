@@ -2,7 +2,14 @@ import { mkdirSync, mkdtempSync, realpathSync, rmSync, writeFileSync } from "nod
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { expect, it, onTestFinished, vi } from "vitest";
-import { commandOf, fromProject, NoPackage, projectRoot, versionInProject } from "./project.ts";
+import {
+  commandOf,
+  fromProject,
+  howToAdd,
+  NoPackage,
+  projectRoot,
+  versionInProject,
+} from "./project.ts";
 import { startIn } from "./test/project.ts";
 
 function folder(): string {
@@ -57,6 +64,30 @@ it("svelte は、なくても、入れるように勧めない", () => {
   expect(() => fromProject("svelte/compiler")).toThrow(
     new NoPackage("the project lacks the package svelte/compiler, which this script needs"),
   );
+});
+
+// svelte も、並ぶなら、足すのではないので言う
+it.each([
+  [["@a/gone/inside"], "@a/gone"],
+  [["svelte/compiler"], "svelte"],
+  [["@a/gone", "svelte"], "@a/gone and svelte"],
+])(
+  "package.json に並ぶ %j がなければ、足すのではなく、プロジェクトのものを入れるように言う",
+  (names, listed) => {
+    startIn({ "package.json": '{ "devDependencies": { "@a/gone": "1", "svelte": "1" } }' });
+    expect(howToAdd(...names)).toBe(
+      `. package.json lists ${listed}: install the project's packages first (npm ci)`,
+    );
+  },
+);
+
+it("package.json に並び、入ってもいるもの(古い版等)は、入れ直すコマンドを言う", () => {
+  startIn({
+    "package.json": '{ "devDependencies": { "own": "1" } }',
+    "node_modules/own/package.json": '{ "version": "1.0.0" }',
+    "node_modules/own/index.js": "",
+  });
+  expect(howToAdd("own")).toContain("npm install -D own");
 });
 
 it("コマンドは、下のフォルダで動かしても、プロジェクトに入っているものの場所を返す", () => {

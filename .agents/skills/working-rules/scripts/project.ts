@@ -42,9 +42,13 @@ export function commandOf(name: string): string {
 }
 
 // 足りないパッケージを入れるコマンドを勧める文。プロジェクトを変えるので、スクリプトは自分では入れない。
-// names には、svelte/compiler のような、中の道のりがあってもよい。svelte だけは勧めない: 部品を書くプロジェクトなら、もう入っている
+// names には、svelte/compiler のような、中の道のりがあってもよい。package.json に並ぶのにないものは、まだ入れていないだけ。
+// svelte だけは、足すようには勧めない: 部品を書くプロジェクトなら、もう並んでいる
 export function howToAdd(...names: string[]): string {
   const packages = names.map((name) => name.split("/", name.startsWith("@") ? 2 : 1).join("/"));
+  const missing = packages.filter((name) => isListed(name) && versionInProject(name) === undefined);
+  if (missing.length > 0)
+    return `. package.json lists ${missing.join(" and ")}: install the project's packages first (npm ci)`;
   if (packages.includes("svelte")) return "";
   return `. Once the project's owner agrees, this adds it: npm install -D ${packages.join(" ")}`;
 }
