@@ -1,6 +1,8 @@
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { fakeShell } from "../../working-rules/scripts/test/fake-shell.ts";
 import { check, CI, fakePause, listed, PASSED } from "../../working-rules/scripts/test/checks.ts";
+import { GITHUB_TIME_LIMIT_MS } from "../../working-rules/scripts/github-list.ts";
+import { CHECKS_START_TRIES } from "../../working-rules/scripts/wait-for-checks.ts";
 import { main } from "./merge.ts";
 
 const APPROVED = "a".repeat(40);
@@ -18,6 +20,13 @@ const PUSH = "git push";
 const STACKED = `${API}pulls?state=open&per_page=100 --paginate --jq .[] | select(.base.ref == "fix")`;
 const CHECKOUT = "git branch --show-current";
 const UPDATE = "(/repo) git merge -q --ff-only origin/main";
+
+// main1 を main に入れた人を聞く
+const PUSHED_BY =
+  `${API}activity -X GET -f ref=refs/heads/main ` +
+  '--jq first(.[] | select(.after == "main1") | .actor.login)';
+const BY_WORKFLOW = { [PUSHED_BY]: "github-actions[bot]" };
+const BY_PERSON = { [PUSHED_BY]: "maintainer" };
 
 const checksOf = (commit: string) => `${API}commits/${commit}/check-runs`;
 const contains = (base: string, head: string) => `git merge-base --is-ancestor ${base} ${head}`;
@@ -229,6 +238,74 @@ it("--skip-base-ci なら、base の CI を見ない。PR の CI は見る", asy
   expect(code).toBe(0);
   expect(ran.filter((line) => line.startsWith(checksOf("main1")))).toEqual([]);
   expect((await run({ [checksOf(APPROVED)]: FAILED }, [], "--skip-base-ci")).code).toBe(1);
+});
+
+describe("base の先頭のコミットで、CI が", () => {
+  const ASKED = `${checksOf("main1")}?per_page=100 --paginate --jq .check_runs[] | {id, name, status, conclusion, url: .html_url}`;
+  const GOES_ON = "No CI began on main (main1): the pull request's own CI on top of it decides";
+  const NONE = { [checksOf("main1")]: "" };
+  const looks = (ran: string[]) => ran.filter((line) => line === ASKED).length;
+
+  it.each([
+    ["ワークフローがマージしたものなら、3回見るだけで", BY_WORKFLOW, 3],
+    [
+      "人がマージしたものなら、始まるのが遅いだけでないとわかるまで見て",
+      BY_PERSON,
+      CHECKS_START_TRIES,
+    ],
+    ["誰がマージしたかが GitHub にまだ出ていなければ、同じだけ見て", {}, CHECKS_START_TRIES],
+  ])("始まっていなければ、%s、そう言い、PR の CI を待ってマージする", async (_, by, tries) => {
+    const { code, ran, sent } = await run({ ...NONE, ...by });
+    expect([code, sent, looks(ran)]).toEqual([0, [APPROVED], tries]);
+    expect(console.log).toHaveBeenCalledWith(GOES_ON);
+    const awaited = ran.findIndex((line) => line.startsWith(checksOf(APPROVED)));
+    expect(awaited).toBeGreaterThan(ran.lastIndexOf(ASKED));
+    expect(awaited).toBeLessThan(ran.findIndex((line) => line.startsWith(MERGE)));
+  });
+
+  it("始まっていなくても、PR の CI が落ちれば、マージしない", async () => {
+    const { code, last, sent } = await run({
+      ...NONE,
+      ...BY_WORKFLOW,
+      [checksOf(APPROVED)]: FAILED,
+    });
+    expect([code, sent]).toEqual([1, []]);
+    expect(last).toBe(`Not merged: #42: CI didn't pass on fix (${APPROVED})`);
+  });
+
+  it("まだ始まっていないだけなら、始まるのを待ち、その結果で決める", async () => {
+    const late = [...Array<string>(CHECKS_START_TRIES - 1).fill(""), FAILED];
+    const { code, last, sent } = await run({ ...BY_PERSON, [checksOf("main1")]: late });
+    expect([code, sent]).toEqual([1, []]);
+    expect(last).toBe("Not merged: #42: CI didn't pass on main (main1)");
+  });
+
+  it("ワークフローがマージしたものでも、ほかの所で動いて落ちていれば、マージしない", async () => {
+    const { code, last, sent } = await run({ ...BY_WORKFLOW, [checksOf("main1")]: FAILED });
+    expect([code, sent]).toEqual([1, []]);
+    expect(last).toBe("Not merged: #42: CI didn't pass on main (main1)");
+  });
+
+  it("読めなければ、始まっていないとはせず、マージしない", async () => {
+    const unread = Array<string>(CHECKS_START_TRIES).fill(ASKED);
+    const { code, last, sent } = await run({ ...NONE, ...BY_WORKFLOW }, unread);
+    expect([code, sent]).toEqual([1, []]);
+    expect(last).toContain("Not merged: #42: the checks static and test on main1 weren't seen");
+  });
+
+  it("誰がマージしたかは、答えを待つ上限を付けて読む", async () => {
+    const shell = fakeShell([], OUTPUTS);
+    const read = vi.spyOn(shell, "read");
+    await main(["42", APPROVED], shell, fakePause(shell.ran), () => CI);
+    const asked = read.mock.calls.filter(([, args]) => args.join(" ").includes("/activity "));
+    expect(asked.map((call) => call[3])).toEqual([GITHUB_TIME_LIMIT_MS]);
+  });
+
+  it("始まっていなくても、誰がマージしたかを読めなければ、わけを出して、遅いだけでないとわかるまで見る", async () => {
+    const { code, ran } = await run({ ...NONE, ...BY_WORKFLOW }, [PUSHED_BY]);
+    expect([code, looks(ran)]).toEqual([0, CHECKS_START_TRIES]);
+    expect(console.error).toHaveBeenCalledWith(`failed: ${PUSHED_BY}`);
+  });
 });
 
 it("初めに GitHub を読めなければ、されていないとは言わない", async () => {

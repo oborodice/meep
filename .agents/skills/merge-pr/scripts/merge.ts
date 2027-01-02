@@ -4,13 +4,14 @@ import { setImmediate, setTimeout } from "node:timers/promises";
 import { readArgs, showUsage } from "../../working-rules/scripts/args.ts";
 import { failureText, printFailure } from "../../working-rules/scripts/failure.ts";
 import { fetchOrigin } from "../../working-rules/scripts/fetch-origin.ts";
-import { readList } from "../../working-rules/scripts/github-list.ts";
+import { readList, withTimeLimit } from "../../working-rules/scripts/github-list.ts";
 import { sendToGitHub } from "../../working-rules/scripts/github-send.ts";
 import { main as printConflicts } from "./pr-conflicts.ts";
 import { realShell, type Shell } from "../../working-rules/scripts/shell.ts";
 import {
   CHECKS_PAUSE_MS,
   type Ci,
+  CiNotStarted,
   readCi,
   waitForChecks,
 } from "../../working-rules/scripts/wait-for-checks.ts";
@@ -28,8 +29,17 @@ The last line gives the result. The exit code is 0 only when what was approved i
 --closes names an issue that the merge closes, by its number. They have to be exactly those that the
 title, the body and the commit messages close; without it, none. An issue linked by hand on GitHub's page
 isn't seen.
---skip-base-ci doesn't ask that the default branch's own CI passed: for a pull request that repairs it, or
-when CI never ran on its newest commit. The pull request's own CI still has to pass.`;
+The default branch's own CI has to pass too. Only when none began on its newest commit, as after an
+automatic merge, the script says so and goes on to the pull request's CI on top of that commit.
+--skip-base-ci doesn't ask for the default branch's own CI: for a pull request that repairs it. The pull
+request's own CI still has to pass.`;
+
+// ワークフローのトークン(GITHUB_TOKEN)で push やマージをした人として、GitHub が出す名前
+const WORKFLOW_ACTOR = "github-actions[bot]";
+// そのトークンで入ったコミットでは、CI が始まっていないとするまでに、checks をこれだけ読む(間を入れて20秒)。push でワークフローは
+// 始まらない(https://docs.github.com/en/actions/concepts/security/github_token)が、GitHub Actions でない CI は動くことがある。
+// その始まりは測れないので、GitHub Actions の CI が push から始まるまで(最新の100回で、2〜4秒。2027-01-02)から決めた
+const WORKFLOW_PUSH_TRIES = 3;
 
 const PULL_REQUEST =
   "{number, title, body, state, merged, draft, base: .base.ref, defaultBranch: .base.repo.default_branch, " +
@@ -88,16 +98,23 @@ function checkClosedIssues(shell: Shell, pr: PullRequest, expected: number[]): v
   }
 }
 
+// name は、commit のあるブランチ
 async function requireCi(
   shell: Shell,
   ci: Ci,
   { base }: PullRequest,
-  name: string,
-  commit: string,
+  { name, commit, startTries }: { name: string; commit: string; startTries?: number },
   pause: () => Promise<void>,
 ): Promise<void> {
   console.log(`Waiting for CI on ${name} (${commit})`);
-  const { passed, isUnchecked, report } = await waitForChecks(shell, ci, base, commit, pause);
+  const { passed, isUnchecked, report } = await waitForChecks(
+    shell,
+    ci,
+    base,
+    commit,
+    pause,
+    startTries,
+  );
   if (isUnchecked) console.log(report.join("\n"));
   if (!passed) throw new Error([`CI didn't pass on ${name} (${commit})`, ...report].join("\n"));
 }
@@ -105,6 +122,20 @@ async function requireCi(
 function fetchBase(shell: Shell, base: string): string {
   fetchOrigin(shell, [`refs/heads/${base}`]);
   return shell.read("git", ["rev-parse", `origin/${base}`]);
+}
+
+// base の先頭の commit を、ワークフローがそのトークンで入れたか(自動のマージ等)。読めないか、まだ GitHub に出ていなければ、false
+function isPushedByWorkflow(shell: Shell, base: string, commit: string): boolean {
+  // 同じコミットが2度入っていれば、新しい方
+  const filter = `first(.[] | select(.after == "${commit}") | .actor.login)`;
+  const path = "repos/{owner}/{repo}/activity";
+  const query = ["-X", "GET", "-f", `ref=refs/heads/${base}`, "--jq", filter];
+  try {
+    return withTimeLimit(shell).read("gh", ["api", path, ...query]) === WORKFLOW_ACTOR;
+  } catch (error) {
+    printFailure(error);
+    return false;
+  }
 }
 
 // head を今の base の上に載せ直して push する。誰かが先に push していたら、push は断られる
@@ -135,12 +166,21 @@ async function passWithBase(
   while (true) {
     const baseCommit = latest;
     try {
-      if (asksBaseCi) await requireCi(shell, ci, pr, pr.base, baseCommit, pause);
+      if (asksBaseCi) {
+        const startTries = isPushedByWorkflow(shell, pr.base, baseCommit)
+          ? WORKFLOW_PUSH_TRIES
+          : undefined;
+        await requireCi(shell, ci, pr, { name: pr.base, commit: baseCommit, startTries }, pause);
+      }
     } catch (error) {
       // base が進むと、古いコミットの CI は取り消されることがある
       latest = fetchBase(shell, pr.base);
-      if (latest === baseCommit) throw error;
-      continue;
+      if (latest !== baseCommit) continue;
+      if (!(error instanceof CiNotStarted)) throw error;
+      // この後に確かめる、この上に載った PR の CI が、2つが一緒に動くかを示す
+      console.log(
+        `No CI began on ${pr.base} (${baseCommit}): the pull request's own CI on top of it decides`,
+      );
     }
     if (!shell.succeeds("git", ["merge-base", "--is-ancestor", baseCommit, head])) {
       // もうマージされたブランチに push しない
@@ -149,7 +189,7 @@ async function passWithBase(
       }
       head = moveOntoBase(shell, pr, head, makeTemp);
     }
-    await requireCi(shell, ci, pr, pr.branch, head, pause);
+    await requireCi(shell, ci, pr, { name: pr.branch, commit: head }, pause);
     latest = fetchBase(shell, pr.base);
     if (latest === baseCommit) return head;
   }

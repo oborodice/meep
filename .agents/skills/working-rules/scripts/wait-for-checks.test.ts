@@ -19,6 +19,7 @@ import { startIn } from "./test/project.ts";
 import {
   CHECKS_START_TRIES,
   type Ci,
+  CiNotStarted,
   readCi,
   SETTLED_TRIES,
   waitForChecks,
@@ -73,6 +74,48 @@ describe("waitForChecks", () => {
       `static and test on ${HEAD} weren't seen in ${CHECKS_START_TRIES} tries`,
     );
     expect(shell.ran.filter((line) => line === CHECKS)).toHaveLength(CHECKS_START_TRIES);
+  });
+
+  // 失敗と、答えを決めて、渡した回数(2)で始まっていないとするときに、投げられるもの
+  async function stopAfterTwo(ci: Ci, answers: string[], fails: string[] = []) {
+    const shell = fakeShell(fails, { [CHECKS]: [...answers, PASSED] });
+    const error: unknown = await waitForChecks(
+      shell,
+      ci,
+      "main",
+      HEAD,
+      fakePause(shell.ran),
+      2,
+    ).catch((thrown: unknown) => thrown);
+    return { error, tries: shell.ran.filter((line) => line === CHECKS).length };
+  }
+
+  it.each([
+    ["1つも出ない", UNNAMED_CI, ""],
+    ["CI でないものだけが出た", CI, listed(check(3, "assign"))],
+  ])("読めて、%sときは、渡した回数で、CI が始まっていないと知らせる", async (_, ci, answer) => {
+    const { error, tries } = await stopAfterTwo(ci, [answer, answer]);
+    expect(error).toBeInstanceOf(CiNotStarted);
+    expect(tries).toBe(2);
+  });
+
+  it("渡した回数より長く読めなかった後に、読めて1つも出ていなければ、すぐに、始まっていないと知らせる", async () => {
+    vi.spyOn(console, "error").mockImplementation(() => {});
+    const { error, tries } = await stopAfterTwo(CI, ["", "", "", ""], [CHECKS, CHECKS, CHECKS]);
+    expect(error).toBeInstanceOf(CiNotStarted);
+    expect(tries).toBe(4);
+  });
+
+  it.each([
+    ["CI の一部だけが出た", listed(check(1, "static")), []],
+    ["読めない", "", Array<string>(CHECKS_START_TRIES).fill(CHECKS)],
+  ])("%sときは、渡した回数では止まらず、始まっていないとも言わない", async (_, answer, fails) => {
+    vi.spyOn(console, "error").mockImplementation(() => {});
+    const answers = Array<string>(CHECKS_START_TRIES).fill(answer);
+    const { error, tries } = await stopAfterTwo(CI, answers, fails);
+    expect(error).toBeInstanceOf(Error);
+    expect(error).not.toBeInstanceOf(CiNotStarted);
+    expect(tries).toBe(CHECKS_START_TRIES);
   });
 
   it("続けて決めた回数読めなければ、待つのをやめて止める", async () => {
