@@ -1,6 +1,6 @@
 // import に書いた行き先が、リポジトリのどのファイルかを決める
 import { posix } from "node:path";
-import { type ReadFile, readIfThere } from "./code-files.ts";
+import { type ReadFile, readIfThere } from "../../../working-rules/scripts/files.ts";
 
 // 別の名前(#shared/*、@/*)と、それが指す道のり。* は、どちらにも1つまで
 interface Alias {

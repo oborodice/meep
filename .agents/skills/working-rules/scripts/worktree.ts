@@ -1,30 +1,8 @@
-// git の worktree を作る。その間だけのもの(withWorktree)と、エージェントが作業する間、印を付けて残すもの
+// エージェントが作業する間、印を付けて残す git の worktree を作る
 // 入れた先のプロジェクトに同じものがあっても、スキルだけで動くように、ここにも持つ
-import { existsSync, rmSync, writeFileSync } from "node:fs";
+import { existsSync, writeFileSync } from "node:fs";
 import { dirname, join } from "node:path";
 import type { Shell } from "./shell.ts";
-
-// top のリポジトリの ref を dir に取り出し、work を動かす。終わったら(work が失敗しても)dir ごと消す
-export function withWorktree<T>(
-  shell: Shell,
-  top: string,
-  ref: string,
-  dir: string,
-  work: () => T,
-): T {
-  try {
-    shell.read("git", ["-C", top, "worktree", "add", "-q", "--detach", dir, ref]);
-  } catch (error) {
-    // worktree にならなかったフォルダは、worktree remove では消せない
-    rmSync(dir, { recursive: true, force: true });
-    throw error;
-  }
-  try {
-    return work();
-  } finally {
-    shell.read("git", ["-C", top, "worktree", "remove", "--force", dir]);
-  }
-}
 
 // 元の checkout の場所。worktree の中から呼んでも、同じ場所を返す
 export function mainCheckout(shell: Shell): string {

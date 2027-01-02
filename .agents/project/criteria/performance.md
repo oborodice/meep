@@ -35,4 +35,4 @@ From [Platform](../../../docs/ARCHITECTURE.md#platform).
 
 ## Part 7: the app's size
 
-- **P95** (Meep): [Conventions](../../../docs/CODE.md#conventions) says which files Tailwind reads, and how to find the word.
+- **P95** (Meep): What Tailwind's word matching adds stays small: it emits CSS for any word in its sources that matches a class, comments included. [Conventions](../../../docs/CODE.md#conventions) says which files Tailwind reads, and how to find the word.

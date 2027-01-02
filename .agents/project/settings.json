@@ -2,16 +2,18 @@
   "requiredChecks": ["static", "test"],
   "runtimes": ["src", "sw", "worker"],
   "shared": "shared",
-  "features": ["src/lib", ".agents/skills"],
-  "lintWithin": ["worker"],
   "apiDescription": "openapi.yml",
   "migrations": "migrations/*.sql",
   "keptNames": "meep",
   "databaseVersion": "DB_VERSION",
-  "guardSwitches": ["allowFocusLoss"],
-  "ciWorkflow": "ci.yml",
-  "buildOutput": ".cloudflare/output",
   "servedFiles": ".cloudflare/output/v1/workers/default/assets",
-  "codeFolders": ["src", "shared", "sw"],
-  "oldestBrowsers": "docs/INSTALL.md"
+  "stack-svelte-cloudflare": {
+    "features": ["src/lib", ".agents/skills", ".agents/stacks"],
+    "lintWithin": ["worker"],
+    "guardSwitches": ["allowFocusLoss"],
+    "ciWorkflow": "ci.yml",
+    "buildOutput": ".cloudflare/output",
+    "codeFolders": ["src", "shared", "sw"],
+    "oldestBrowsers": "docs/INSTALL.md"
+  }
 }

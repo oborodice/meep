@@ -11,7 +11,7 @@ import { tmpdir } from "node:os";
 import { dirname, join } from "node:path";
 import { afterEach, beforeEach, expect, it, vi } from "vitest";
 import { WRONG_ARGS } from "../../working-rules/scripts/args.ts";
-import type { Settings } from "../../working-rules/scripts/settings.ts";
+import type { Settings } from "../../audit/scripts/stack-settings.ts";
 import { fakeShell } from "../../working-rules/scripts/test/fake-shell.ts";
 import { main } from "./build-contents.ts";
 

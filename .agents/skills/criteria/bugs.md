@@ -53,6 +53,7 @@ Every listener for `keydown`, `beforeinput`, `input` and `blur` in the app's cod
 - **B32**: Data that a pull brings while something on this device is typed, being written or not yet sent never replaces the newer change, for each field, also when the pull started first. What was deleted here stays deleted.
 - **B33**: Each timer is stopped or started anew when what it waits for goes away, happens again or is held. Look at every timer, also in a page that was in the background.
 - **B34**: State outside a component (a flag, a map, a cache, "is hovered") is cleared by every way its subject ends, not only the usual one.
+  - (browsers): A removed element gets no `mouseleave` or `blur` that the state could count on.
 - **B35**: After a failure, the same action can be tried again and nothing stays busy: a rejected promise nobody handles, a module that didn't load, an image that couldn't be read, a spinner without `finally`.
 - **B36**: Code that reads, waits and then writes checks again when it writes, in the stores, in IndexedDB transactions and in the server's jobs.
 
@@ -78,6 +79,7 @@ Every listener for `keydown`, `beforeinput`, `input` and `blur` in the app's cod
 ## The server on its own
 
 - **B55**: The API does what its description says for every combination of its parameters.
+- **B54** (SQL): The queries are right for `NULL` and for equal values in the order.
 
 ## The scripts
 
@@ -89,3 +91,7 @@ Every listener for `keydown`, `beforeinput`, `input` and `blur` in the app's cod
 - **B61**: What it reads from other tools is understood in every form they give: colored, empty, several lines or entries, a name that only partly matches, another order, another version or system. Where something is missing, such as the entries after a tool's default limit, or the history that a shallow clone lacks, the script gets it or says so. Compare each flag with the oldest version the docs allow.
 - **B62**: What it assumes about the repository and the machine is checked or holds: uncommitted changes, `origin/main` that moved, a branch that exists already, no network, another script at work at the same moment, which may hold a ref, a port or a file of the same name.
 - **B63**: The build puts every setting in place whole: characters that HTML, JSON or a script would read differently, a missing file of settings, one that sets only part or sets something to `undefined`.
+
+## Browsers
+
+- **B64** (browsers): Code that relies on something browsers differ in says so and handles each: the order of `blur`, `click` and focus, events of removed elements, what IndexedDB and the clipboard accept, sharing files. List the places where Safari or Firefox could differ, for a person to try.

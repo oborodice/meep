@@ -5,12 +5,11 @@ import { printFailure } from "../../working-rules/scripts/failure.ts";
 import { realShell, type Shell } from "../../working-rules/scripts/shell.ts";
 import {
   commonJsNote,
-  isTest,
   lineAt,
   readCode,
-  readSource,
   type CodeFile,
 } from "../../audit/scripts/code/code-files.ts";
+import { isTest, readSource } from "../../working-rules/scripts/files.ts";
 import { type ImportedPath, importedPathIn } from "../../audit/scripts/code/import-paths.ts";
 import { printList } from "../../audit/scripts/print-list.ts";
 import { needParser } from "../../audit/scripts/code/parser.ts";

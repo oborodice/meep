@@ -1,6 +1,6 @@
 # Measuring what the scripts don't: Meep
 
-What holds here beyond [Measuring what the scripts don't](../../skills/audit-performance/trying-out.md), by its headings. Every example starts from this:
+What holds here beyond [Measuring what the scripts don't](../../skills/audit-performance/trying-out.md), by its headings. What builds the SQL is Drizzle, whose `query.toSQL()` gives it. Every example starts from this:
 
 ```ts
 import { goTo } from "./.agents/project/audit/scripts/app.ts";

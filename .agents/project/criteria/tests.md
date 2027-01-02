@@ -19,7 +19,7 @@ From T43 on, files named without another word are where most of the code that th
 - **T19** (Meep): Meep's own modules that count as boundaries are those that "What to fake" lists. One that moves the focus in a part that isn't rendered is, in the test of a single card, the card list's focus.
 - **T20** (Meep): The stand-ins are those in `src/test/`, and each that a test writes for itself (`vi.mock` of a store).
 - **T22** (Meep): The stand-ins are `stubBrowser` (`src/test/browser.ts`) and everything else that a test puts in the browser's place, with `vi.stubGlobal`, `vi.spyOn` or otherwise. The tests in a real browser are those of the project `browser`.
-- **T23** (Meep): Go through what `shared/db/` relies on by its comments.
+- **T23** (Meep): What the code relies on in IndexedDB is the same in fake-indexeddb: when a transaction commits by itself, an aborted write, a blocked upgrade, a connection that the browser closes. Go through what `shared/db/` relies on by its comments.
 - **T24** (Meep): The answers are in `shared/test/server.ts` and the tests of `shared/api.ts`.
 - **T25** (Meep): Compare `failNextWrite` and `failWrites` with a full storage, and the fake requests with a lost connection and one that runs out of time.
 
@@ -28,6 +28,7 @@ From T43 on, files named without another word are where most of the code that th
 [[Checking that a test catches a break](../../../docs/TESTING.md#checking-that-a-test-catches-a-break) in TESTING.md.]
 
 - **T37** (Meep): The contracts are `data-memo-id` and the stored values.
+- **T30** (Meep): The class of a text that only a screen reader gets is `sr-only`.
 
 ## How they are written
 
@@ -35,6 +36,7 @@ From T43 on, files named without another word are where most of the code that th
 
 - **T91** (Meep): The rules are those of TESTING.md and the criteria on [refactoring](../../skills/criteria/refactoring.md) and, for what stands in several files, on [architecture](../../skills/criteria/architecture.md#written-twice). Broken most easily: a test's name and comments are in the [language](../../../docs/CODE.md#language) that CODE.md gives them, and name no CSS class (C45 of `refactoring`).
 - **T97** (Meep): The units of time are in `shared/time.ts`.
+- **T102** (Meep): Where the tests aren't among Tailwind's sources, classes written only in them aren't in the CSS: elements that tests create are styled with `style`.
 
 ## What a break must not get past
 
@@ -99,8 +101,8 @@ From T43 on, files named without another word are where most of the code that th
 - **T83** (Meep): `scripts/deploy.ts` and `scripts/update.ts`.
 - **T84** (Meep): The other files of `scripts/`, and those of `.agents/project/*/scripts/`.
 - **T85** (Meep): `.agents/skills/work-issue/scripts/`: what it refuses to touch (a locked worktree, uncommitted changes, someone else's commits), and what it reports when CI didn't pass. `.agents/skills/review-pr/scripts/`: that no heading goes unanswered, and that no item without a mark for the audits is left out without a word. `.agents/skills/merge-pr/scripts/`: that nothing is merged but the approved content, after CI passed on it together with the present default branch, and that the last line says what came of it. `.agents/skills/work-milestone/scripts/`: that nothing that happened between two runs goes unsaid, also after a failure.
-- **T86** (Meep): `.agents/skills/*/scripts/` of the audits: a function that makes something fail does so, and a script that finds nothing because it couldn't look says that instead.
-- **T87** (Meep): `tests/`, `scripts/run-directly.test.ts`, `.agents/skills/run-directly.test.ts` and `.agents/skills/skills.test.ts`.
+- **T86** (Meep): `.agents/skills/*/scripts/` of the audits, and `.agents/stacks/*/scripts/`: a function that makes something fail does so, and a script that finds nothing because it couldn't look says that instead.
+- **T87** (Meep): `tests/`, `scripts/run-directly.test.ts`, `.agents/sides.test.ts` and the tests directly in `.agents/skills/`.
 
 ### Everywhere
 

@@ -1,6 +1,6 @@
 # Testing
 
-How Meep's tests are divided, and the helpers they use. What holds for tests in any project, or in any with the same tools, isn't repeated here: agents read it in the criteria ([general](../.agents/skills/criteria/tests.md), [for the tools](../.agents/skills/criteria/stack/tests.md)).
+How Meep's tests are divided, and the helpers they use. What holds for tests in any project, or in any with the same tools, isn't repeated here: agents read it in the criteria ([general](../.agents/skills/criteria/tests.md), [for the tools](../.agents/stacks/stack-svelte-cloudflare/parts/criteria/tests.md)).
 
 ## Test levels
 

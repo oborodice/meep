@@ -1,15 +1,14 @@
 // 変更を書く人とレビューする人に、基準の見出しを並べ、関わると答えた見出しの項目を出す。
-// レビューでは、比べるコミットも出し、読む項目が多ければ、分けた組ごとの頼み方を出す。監査には、1つの観点の項目を全部出す
-import { join, resolve } from "node:path";
+// レビューでは、比べるコミットも出し、読む項目が多ければ、分けた組ごとの頼み方を出す。監査には、1つの観点の項目を全部出す。
+// ほかのスキルが足すページがあれば、初めに挙げる
+import { basename, join, resolve } from "node:path";
 import { type Parsed, readArgs, showUsage } from "../../working-rules/scripts/args.ts";
 import { printFailure } from "../../working-rules/scripts/failure.ts";
+import { findParts, pagesFor } from "../../working-rules/scripts/find-parts.ts";
 import { NoPackage } from "../../working-rules/scripts/project.ts";
 import { realShell, type Shell } from "../../working-rules/scripts/shell.ts";
-import {
-  MAX_FOLDER_FILES,
-  type ReadFile,
-  readSource,
-} from "../../audit/scripts/code/code-files.ts";
+import { MAX_FOLDER_FILES } from "../../audit/scripts/code/code-files.ts";
+import { type ReadFile, readSource } from "../../working-rules/scripts/files.ts";
 import { readCriteria } from "../../audit/scripts/criteria.ts";
 import {
   changedCode,
@@ -49,6 +48,8 @@ For a review, prints the commits to compare, the functions, files and folders th
 large (only of JavaScript, TypeScript and Svelte), and the headings of the criteria to answer. Then,
 with the answers, the items under each heading that holds for every change or that the change
 concerns, or, when they are too many to read at a time, a brief for each part of the review.
+Before all that, except with --decisions, it names each page that another installed skill adds to the
+skill at work.
   --base <branch>  the commits of the branch checked out here that origin/<branch> lacks
   --headings       before a change is written: only the headings to answer
   --answers <file> the answers, written as the list of headings says; without <pr> or --base, prints
@@ -144,7 +145,7 @@ const itemsOf = (groups: Group[], readFile: ReadFile): string[] => [
       ? []
       : [
           "",
-          `=== ${group.viewpoint}: <skills>/criteria/**/${group.viewpoint}.md and .agents/project/criteria/${group.viewpoint}.md, as far as they exist, with links that start from <skills>/criteria/`,
+          `=== ${group.viewpoint}: criteria/${group.viewpoint}.md in <skills>/, in the folder parts/ of each skill that adds to it, and in .agents/project/, as far as they exist, with links that start from <skills>/criteria/`,
           ...readCriteria(group.viewpoint, readFile).opening,
         ]),
     "",
@@ -231,23 +232,48 @@ function review(
   ];
 }
 
-function whatToRead(args: Args, shell: Shell, readFile: ReadFile, folder: string): string[] {
+type Task = { skills: string[]; lines: string[] };
+
+// 印刷するものと、どのスキルの仕事のためか
+function whatToRead(args: Args, shell: Shell, readFile: ReadFile, folder: string): Task {
   const { values, positionals } = args;
   const { base, headings, answers, viewpoint } = values;
-  if (viewpoint !== undefined) return itemsOf(groupsOf(viewpoint, readFile), readFile);
-  if (headings) return headingsOf(groupsForChanges(readFile));
-  if (values.decisions) return [readDecisions(shell, readFile, positionals[0])];
-  if (answers !== undefined && base === undefined && positionals.length === 0) {
-    return itemsOf(chosenBy(readFile(answers), groupsForChanges(readFile)), readFile);
+  if (viewpoint !== undefined) {
+    const lines = itemsOf(groupsOf(viewpoint, readFile), readFile);
+    return { skills: ["audit", `audit-${viewpoint}`], lines };
   }
-  return review(args, shell, readFile, folder);
+  if (headings) return { skills: ["work-issue"], lines: headingsOf(groupsForChanges(readFile)) };
+  if (values.decisions) {
+    return { skills: [], lines: [readDecisions(shell, readFile, positionals[0])] };
+  }
+  if (answers !== undefined && base === undefined && positionals.length === 0) {
+    const chosen = chosenBy(readFile(answers), groupsForChanges(readFile));
+    return { skills: ["work-issue"], lines: itemsOf(chosen, readFile) };
+  }
+  return { skills: ["review-pr"], lines: review(args, shell, readFile, folder) };
 }
 
-export function main(args: string[], shell: Shell, readFile: ReadFile, folder: string): number {
+// ほかのスキルが、その仕事のスキルのページに足すページと、どのページに足すか
+const addedPages = (skills: string[], parts: string[]): string[] =>
+  skills.flatMap((skill) =>
+    pagesFor(skill, parts).map((page) => {
+      const own = basename(page) === `${skill}.md` ? "SKILL.md" : basename(page);
+      return `Read ${page} together with <skills>/${skill}/${own}`;
+    }),
+  );
+
+export function main(
+  args: string[],
+  shell: Shell,
+  readFile: ReadFile,
+  folder: string,
+  parts = findParts,
+): number {
   const parsed = readArgs(OPTIONS, fitTogether, args);
   if ("help" in parsed) return showUsage(USAGE, parsed);
   try {
-    console.log(whatToRead(parsed, shell, readFile, folder).join("\n"));
+    const { skills, lines } = whatToRead(parsed, shell, readFile, folder);
+    console.log([...addedPages(skills, parts()), ...lines].join("\n"));
     return 0;
   } catch (error) {
     printFailure(error);

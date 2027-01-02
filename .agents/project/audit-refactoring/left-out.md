@@ -1,6 +1,6 @@
 # What was left out: Meep
 
-What was left out here beyond [the skill's page](../../skills/audit-refactoring/left-out.md), by its headings.
+What was left out here beyond [the skill's page](../../skills/audit-refactoring/left-out.md) and [that of the stack](../../stacks/stack-svelte-cloudflare/parts/audit-refactoring/left-out.md), by their headings.
 
 ## What lies between files, and the documents
 

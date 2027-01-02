@@ -40,6 +40,7 @@ From HIG's [Layout](https://developer.apple.com/design/human-interface-guideline
 - **U25**: At 320 × 568 (the smallest phone), the last line of a text being written and the button that ends writing fit on the screen together, above the highest notice. This holds for a new entry with nothing else on the screen and for the last one of a list: with little below the field, the page can jump.
 - **U26**: On both sides of each width at which the layout changes, nothing overlaps, and no name is cut shorter than at 390px.
 - **U27**: No text is smaller than 11px (the least that HIG's [Typography](https://developer.apple.com/design/human-interface-guidelines/typography) names for a phone), and none that has to be read to go on is smaller than 12px.
+  - (browsers): Text fields have at least 16px: Safari on an iPhone zooms into smaller ones and stays there.
 - **U28**: The order fits the importance: what one came for is in view without scrolling on each phone size, and nothing that is rarely needed stands before it.
 
 ## Looks and states
@@ -54,8 +55,10 @@ From HIG's [Dark Mode](https://developer.apple.com/design/human-interface-guidel
 - **U74**: The sizes and spaces of a part suit what its content is for, not only its neighbors. A problem of one part isn't taken over into another that is made like it: it is fixed in both, or has an issue when that fix is large.
 - **U34**: Red follows one rule everywhere, such as "only when the person has to do something": each use of it keeps the rule, and so does each message without it.
 - **U35**: Colors are the theme's, not written out, with the exceptions that the project has decided on, and no new color does what an existing one could.
+  - (CSS): Look in the app's code for `#`, `rgb`, `oklch`, `black` and `white`.
 - **U36**: An icon without a word means here what it means in the apps that come with a phone (SF Symbols, Material Symbols). For one that has no such meaning, or another, a word stands beside it, or it is met only where its meaning shows by itself.
 - **U37**: The theme is there from the first picture: with the dark theme chosen on a light device, and the reverse, no other background flashes on opening or reloading. The color of the bars follows the choice as well.
+  - (HTML): The color of the bars is `theme-color`.
 - **U38**: From one picture alone, a person can tell which screen it is, which entry they are in, what is chosen, and whether anything is not yet sent.
 
 ## Waiting, and what comes by itself
@@ -101,6 +104,7 @@ From N1, N4, N6 and N8, and HIG's [Launching](https://developer.apple.com/design
 - **U60**: With many entries, more lines in the menu than any of the screens shows, and names as long as the limit allows, the current screen is marked in the menu, in view when the menu opens, and the last line of the menu can be reached.
 - **U61**: Coming back finds things as they were: after the viewer, a question, another screen, back and forward, and a reload, one is at the place in the list where one was, or at its top for a reason that shows.
 - **U62**: An entry that is folded shows enough to know it by and that it goes on; unfolding and folding keep its beginning in view, and nothing folds while it is read or written.
+- **U63** (browsers): An installed app has no address bar: with `display: standalone`, every screen has a way back, a link from an entry leaves the app open behind it, and what a reload would repair is offered by the app.
 
 ## Fingers and keyboards of phones
 
@@ -108,13 +112,18 @@ From HIG's [Text fields](https://developer.apple.com/design/human-interface-guid
 
 - **U64**: After each action on a phone, a text field has the focus when the person asked to write there, and otherwise only if a text field already had it, since the keyboard covers half of the screen.
 - **U65**: Each field brings the keyboard that fits it, and its Enter key says what it does.
+  - (HTML): Look at `type`, `inputmode`, `enterkeyhint`, `autocapitalize` and `autocomplete`.
 - **U66**: With a keyboard over the lower half of the screen, the notices and the buttons that belong to writing are not behind it for good.
 - **U67**: A gesture of the app doesn't take away one of the phone: scrolling, zooming with two fingers, selecting text by pressing long, pulling down, and swiping back from the edge.
 - **U68**: Scrolling stays in what is in front: with the menu, a question, the settings or the viewer open, the page behind doesn't move, also at the end of what scrolls.
 - **U69**: Nothing lies under the notch, the rounded corners or the bar at the bottom of an installed app, upright and sideways.
+  - (CSS): Either `viewport-fit` leaves those places to the browser, or `env(safe-area-inset-…)` keeps them free.
 
 ## Other browsers
 
 How events differ is B64 of `audit-bugs`; here it is about what is seen.
 
 - **U73**: No text depends on one font: with a font that is higher or wider, nothing is cut, doubled or shifted off its underline.
+- **U70** (browsers): Nothing needed is missing in the oldest browsers that the app supports.
+- **U71** (browsers): What browsers draw differently is settled by a style, or either look does no harm. Look at each of these that the app uses: the fields, the select and its list, the file picker, `dialog` and popovers, scrollbars, the focus ring, the gray flash of a tap.
+- **U72** (browsers): Heights that mean "the screen" follow the bars of a phone's browser (not `vh` or `100%` on the page): nothing needed is hidden while the bars show.

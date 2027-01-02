@@ -9,7 +9,7 @@ The app's API is `/api/app` (`worker/app/`); the public one is `/api/v1` (`worke
 From [Where code goes](../../../docs/ARCHITECTURE.md#where-code-goes). On every change, `.oxlintrc.json` already refuses the imports that ARCHITECTURE.md rules out (but not the rule on what belongs to no feature, A3), `fetch` and `indexedDB` under their bare names, `reload` on any object, Node.js's modules and globals in `worker/` outside its tests, and files that import each other in a circle (A4). It doesn't see `fetch` and `indexedDB` through an object, such as `window.fetch`: those are in A19. What it doesn't see of Node.js is in A8.
 
 - **A1** (Meep): The rules in `.oxlintrc.json` cover what ARCHITECTURE.md says, apart from the rule on what belongs to no feature (A3), and what [Conventions](../../../docs/CODE.md#conventions) says about Node.js in `worker/`.
-- **A3** (Meep): The server's entry is `worker/index.ts`. Folders that others build on are also `worker/` itself, whose files other than the entry and the daily jobs are the base of these jobs and the APIs, and `working-rules/scripts/` and `audit/scripts/`, for the skills. What belongs to no feature (`src/lib/ui/`, `src/lib/focus/`, the files directly in `src/lib/`) keeps to the rule in ARCHITECTURE.md, which lint doesn't check.
+- **A3** (Meep): The server's entry is `worker/index.ts`. Folders that others build on are also `worker/` itself, whose files other than the entry and the daily jobs are the base of these jobs and the APIs, and `working-rules/scripts/`, `audit/scripts/` and `stacks/*/scripts/`, for the skills. What belongs to no feature (`src/lib/ui/`, `src/lib/focus/`, the files directly in `src/lib/`) keeps to the rule in ARCHITECTURE.md, which lint doesn't check.
 - **A8** (Meep): In `worker/`, there is nothing of Node.js in a form that neither the type check nor lint sees, such as `globalThis.process` or `import.meta.dirname`. In the tests of `worker/` neither sees any: there, Node.js is taken as [Conventions](../../../docs/CODE.md#conventions) says.
 - **A10** (Meep): The helpers sit in the `test/` folders, and none stands outside one. Whose tests import a helper decides its folder. "Where code goes" says where each test sits.
 - **A64** (Meep): A function of an audit skill may be named by that skill's documents instead. An export that only tests use is a value that they [may not copy](../../skills/criteria/tests.md#how-they-are-written) (`tests` T97), or a function of a [script](../../../docs/CODE.md#scripts) that decides something.
@@ -17,6 +17,7 @@ From [Where code goes](../../../docs/ARCHITECTURE.md#where-code-goes). On every 
 ## Packages: adding, raising and removing them
 
 - **A70** (Meep): `node scripts/package-facts.ts <name>` prints what can be looked up, also for A71 (of the packages that it brings along, only the direct ones) and the version for A72. The rest is to judge by reading: whether its interface is small, where it runs (such as the Service Worker or the Workers runtime), whether it does the job of a tool that the project has, and whether it makes the code simpler.
+- **A9** (Meep): The commands are also in `lefthook.yml` and in the workflows.
 
 ## Where code sits
 
@@ -36,7 +37,7 @@ From [Client data and sync](../../../docs/ARCHITECTURE.md#client-data-and-sync),
 - **A21** (Meep): Wherever the device's copy of a memo, a category or a memo's image is written: what the person did is queued in the same transaction; a function that stores what was received says so and queues nothing.
 - **A22** (Meep): That the device is offline only shows something, decides when to send or receive, or makes one of the two exceptions in "Client data and sync", however the code learns of it: from `navigator.onLine`, the `online` and `offline` events, or a state made from them.
 - **A23** (Meep): The names of the keys and what they hold keep the rule on `localStorage` in "Client data and sync".
-- **A24** (Meep): The server's entry makes one Drizzle object for each request and each run of the daily jobs. All other code, tests aside, works with the one that it is handed, and with the bindings and secrets that it is handed: it makes none (`drizzle(`) and fetches none by itself (an import from `cloudflare:workers`).
+- **A24** (Meep): D1 is reached only through Drizzle: look for `.prepare(`. The server's entry makes one Drizzle object for each request and each run of the daily jobs. All other code, tests aside, works with the one that it is handed, and with the bindings and secrets that it is handed: it makes none (`drizzle(`) and fetches none by itself (an import from `cloudflare:workers`).
 - **A25** (Meep): The body for a wrong passphrase means something else than the one for a missing sign-in.
 - **A26** (Meep): The helpers are all that `docs/` gives for a job, such as `observeNear`, `isImeKey`, `hasFinePointer`, `IconButton`, `Icon`, `LiveRegion` and `LOCALE`. Go through UI.md, CODE.md and ARCHITECTURE.md for the others, and for each search for the job done by hand. Those for tests belong to T97 of `tests`.
 
@@ -58,8 +59,9 @@ From [Settings](../../../docs/ARCHITECTURE.md#settings).
 
 - **A42** (Meep): Search the code, the scripts and the build for `Meep` and `meep`: each is a setting's default, a name that [the hard rules](../../../AGENTS.md#hard-rules) or ARCHITECTURE.md keep, or the project's own name. Try it with another `resourceName`.
 - **A48** (Meep): `npm run check` runs the type check. The types of the DOM reach only what runs in a page alone, and the skills' scripts, which hand functions to a page. So they don't reach `shared/`. Those of Node.js reach only what runs there (in `worker/` they come in with the tests' types and through `cloudflare.config.ts`, so lint refuses their use: A8). What the app, the Service Worker and the Worker ship is also in a `tsconfig.shipped.json`, which alone sets `noUncheckedIndexedAccess`.
-- **A49** (Meep): The versions are those that [Requirements](../../../docs/INSTALL.md#requirements) promises.
-- **A50** (Meep): DEPENDENCIES.md says which packages [have to go together](../../../docs/DEPENDENCIES.md#updating), and a new version waits as long as A72 says.
+- **A49** (Meep): The versions are those that [Requirements](../../../docs/INSTALL.md#requirements) promises. Look at Tailwind's defaults too.
+- **A50** (Meep): Node.js is in `mise.toml`, and the workflows use the same. The tools that no bot raises are those in `mise.toml`, and mise itself in the workflows. DEPENDENCIES.md says which packages [have to go together](../../../docs/DEPENDENCIES.md#updating), and a new version waits as long as A72 says.
+- **A51** (Meep): The Service Worker leaves alone what its `denylist` names.
 
 ## What was promised
 

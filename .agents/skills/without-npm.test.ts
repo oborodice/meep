@@ -1,22 +1,12 @@
-import { readdirSync, readFileSync } from "node:fs";
-import { join, sep } from "node:path";
 import { expect, it } from "vitest";
+import { filesIn, isUnmoved, readIn } from "../test/sides.ts";
 
 // npm と、そのプロジェクトのファイル、ここの確かめのコマンドの名前(check・lint・format:check)
 const NPM =
   /\b(?:npm|npx|node_modules|format:check)\b|\bpackage(?:-lock)?\.json\b|(["`])(?:check|lint)\1/;
 
-// 技術の決まったプロジェクトでだけ役に立つもの(Svelte・Vite・Cloudflare・npm 等)と、ここに残る audit-sync。npm を使ってよい
-const STACK = [
-  /^audit-sync\//,
-  /^criteria\/stack\//,
-  /^audit\/running-the-app\.md$/,
-  /^audit\/scripts\/(?:app|code)\//,
-  /^audit-(?:accessibility|performance|refactoring|tests|usability)\/scripts\//,
-  /^audit-architecture\/scripts\/(?:dependencies|lint-gaps)\.ts$/,
-  /^audit-security\/scripts\/build-contents\.ts$/,
-  /^audit-security\/stack\.md$/,
-];
+// npm を使ってよいもの: 決まった技術の側にあるか、そちらへ移すもの(isUnmoved)と、ここに残る audit-sync
+const mayUseNpm = (path: string) => isUnmoved(`skills/${path}`) || path.startsWith("audit-sync/");
 
 // ほかに npm を書いてよい所と、その言葉
 const ALLOWED: [file: string, text: RegExp][] = [
@@ -39,12 +29,11 @@ const ALLOWED: [file: string, text: RegExp][] = [
   ["working-rules/scripts/project.ts", /\bnp[mx]\b|\bpackage\.json\b|\bnode_modules\b/g],
 ];
 
-const folder = import.meta.dirname;
-const files = readdirSync(folder, { recursive: true, encoding: "utf8" })
-  .map((path) => path.split(sep).join("/"))
+const files = filesIn("skills")
+  .map((path) => path.replace("skills/", ""))
   .filter((path) => /\.(?:md|ts)$/.test(path) && !/\.test\.ts$|\/test\//.test(path));
-const general = files.filter((path) => !STACK.some((place) => place.test(path)));
-const read = (path: string) => readFileSync(join(folder, path), "utf8");
+const general = files.filter((path) => !mayUseNpm(path));
+const read = (path: string) => readIn(`skills/${path}`);
 
 // npm を使わないプロジェクト(Python・Go・Rust 等)でも、同じように役に立つように
 it("どのプロジェクトにも入れるスクリプトと文は、npm も、ここのコマンドの名前も、当てにしない", () => {
@@ -63,8 +52,6 @@ it("どのプロジェクトにも入れるスクリプトと文は、npm も、
 });
 
 it("許した所には、どれもまだその言葉がある", () => {
-  const needed = files.filter((path) => NPM.test(read(path)));
-  expect(STACK.filter((place) => !needed.some((path) => place.test(path)))).toEqual([]);
   const stale = ALLOWED.filter(([file, words]) => read(file).search(words) === -1);
   expect(stale).toEqual([]);
 });

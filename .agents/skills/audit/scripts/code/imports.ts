@@ -1,5 +1,5 @@
 // どのファイルが、どこから何を読み込むか(import)を読む
-import type { ReadFile } from "./code-files.ts";
+import type { ReadFile } from "../../../working-rules/scripts/files.ts";
 import { importedPathIn } from "./import-paths.ts";
 import { child, children, nameOf, text, textOf, treeOf, visit, type Node } from "./tree.ts";
 

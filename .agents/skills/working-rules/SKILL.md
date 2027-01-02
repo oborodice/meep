@@ -79,23 +79,16 @@ The project's own [criteria](../criteria/SKILL.md) are in `.agents/project/crite
 
 ## What a project sets
 
-`.agents/project/settings.json` in the root of the project holds the short values that the skills need to know of it, as one JSON object. Every value may be missing, and so may the file: the script that reads a value then does what stands here. One of the wrong form, or with a name that isn't listed here, stops the script with a message. What needs words stands in the [pages](#what-holds-in-one-project-only) instead.
+`.agents/project/settings.json` in the root of the project holds the short values that the skills need to know of it, as one JSON object. Every value may be missing, and so may the file: the script that reads a value then does what stands here. One of the wrong form, or with a name that isn't listed here, stops the script with a message. An object holds the values of another skill and stands under that skill's name; its `SKILL.md` lists them. No script notices a wrong name of such an object, so check it yourself. A script that reads one doesn't notice a wrong name outside it either, only the others do. What needs words stands in the [pages](#what-holds-in-one-project-only) instead.
 
 - `requiredChecks`, such as `["build", "test"]`: the names of the checks that have to pass before a merge into `main`. An empty list means that none is awaited, for a pull request into any branch, and `watch.ts` tells of none. Without it, the scripts wait for all checks that they see, and when the project has no workflow in `.github/workflows/` either, they go on once none has appeared. A check that appears late, such as of a job that waits for another, can then be missed: name the checks there.
 - `runtimes`, such as `["src", "server"]`: the top folders whose code each runs in a place of its own, such as the page and the server. Without it, every folder counts.
 - `shared`, such as `"shared"`: the top folder with the code that several runtimes use. Without it, `dependencies.ts` leaves out who uses what it exports.
-- `features`, such as `["app/features"]`: folders in which each folder counts as a part of its own. Elsewhere, `dependencies.ts` tells parts apart down to the second level.
-- `lintWithin`, such as `["server"]`: top folders that have rules on what may import what inside them, so that `lint-gaps.ts` tries out each file and folder there. Without it, it tries out each top folder as a whole.
 - `apiDescription`, such as `"api.yaml"`: the description of the public API. One in YAML needs the package `yaml` in the project. Without this setting, `since-releases.ts` leaves the API out, as it does with each of the next three.
 - `migrations`, such as `"migrations/*.sql"`: the files of the migrations, as a pattern for git.
 - `keptNames`, such as `"myapp"`: how the names begin that the app's devices keep, such as those of its cookies and databases.
 - `databaseVersion`, such as `"DB_VERSION"`: the constant with the version of the database on a device.
-- `guardSwitches`, such as `["allowWarnings"]`: functions with which a test switches off a guard of the shared setup. `test-spots.ts` lists their calls.
-- `ciWorkflow`, such as `"test.yml"`: the file name of the workflow that runs the tests. Without it, `ci-history.ts` reads the runs of all workflows.
-- `buildOutput`, such as `"build"`: the folder that the build writes. Without it, `build-contents.ts` takes `dist`.
-- `servedFiles`, such as `"build/client"`: the folder in it whose files are served as they are. Without it, `response-headers.ts` asks for none of them, and `old-browsers.ts` and `parts.ts` stop.
-- `codeFolders`, such as `["src"]`: the folders of the app's own code, as against its tools. Without it, `old-browsers.ts` looks in every folder for who uses a feature.
-- `oldestBrowsers`, such as `"BROWSERS.md"`: the document that promises the oldest browsers, in lines such as "- Safari 18 or later". Without it, `old-browsers.ts` stops.
+- `servedFiles`, such as `"build/client"`: the folder of the build whose files are served as they are. Without it, `response-headers.ts` asks for none of them, and `old-browsers.ts` and `parts.ts` stop.
 
 ## Choosing a way
 

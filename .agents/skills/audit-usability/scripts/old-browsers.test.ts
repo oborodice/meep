@@ -3,7 +3,8 @@ import { WRONG_ARGS } from "../../working-rules/scripts/args.ts";
 import { fakeShell } from "../../working-rules/scripts/test/fake-shell.ts";
 import { printedLines, printedUnder } from "../../audit/scripts/test/printed.ts";
 import { repository } from "../../audit/scripts/test/repository.ts";
-import { SETTINGS_FILE, type Settings } from "../../working-rules/scripts/settings.ts";
+import { SETTINGS_FILE } from "../../working-rules/scripts/read-settings.ts";
+import { OWN_SETTINGS, type Settings } from "../../audit/scripts/stack-settings.ts";
 import * as project from "../../working-rules/scripts/project.ts";
 import { main } from "./old-browsers.ts";
 import { compat } from "./test/compat.ts";
@@ -92,14 +93,17 @@ it("表は、決めた版を取り寄せる。--data で、ほかの版にでき
   expect(fetched(["/data", "--data", "9.9.9"])).toContain("browser-compat-data@9.9.9 ");
 });
 
-it.each(["servedFiles", "oldestBrowsers"])(
-  "プロジェクトが %s を決めていなければ、表を取り寄せる前に、それが何かを言って、失敗で終わる",
-  (name) => {
+it.each([
+  ["servedFiles", SETTINGS_FILE],
+  ["oldestBrowsers", OWN_SETTINGS],
+])(
+  "プロジェクトが %s を決めていなければ、表を取り寄せる前に、それが何かと書く所を言って、失敗で終わる",
+  (name, where) => {
     const { code, ran } = run(undefined, { ...SETTINGS, [name]: undefined });
     expect(code).toBe(1);
     expect(ran).toEqual([]);
     expect(console.error).toHaveBeenCalledWith(
-      expect.stringMatching(new RegExp(`^${SETTINGS_FILE} names no ${name}, the `)),
+      expect.stringMatching(new RegExp(`^${where} names no ${name}, the `)),
     );
   },
 );

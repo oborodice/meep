@@ -3,15 +3,8 @@ import { failureText } from "../../working-rules/scripts/failure.ts";
 import { fetchOrigin } from "../../working-rules/scripts/fetch-origin.ts";
 import { forkPoint } from "../../working-rules/scripts/fork-point.ts";
 import type { Shell } from "../../working-rules/scripts/shell.ts";
-import {
-  type CodeFile,
-  type Folder,
-  foldersOf,
-  isCode,
-  isTest,
-  type ReadFile,
-  readIfThere,
-} from "../../audit/scripts/code/code-files.ts";
+import { type CodeFile, type Folder, foldersOf } from "../../audit/scripts/code/code-files.ts";
+import { isCode, isTest, type ReadFile, readIfThere } from "../../working-rules/scripts/files.ts";
 
 // git diff に渡す2つのコミット: 分かれたところと、変更の最後
 export type Commits = [from: string, to: string];

@@ -4,12 +4,11 @@ import { failureText, printFailure } from "../../working-rules/scripts/failure.t
 import { realShell, type Shell } from "../../working-rules/scripts/shell.ts";
 import {
   foldersOf,
-  isTest,
   MAX_FOLDER_FILES,
   readCode,
-  readSource,
   type CodeFile,
 } from "../../audit/scripts/code/code-files.ts";
+import { isTest, readSource } from "../../working-rules/scripts/files.ts";
 import { functionsIn, type MeasuredFunction } from "../../audit/scripts/code/functions.ts";
 import { codeLines } from "../../audit/scripts/code/tokens.ts";
 import { needParser } from "../../audit/scripts/code/parser.ts";

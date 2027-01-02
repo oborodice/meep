@@ -1,6 +1,6 @@
 # Security: with the tools in round brackets
 
-What holds of the audit in a project that uses one of these tools, beyond [the skill's page](SKILL.md). The items are in [stack/security.md](../criteria/stack/security.md).
+What the audit for security also looks at in a project that uses one of these tools.
 
 ## Under each heading
 
@@ -19,4 +19,4 @@ The sheet is taken up by M7 (install scripts, made-up names), A77 of `architectu
 - **A registry of one's own, with lists of components and signatures**: for a company with many projects. The lock file lists each package with its hash (15.1.2).
 - **Internal names**: for a project with private packages, whose names a stranger could register.
 - **Examples in a README**: code taken from one is the project's own code, and every item asks the same of it.
-- **Projects that one didn't write**: that is about trying out someone else's project, not about this one. `review-pr` says what not to run of a pull request from outside.
+- **Projects that one didn't write**: that is about trying out someone else's project, not about this one.

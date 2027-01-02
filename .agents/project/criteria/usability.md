@@ -30,7 +30,7 @@ From [Look](../../../docs/UI.md#look).
 
 - **U33** (Meep): The parts are those within each group that UI.md's first rule under "Look" names. Icons have the size that UI.md gives them, and muted parts have its shade.
 - **U34** (Meep): Each use of `text-error` and `btn-error`, and each message without it, keeps UI.md's rule for red.
-- **U35** (Meep): The exceptions are those of UI.md, and borders use the colors that it names.
+- **U35** (Meep): The exceptions are those of UI.md, and borders use the colors that it names. Look also for a Tailwind color with a number.
 - **U36** (Meep): A notice's button that does something is a word, as UI.md says.
 
 ## Waiting, and what comes by itself
@@ -72,3 +72,4 @@ The tests and the audits run in Chromium only.
 
 - **U70** (Meep): The oldest browsers are those that [Requirements](../../../docs/INSTALL.md#requirements) names.
 - **U73** (Meep): Try a Japanese font.
+- **U72** (Meep): Look for `h-screen` too.

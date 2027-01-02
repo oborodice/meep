@@ -5,9 +5,11 @@ import { join, resolve } from "node:path";
 import { readArgs, showUsage } from "../../working-rules/scripts/args.ts";
 import { printFailure } from "../../working-rules/scripts/failure.ts";
 import { fromProject, NoPackage } from "../../working-rules/scripts/project.ts";
-import { readSettings, SETTINGS_FILE } from "../../working-rules/scripts/settings.ts";
+import { SETTINGS_FILE } from "../../working-rules/scripts/read-settings.ts";
+import { OWN_SETTINGS, readSettings } from "../../audit/scripts/stack-settings.ts";
 import { realShell, type Shell } from "../../working-rules/scripts/shell.ts";
-import { codeFiles, isTest } from "../../audit/scripts/code/code-files.ts";
+import { codeFiles } from "../../audit/scripts/code/code-files.ts";
+import { isTest } from "../../working-rules/scripts/files.ts";
 import { firstFew, printList } from "../../audit/scripts/print-list.ts";
 import { type Feature, fetchCompatData, type Oldest, oldestBrowsers } from "./compat-data.ts";
 import { lacksInCss, lacksInScript, type Kind, type Lack } from "./used-features.ts";
@@ -124,9 +126,9 @@ function lacksInStyles(styles: string[], data: Feature, oldest: Oldest) {
   }
 }
 
-// 比べるのに要る値。なければ、what(それが何か)と一緒に言って止まる
-function needed(value: string | undefined, name: string, what: string): string {
-  if (value === undefined) throw new Error(`${SETTINGS_FILE} names no ${name}, ${what}`);
+// 比べるのに要る値。なければ、where(それを書く所)と what(それが何か)を言って止まる
+function needed(value: string | undefined, where: string, name: string, what: string): string {
+  if (value === undefined) throw new Error(`${where} names no ${name}, ${what}`);
   return value;
 }
 
@@ -154,10 +156,16 @@ export function main(
     const { oldestBrowsers: promise, servedFiles, codeFolders } = settings();
     const document = needed(
       promise,
+      OWN_SETTINGS,
       "oldestBrowsers",
       'the document that promises them in lines such as "- Safari 18 or later"',
     );
-    const output = needed(servedFiles, "servedFiles", "the folder of the build that is served");
+    const output = needed(
+      servedFiles,
+      SETTINGS_FILE,
+      "servedFiles",
+      "the folder of the build that is served",
+    );
     const oldest = oldestBrowsers(readFile(document), document);
     const { styles, scripts } = readBuild(listFiles(output), readFile);
     const sources = readSources(shell, readFile, codeFolders);

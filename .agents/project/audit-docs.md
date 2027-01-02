@@ -24,8 +24,8 @@ Tests already check on every change that relative links and their headings resol
 - **What is missing**: for W33, search the comments for words such as "変えると", "変えたら", "消える" and "合わせて変える".
 - **Documents against each other**: the rules of AGENTS.md to search for are the hard rules.
 - **Where text goes**: for W51, begin with the lines that went stale: they fail it most often.
-- **The audit skills**: for W85, find the commit that last changed the items: `git log -1 --format=%h -- '.agents/skills/criteria/*<viewpoint>.md' .agents/project/criteria/<viewpoint>.md`.
-  - One that only moved or reworded them, such as the move to `.agents/skills/criteria/`, doesn't count: go back past it with `git log --oneline` on the same paths, and past a move with `git log --follow --oneline -- <file>` for each of the files.
+- **The audit skills**: for W85, find the commit that last changed the items: `git log -1 --format=%h -- '.agents/skills/criteria/*<viewpoint>.md' '.agents/stacks/*/parts/criteria/<viewpoint>.md' .agents/project/criteria/<viewpoint>.md`.
+  - One that only moved or reworded them, such as the move to `.agents/skills/criteria/` or `.agents/stacks/`, doesn't count: go back past it with `git log --oneline` on the same paths, and past a move with `git log --follow --oneline -- <file>` for each of the files.
   - Then take `git log --oneline <that commit>.. -- src sw shared worker public scripts .github`, and for each new feature, screen, route, table, job or script name the items that look at it, or say that none does.
 
 ## For a person

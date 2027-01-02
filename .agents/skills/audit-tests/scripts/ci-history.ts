@@ -3,11 +3,11 @@ import { stripVTControlCharacters } from "node:util";
 import { readArgs, showUsage } from "../../working-rules/scripts/args.ts";
 import { defaultBranch } from "../../working-rules/scripts/default-branch.ts";
 import { printFailure } from "../../working-rules/scripts/failure.ts";
-import { readSettings } from "../../working-rules/scripts/settings.ts";
+import { OWN_SETTINGS, readSettings } from "../../audit/scripts/stack-settings.ts";
 import { realShell, type Shell } from "../../working-rules/scripts/shell.ts";
 
 const USAGE = `usage: node <skills>/audit-tests/scripts/ci-history.ts
-Reads the last runs of CI with gh (of the workflow that ciWorkflow names in the project's settings, or of all), and prints the tests that failed, first those that failed and
+Reads the last runs of CI with gh (of the workflow that ciWorkflow names in ${OWN_SETTINGS}, or of all), and prints the tests that failed, first those that failed and
 passed at the same commit; how long the jobs took; and how many tests the last run on the default branch that
 passed ran, with the slowest. Changes nothing on GitHub.`;
 const RUNS = "repos/{owner}/{repo}/actions/runs";

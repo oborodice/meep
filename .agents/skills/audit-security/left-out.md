@@ -2,7 +2,7 @@
 
 First read `.agents/project/audit-security/left-out.md` in the root of the project, if it exists: it says what was left out there beyond this page.
 
-What [OWASP ASVS 5.0.0](https://github.com/OWASP/ASVS/tree/v5.0.0_release/5.0/en) asks at levels 1 and 2 that isn't in the criteria ([general](../criteria/security.md) and [stack](../criteria/stack/security.md)), and why. Level 3 isn't taken as a whole: [The references](SKILL.md#the-references) say why, and which items ask something of it. What was left out of GitHub's guide is at the [end](#githubs-secure-use-reference).
+What [OWASP ASVS 5.0.0](https://github.com/OWASP/ASVS/tree/v5.0.0_release/5.0/en) asks at levels 1 and 2 that isn't in the criteria ([security.md](../criteria/security.md)), and why. Level 3 isn't taken as a whole: [The references](SKILL.md#the-references) say why, and which items ask something of it. What was left out of GitHub's guide is at the [end](#githubs-secure-use-reference).
 
 An item is in the criteria when the code or configuration in the repository, or what the instructions have someone who runs a copy do, can meet or break it. The items were chosen for an app with one user, who signs in with a password, on Cloudflare. So a project reads in the source what it has or does beyond that:
 

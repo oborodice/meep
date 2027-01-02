@@ -5,26 +5,21 @@ import { dirname, join, posix } from "node:path";
 import { readArgs, showUsage } from "../../working-rules/scripts/args.ts";
 import { printFailure } from "../../working-rules/scripts/failure.ts";
 import { commandOf } from "../../working-rules/scripts/project.ts";
-import {
-  readSettings,
-  type Settings,
-  SETTINGS_FILE,
-} from "../../working-rules/scripts/settings.ts";
+import { OWN_SETTINGS, readSettings, type Settings } from "../../audit/scripts/stack-settings.ts";
 import { realShell, type Shell } from "../../working-rules/scripts/shell.ts";
+import { codeFiles, listedPackages } from "../../audit/scripts/code/code-files.ts";
 import {
-  codeFiles,
   isTest,
-  listedPackages,
   readIfThere,
   readSource,
   type ReadFile,
-} from "../../audit/scripts/code/code-files.ts";
+} from "../../working-rules/scripts/files.ts";
 
 const USAGE = `usage: node <skills>/audit-architecture/scripts/lint-gaps.ts
 Prints which imports .oxlintrc.json lets through: it writes files that import, for each code file that isn't a test
 and for a new one in each folder, into a temporary folder, and runs oxlint there once. Each of them imports:
 - by relative path: each code file at the root, and a new one in each folder at the top, for .agents/ also through
-  .claude/skills/; of the folders that lintWithin in ${SETTINGS_FILE} names, each file and folder in them too
+  .claude/skills/; of the folders that lintWithin in ${OWN_SETTINGS} names, each file and folder in them too
 - by name: each package in package.json, and node:fs
 A folder stands for the new file in it and for all of its files that aren't named elsewhere. Under it:
 - "passes": what lint refuses in no spelling

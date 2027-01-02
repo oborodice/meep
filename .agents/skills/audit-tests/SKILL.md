@@ -14,7 +14,7 @@ You look for mistakes that someone could make tomorrow and that every test and c
 Read these next, and follow them:
 
 - [common.md](../audit/common.md): how to go through the criteria, what a finding needs, and the report
-- the items, which `node <skills>/review-pr/scripts/what-to-read.ts --viewpoint tests` prints from [criteria/tests.md](../criteria/tests.md), [stack/tests.md](../criteria/stack/tests.md) and the project's own criteria
+- the items, which `node <skills>/review-pr/scripts/what-to-read.ts --viewpoint tests` prints from [criteria/tests.md](../criteria/tests.md), what other skills add to it, and the project's own criteria
 - the project's document on its tests: how they are divided, and their helpers
 
 ## What counts as a finding

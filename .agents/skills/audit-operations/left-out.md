@@ -2,7 +2,7 @@
 
 First read `.agents/project/audit-operations/left-out.md` in the root of the project, if it exists: it says what was left out there beyond this page.
 
-What the guides under [The references](SKILL.md#the-references) ask of a running service and these criteria don't, with the reason. When the reason no longer holds, say so in the report.
+What the guides under [The references](SKILL.md#the-references) ask of a running service and these criteria don't, with the reason. When the reason no longer holds, say so in the report. What was left out of the guide on a tool, such as a framework or a platform, stands in the page that `what-to-read.ts --viewpoint` names together with this one, if it names one.
 
 ## Running a service for many people
 
@@ -23,13 +23,6 @@ Chapters 26 and 27, compared on 2027-01-02.
 - **Several tiers of backups**: for other amounts of data. One copy that lasts longer is K103.
 - **Regular checks of the stored data**: the chapter itself says that most small teams can't afford them.
 - **An alert, or a stop, when a job deletes far more than usual**: K44 forbids deleting on an answer that came in part, and K93 and K100 look at the time in which things come back.
-
-## Cloudflare's pages
-
-- **Source maps**: the [audit for architecture](../audit-architecture/left-out.md#workers-best-practices) says why.
-- **Logs as JSON, traces**: K71 to K80 ask what can be told from the logs, not in which form.
-- **A page that is open during an update**: the project's own viewpoint for versions at work together, if it has one.
-- **Whether Cloudflare keeps its promises**, such as that Time Travel restores what it says: it can't be shown from here.
 
 ## License texts
 

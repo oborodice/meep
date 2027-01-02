@@ -27,6 +27,7 @@ The token is the one that a device gets by signing in.
 - **7.4.1**: After signing out or expiring, the token is refused everywhere, also when the request races with the sign-out or comes from the Service Worker.
 - **7.4.3, 7.4.5, 7.5.2**: The owner can see what is signed in, well enough to recognize a device, and end one device or all of them, also after changing the password.
 - **7.4.4**: Signing out is easy to find wherever the app is signed in.
+- **3.3.1, 3.3.2, 3.3.3, 3.3.4** (browsers): The cookie is `Secure`, `HttpOnly` and `SameSite`, never appears in a response body, and has the `__Host-` prefix. The same settings hold where it is renewed and removed.
 
 ## What a request may do
 
@@ -40,6 +41,8 @@ The token is the one that a device gets by signing in.
 - **16.5.2, 16.5.3**: When the database or the file storage fails or a secret is missing, the answer is a refusal, never access.
 - **13.4.5**: What answers without signing in, such as a health check or a published API reference, is there on purpose and says nothing of use to a stranger.
 - **14.2.1**: No secret and no text of an entry is in a URL.
+- **3.5.1, 3.5.2, 3.5.3** (browsers): Another website can't make the owner's browser change something: signing in and out included, with a form, a `text/plain` body or a link. No `GET` changes data that matters.
+- **3.4.2** (browsers): No response lets another origin read it.
 
 ## Overuse
 
@@ -62,14 +65,29 @@ The token is the one that a device gets by signing in.
 - **5.3.2**: Where an image is stored comes from checked values only, and nobody can replace an image that exists.
 - **5.4.1**: No file name from outside is kept or used for a download.
 - **M2** (ASVS 14.2.8, level 3; location in photos): No path sends or stores a photo with its location: try a small image, a pasted and a dropped one.
+- **3.2.1** (browsers): An image or an API answer opened directly in the browser can't run as a page.
+
+## Response headers
+
+Those of the files and those of the API's answers, errors too.
+
+- **3.4.1, 4.1.2, 12.2.1** (HTTP): The app stays on HTTPS: a `Strict-Transport-Security` header of a year or more, and no answer to a token sent over plain HTTP.
+- **3.4.3** (browsers): The Content Security Policy lets through only what the app uses.
+- **3.4.4, 3.4.5, 3.4.6** (browsers): Every response, also a 404 and an API answer, has `nosniff`, a referrer policy and `frame-ancestors`.
+- **4.1.1** (HTTP): The content type matches what is sent, with a charset for text.
 
 ## What stays on a device
 
 - **14.3.1**: Signing out leaves nothing of the entries on the device, also in other tabs and in what a tab still holds in memory. Go through each way it can stop halfway (offline, a blocked delete, unsent changes) and what the owner is told.
+  - (browsers): Look at IndexedDB, caches and `localStorage`.
 - **14.3.3**: Nothing sensitive is on the device beyond what the app needs there: no password, no token that a script can read.
 - **M4** (PWA, several tabs): After one tab signs out, no other tab, waiting request or background task writes the entries back or sends what was queued.
+  - (Service Worker): Look also at the Service Worker, woken by Background Sync or by a tab that closes.
 - **M5** (PWA, a lost device): What someone holding the device sees after the token was removed or ran out, online and offline, is what the documentation says.
 - **M6** (PWA, updates): A release with a security fix reaches devices that have the app installed: how long can an old version go on, and does the owner learn that there is a new one?
+- **14.3.2, 14.2.2** (browsers): Every response with the owner's data tells browsers and caches not to keep it. After signing out, the browser's HTTP cache holds none of them.
+- **3.5.5** (browsers): What arrives through `postMessage` or a `BroadcastChannel` is checked, and the worst it can do is harmless.
+- **M3** (PWA, Service Worker): Its caches hold only the app's own files from the build: no answer from any API, and no page or script that something else put there.
 
 ## Secrets and hashing
 
@@ -98,4 +116,12 @@ The token is the one that a device gets by signing in.
 
 ## GitHub
 
+`.github/`, and the repository's settings. From GitHub's [secure use reference](https://docs.github.com/en/actions/reference/security/secure-use).
+
 - **M15** (instructions in outside text): Coding agents work here with the maintainer's rights and read issues that anyone can write. See what `.agents/` and AGENTS.md tell them to do with such text, and what an agent that was fooled could reach.
+- **M9** (GitHub Actions): No workflow runs code or uses files from a stranger's pull request with a token that can write or with a secret: look for `pull_request_target`, `workflow_run`, `issue_comment`, shared caches and artifacts.
+- **M10** (GitHub Actions): Each job's token has only what it needs, and doesn't stay where a later step can read it: `actions/checkout` uses `persist-credentials: false`.
+- **M11** (GitHub Actions): No `${{ }}` with a value that a stranger can set (a title, a branch name, a body) is inside a `run:` or a script.
+- **M12** (GitHub Actions): Each Action is pinned to a commit SHA, and so is each Action that it uses in turn; GitHub's lockfile for workflows does both. That commit belongs to its own repository, is the version that the comment says, is still maintained and has no published flaw: Dependabot gives no alert for an Action pinned to a SHA. The tools that workflows download are pinned too. A new Action is added at the newest release that has been out as long as a new package has to be (`architecture` A72).
+- **M13** (GitHub): What reaches `main` without a person looking: follow a bad version of a package from its release to `main` through the cooldown, CI and any automatic merge, and see what each would stop. Could someone else's commit take the same way?
+- **M14** (GitHub): The settings match: the rules on `main` and on tags, the default token, who may run workflows, secret scanning, Dependabot alerts, and a way to report a flaw privately.

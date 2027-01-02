@@ -11,7 +11,7 @@ import {
 import { tmpdir } from "node:os";
 import { dirname, join } from "node:path";
 import { describe, expect, it, onTestFinished } from "vitest";
-import { readSource } from "./audit/scripts/code/code-files.ts";
+import { readSource } from "./working-rules/scripts/files.ts";
 import { readImports } from "./audit/scripts/code/imports.ts";
 import { WRONG_ARGS } from "./working-rules/scripts/args.ts";
 
@@ -185,7 +185,7 @@ describe("ほかのパッケージや道具を使うスクリプトは、それ�
   };
   const SETTINGS = ".agents/project/settings.json";
   const BUILD = {
-    [SETTINGS]: '{ "oldestBrowsers": "a.md", "servedFiles": "out" }',
+    [SETTINGS]: '{ "servedFiles": "out", "stack-svelte-cloudflare": { "oldestBrowsers": "a.md" } }',
     "a.md": "- Safari 18 or later\n- Chrome 128 or later\n- Firefox 125 or later",
     "out/a.css": "a {}",
     "a.ts": "a;",

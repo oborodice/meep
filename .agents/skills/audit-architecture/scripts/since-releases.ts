@@ -2,11 +2,8 @@
 // よいかどうかは決めない(スキル criteria の architecture の「What was promised」)
 import { readArgs, showUsage } from "../../working-rules/scripts/args.ts";
 import { printFailure } from "../../working-rules/scripts/failure.ts";
-import {
-  readSettings,
-  type Settings,
-  SETTINGS_FILE,
-} from "../../working-rules/scripts/settings.ts";
+import { SETTINGS_FILE } from "../../working-rules/scripts/read-settings.ts";
+import { readSettings, type Settings } from "../../working-rules/scripts/settings.ts";
 import { fromProject } from "../../working-rules/scripts/project.ts";
 import { realShell, type Shell } from "../../working-rules/scripts/shell.ts";
 

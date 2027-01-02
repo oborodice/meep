@@ -15,6 +15,7 @@ The states are listed in [states.md](../audit-accessibility/states.md).
 - **1.3.2** (Meep): Look at notices, bubbles, badges and the viewer's buttons.
 - **2.4.4, 2.4.6** (Meep): The entries are memos and categories. Look also at a memo that has only an image or starts with blank lines. Buttons shown only on the selected card don't need the memo in their name, as [UI.md](../../../docs/UI.md#interaction-and-accessibility) says.
 - **2.4.2** (Meep): Look at another category, a category's new name and the trash.
+- **1.3.1** (Meep): Tailwind takes the bullets away from every list.
 
 ## What is announced
 
@@ -47,4 +48,4 @@ Signing in, the composer, a card, a category's name, the theme, the file picker.
 ## Time and motion
 
 - **2.2.2, 2.3.1** (Meep): The GIF in README.md repeats without an end on purpose, so that whoever scrolls to it late still sees it from its start.
-- **M7** (Meep): Reduced motion is honored as [UI.md](../../../docs/UI.md#look) says.
+- **M7** (Meep): Reduced motion is honored as [UI.md](../../../docs/UI.md#look) says. Look in `src/` for `animate-` too, and at daisyUI's own motion.

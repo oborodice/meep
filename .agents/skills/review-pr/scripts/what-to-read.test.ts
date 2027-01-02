@@ -1,8 +1,10 @@
 import { join } from "node:path";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { WRONG_ARGS } from "../../working-rules/scripts/args.ts";
+import { startIn } from "../../working-rules/scripts/test/project.ts";
 import { fakeShell } from "../../working-rules/scripts/test/fake-shell.ts";
-import { MAX_FOLDER_FILES, readSource } from "../../audit/scripts/code/code-files.ts";
+import { MAX_FOLDER_FILES } from "../../audit/scripts/code/code-files.ts";
+import { readSource } from "../../working-rules/scripts/files.ts";
 import { numbersOf } from "../../audit/scripts/item-numbers.ts";
 import { groupsForChanges, ITEMS_AT_A_TIME, titleOf } from "./choose.ts";
 import { MAX_FILE_LINES, MAX_FUNCTION_LINES } from "./large-code.ts";
@@ -43,7 +45,8 @@ interface Situation {
   sync?: string;
 }
 
-function run(args: string[], situation: Situation = {}) {
+// parts は、ほかのスキルが足すもの
+function run(args: string[], situation: Situation = {}, parts: string[] = []) {
   const {
     paths = ["a.yml"],
     status = "",
@@ -70,7 +73,7 @@ function run(args: string[], situation: Situation = {}) {
     if (path.startsWith("/git/")) return `read from ${path}`;
     if (path === "answers.txt") return answers;
     if (path.endsWith("/project/criteria/security.md")) return PART;
-    if (path.endsWith("/criteria/security.md")) return criteria;
+    if (path.endsWith("/skills/criteria/security.md")) return criteria;
     if (path.endsWith("/skills/criteria/docs.md")) return DOCS;
     // プロジェクトだけの観点
     if (path.endsWith("/project/criteria/sync.md")) return sync;
@@ -79,7 +82,7 @@ function run(args: string[], situation: Situation = {}) {
     throw Object.assign(new Error(`no such file: ${path}`), { code: "ENOENT" });
   };
   vi.mocked(console.log).mockClear();
-  const code = main(args, shell, readFile, "/work");
+  const code = main(args, shell, readFile, "/work", () => parts);
   const printed = vi.mocked(console.log).mock.calls.join("\n");
   return { code, printed, ran: shell.ran };
 }
@@ -89,7 +92,7 @@ const HEADINGS = `- security, GitHub
   Look at [CI].
 - security, Signing in`;
 const pathsOf = (viewpoint: string) =>
-  `<skills>/criteria/**/${viewpoint}.md and .agents/project/criteria/${viewpoint}.md, as far as they exist, with links that start from <skills>/criteria/`;
+  `criteria/${viewpoint}.md in <skills>/, in the folder parts/ of each skill that adds to it, and in .agents/project/, as far as they exist, with links that start from <skills>/criteria/`;
 const DOCS_ITEMS = `=== docs: ${pathsOf("docs")}
 
 === docs, Every change
@@ -340,7 +343,7 @@ describe("--viewpoint", () => {
       `Items of the criteria: 4
 Read an entry, a device or a screen in an item as what comes nearest to it in this project.
 
-=== security: <skills>/criteria/**/security.md and .agents/project/criteria/security.md, as far as they exist, with links that start from <skills>/criteria/
+=== security: criteria/security.md in <skills>/, in the folder parts/ of each skill that adds to it, and in .agents/project/, as far as they exist, with links that start from <skills>/criteria/
 What the words mean.
 
 === security, GitHub
@@ -381,4 +384,26 @@ it.each([
   const { code, ran } = run(args);
   expect({ code, ran }).toEqual({ code: WRONG_ARGS, ran: [] });
   expect(console.error).toHaveBeenCalledWith(expect.stringContaining("usage: node "));
+});
+
+it.each([
+  [
+    ["--viewpoint", "security"],
+    ["audit/SKILL.md", "audit-security/SKILL.md", "audit-security/left-out.md"],
+  ],
+  [["--headings"], ["work-issue/SKILL.md"]],
+  [ANSWERED, ["work-issue/SKILL.md"]],
+  [["7"], ["review-pr/SKILL.md"]],
+  [["--decisions", "7"], []],
+])("%j なら、ほかのスキルが %j に足すページを、初めに挙げる", (args, pages) => {
+  const files = ["audit", "audit-security", "audit-security/left-out", "work-issue", "review-pr"];
+  const top = startIn(Object.fromEntries(files.map((file) => [`parts/${file}.md`, ""])));
+  const { code, printed } = run(args, {}, [join(top, "parts")]);
+  expect(code).toBe(0);
+  expect(printed.match(/^Read .* together with .*$/gm) ?? []).toEqual(
+    pages.map(
+      (page) =>
+        `Read ${top}/parts/${page.replace("/SKILL.md", ".md")} together with <skills>/${page}`,
+    ),
+  );
 });

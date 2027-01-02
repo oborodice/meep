@@ -2,7 +2,7 @@
 
 First read `.agents/project/audit-tests/left-out.md` in the root of the project, if it exists: it says what was left out there beyond this page.
 
-What the references of the criteria ([general](../criteria/tests.md) and [stack](../criteria/stack/tests.md)) hold that isn't in them, and why.
+What the references of the criteria ([tests.md](../criteria/tests.md)) hold that isn't in them, and why. What was left out of the guide on a tool, such as a framework or a platform, stands in the page that `what-to-read.ts --viewpoint` names together with this one, if it names one.
 
 [Where rules go](../working-rules/where-rules-go.md#leaving-a-rule-out-of-an-audit) says which reasons count for the project's own rules. What another reference asks is in the criteria when breaking it lets a mistake through, fails for nothing or costs time, and two people who look would agree on it.
 
@@ -34,18 +34,6 @@ The page at caa1826c, read whole on 2027-01-02.
 - **Breaks that are only thought through**: T94 makes them, which proves more.
 - **Every limit written as a plain number**: T97 asks it where the test's name states the number. Elsewhere it takes the limit from the code's constant.
 
-## Vitest's pages
-
-Read on 2027-01-02, some of them in part, and Snapshots with them. The other pages of its guide weren't read.
-
-- **Replacing child components**: T19 keeps them real.
-- **Mock Service Worker for requests**: another package. T24 compares the answers with the real server's.
-- **Random input made by a tool (property-based tests)**: another package. T88 names the edges.
-- **Snapshots**: they accept any output once, a wrong one too.
-- **Groups by function, and files split at a few hundred lines**: style, or `audit-refactoring`.
-- **How to write a prompt**: says nothing about what a good test is.
-- **Replacing a module by `vi.mock(import(…))`, not by its path as text**: the type check then sees a path that doesn't exist, but not a stand-in with an unknown name, which `satisfies` (T21) stops.
-
 ## The code that tests call
 
 - **Exports that only a test uses**: `audit-architecture` (A64), whose script lists them.
@@ -54,8 +42,6 @@ Read on 2027-01-02, some of them in part, and Snapshots with them. The other pag
 
 - **Coverage**: a line that runs may still go unchecked, so a percentage says nothing about what gets through. Measuring it would also need another package.
 - **A mutation testing tool**, such as [Stryker](https://stryker-mutator.io): it would run every break against every test, which takes days with the tests that need a browser, and most of what it leaves is nothing that a person would notice. `breaks.ts` makes the same kinds of breaks and leaves the choice to you.
-- **Skipped, focused and commented-out tests**: Oxlint's rules for Vitest stop the first two. `test-spots.ts` prints commented-out tests, and skipped ones let through with an `oxlint-disable` comment.
-- **The remaining rules of Oxlint for tests**: about style.
 
 ## Left to the others
 

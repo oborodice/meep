@@ -14,8 +14,7 @@ You look for ways that someone other than the owner could read, change or destro
 Read these next, and follow them:
 
 - [common.md](../audit/common.md): how to go through the criteria, what a finding needs, and the report
-- the items, which `node <skills>/review-pr/scripts/what-to-read.ts --viewpoint security` prints from [criteria/security.md](../criteria/security.md), [stack/security.md](../criteria/stack/security.md) and the project's own criteria
-- [stack.md](stack.md), for the tools named there that the project uses
+- the items, which `node <skills>/review-pr/scripts/what-to-read.ts --viewpoint security` prints from [criteria/security.md](../criteria/security.md), what other skills add to it, and the project's own criteria
 - the project's documents on how the app is built, and on what someone who runs a copy does
 
 ## Who attacks
@@ -66,7 +65,7 @@ What has to hold stands in the criteria. What to run or try for it:
 - **Signing in**: for 6.2.5, try the marks in a rehearsed deploy (above): the local server may read the file differently.
 - **Staying signed in**: for 7.4.3, follow the documented steps against the database's schema.
 - **Overuse**: work out what a stranger, and then someone with a leaked token, can spend.
-- **Injection**: read every query written by hand, with Drizzle every `sql` template (1.2.4).
+- **Injection**: read every query written by hand (1.2.4).
 - **Response headers**: `response-headers.ts` prints what both the files and the API send. For 3.4.3, compare each source that the policy allows with what the built app loads.
 - **What stays on a device**: for 14.3.2, look in a real browser. `fetch(url, { cache: "only-if-cached", mode: "same-origin" })` in the page is answered only from its HTTP cache. Playwright's `route`, which `intercept` and `answerWith` use, turns the cache off.
 - **Secrets and hashing**: for 13.3.1, `build-contents.ts` marks the built files that hold a secret, and `secret-file-names.ts` searches the history for file names, not contents.
@@ -90,5 +89,5 @@ What the platform does in front of a deployed app (TLS, plain HTTP, its own limi
 
 - **The app and its server**: [OWASP ASVS 5.0.0](https://github.com/OWASP/ASVS/tree/v5.0.0_release/5.0/en), levels 1 and 2, which gives the numbers. Level 1 is the minimum, and of level 2 ASVS says that "most applications should be striving to achieve this level". Level 3 isn't taken as a whole: it is for showing the highest level of security, mostly defense in depth. Three items ask something of it: M2 (14.2.8), 11.2.1 (11.2.4) and 15.1.2 (15.2.4). The criteria put the requirements in other words; when an item is unclear, read the requirement there.
 - **Workflows** (M9 to M14): GitHub's [secure use reference](https://docs.github.com/en/actions/reference/security/secure-use), chosen because it is by the maker, and ASVS leaves out how an app is built in CI. It has no versions: read it anew in each run.
-- [left-out.md](left-out.md) says what was left out of the two, and why. What a guide on a single tool adds stands in [stack.md](stack.md).
+- [left-out.md](left-out.md) says what was left out of the two, and why.
 - For a fix, OWASP's [Cheat Sheets](https://cheatsheetseries.owasp.org/).

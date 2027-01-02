@@ -2,7 +2,8 @@
 import { readArgs, showUsage } from "../../working-rules/scripts/args.ts";
 import { printFailure } from "../../working-rules/scripts/failure.ts";
 import { realShell, type Shell } from "../../working-rules/scripts/shell.ts";
-import { codeFiles, lineAt, readSource } from "../../audit/scripts/code/code-files.ts";
+import { codeFiles, lineAt } from "../../audit/scripts/code/code-files.ts";
+import { readSource } from "../../working-rules/scripts/files.ts";
 import { needParser } from "../../audit/scripts/code/parser.ts";
 import { child, text, treeOf, visit, type Node } from "../../audit/scripts/code/tree.ts";
 import { testsFor } from "./tests-of.ts";

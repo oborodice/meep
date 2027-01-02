@@ -14,7 +14,7 @@ You look for what keeps someone from using the app who can't use a mouse, can't 
 Read these next, and follow them:
 
 - [common.md](../audit/common.md): how to go through the criteria, what a finding needs, and the report
-- the items, which `node <skills>/review-pr/scripts/what-to-read.ts --viewpoint accessibility` prints from [criteria/accessibility.md](../criteria/accessibility.md), [stack/accessibility.md](../criteria/stack/accessibility.md) and the project's own criteria
+- the items, which `node <skills>/review-pr/scripts/what-to-read.ts --viewpoint accessibility` prints from [criteria/accessibility.md](../criteria/accessibility.md), what other skills add to it, and the project's own criteria
 - the project's list of the screens and states to go through, and how to get to each. Where it has none, make one first, from the code: every state of each screen, in the criteria's sense, on both sides of each width where the layout changes.
 - the project's document on the UI, if it has one: what the project decided. It wins over WCAG where the two differ, but a broken item is [reported all the same](../audit/common.md#what-a-finding-needs).
 

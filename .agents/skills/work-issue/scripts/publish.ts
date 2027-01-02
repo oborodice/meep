@@ -15,7 +15,7 @@ import {
   readCi,
   waitForChecks,
 } from "../../working-rules/scripts/wait-for-checks.ts";
-import { type ReadFile, readSource } from "../../audit/scripts/code/code-files.ts";
+import { type ReadFile, readSource } from "../../working-rules/scripts/files.ts";
 import { baseBranch, currentBranch, openPullRequestOf } from "./base.ts";
 import { checkMessages, largeNotice } from "./check-commits.ts";
 import { findFork, remoteFor } from "./fork.ts";

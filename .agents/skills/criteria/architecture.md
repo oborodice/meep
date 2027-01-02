@@ -33,6 +33,7 @@ Whether a package's license fits, by the license of the project and how the pack
 - **A70**: A package is added, for what ships or only for the work on it, when it meets all of these, and the pull request gives the reasons. It is maintained and likely to stay so: a release or answered issues within the last year, and not deprecated. Its interface is small, and it brings little that the code won't use. It is modern, and brings no polyfills for old browsers into what ships. It fits the project's stack: it supports what it plugs into at the versions that the project uses, runs in the runtime that will use it, and works with the tools that the project has instead of doing the job of one. The code is simpler or shorter with it than without it.
 - **A71**: The license of a package, and of each one that it brings along, doesn't conflict with the project's own, as the table above says. Where that depends on the use or the version, or the table doesn't have the license, it is a question for the maintainer.
 - **A72**: A package is added at the newest version that has been out as long as the project lets a new version wait, or for a week when it doesn't say: a version that someone took over is mostly found out in that time. Only a security fix may be newer. The project's own number makes sense: not so short that nobody would have noticed a bad version, such as 0 or 1 day, nor so long that updates in effect never arrive, such as 9999.
+  - (GitHub): Where Dependabot raises the packages, `cooldown.default-days` in `.github/dependabot.yml` says how long, for each kind of package by itself.
 - **A77**: The project has set what its package manager can do of these two: hold back versions that are too new, also of packages that others bring along, and refuse what comes from git or a URL. What it can't do, nobody has to check by hand for those packages, and that is no finding. A package that the project adds itself waits in either case (A72).
 
 ## Where code sits
@@ -54,9 +55,11 @@ Every change that adds, moves or takes away a file or a folder, and every functi
 ## One way in: the network, the storage, the shared helpers
 
 - **A19**: Nothing goes around an entry point, such as the one to the network or the storage, in a way that lint doesn't see.
+  - (browsers): Look for `fetch` or `indexedDB` through `window`, `self` or `globalThis`, `navigator.sendBeacon`, `EventSource`, `WebSocket`, the URL of an API in an attribute or the CSS, `location.href =`, `history.go()`, and the same in the Service Worker.
 - **A24**: The server reaches its database and its file storage in one way each.
 - **A25**: Every answer of the server that isn't a success comes from the shared place for its kind. This holds for every route and middleware, the ones from packages included. One status has one body, written in one place; a second body with the same status means something else.
 - **A26**: Where the project names one helper for a job, nothing does that job without it.
+- **A23** (browsers): Every access to `localStorage` catches what it may throw: the browser may block storage. One that can't throw at its place needs no `catch`.
 
 ## Written twice
 
@@ -108,3 +111,4 @@ A54 to A56 and A76 come from the chapter "Compatibility" of Zalando's [RESTful A
 - **A76**: The public API refuses a query parameter or a body field that it doesn't know, as it refuses a wrong value. Ignored, a mistyped name does something else than was meant, without a word, and the name can't get a meaning later without changing what old requests do. Where a release ignores it already and A55 forbids the change, it stays so until a new version, and is no finding.
 - **A61**: A lock or a channel has a new name exactly when its meaning or message format is new: compare what goes through each channel at the tag and now. Any other name on a device is unchanged.
 - **A63**: Other names that something already stored or installed relies on are the same since a release.
+  - (PWA, Service Worker): Look at the manifest's `id` and the address of the Service Worker.

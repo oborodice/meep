@@ -2,7 +2,7 @@
 
 First read `.agents/project/audit-usability/left-out.md` in the root of the project, if it exists: it says what was left out there beyond this page.
 
-What the references of the criteria ([general](../criteria/usability.md) and [stack](../criteria/stack/usability.md)) hold that isn't in them, and why.
+What the references of the criteria ([usability.md](../criteria/usability.md)) hold that isn't in them, and why.
 
 [Where rules go](../working-rules/where-rules-go.md#leaving-a-rule-out-of-an-audit) says which reasons count for the project's document on the UI. What another reference asks is in the criteria when someone who uses the app misreads, misses, can't find or does something by mistake when it is broken, and two people who look would agree that it is.
 

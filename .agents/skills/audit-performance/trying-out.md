@@ -85,7 +85,7 @@ This shows what the app itself stops. What the browser does to a hidden tab, suc
 SQLite, and D1 with it, says which index a query uses, without running it: `EXPLAIN QUERY PLAN <query>`. Stop the server first, and ask the filled local database, which `openD1` of [`local-d1.ts`](../audit/scripts/app/local-d1.ts) opens.
 
 - `SEARCH … USING INDEX` reads only what matches. `SCAN` reads every row, and `USE TEMP B-TREE` sorts them in memory.
-- Take the SQL from what builds it, such as Drizzle, not from your head: `query.toSQL()`, printed in the [temporary test](../audit/running-the-app.md#what-a-job-or-a-request-uses). A condition written a little differently may not match a partial index.
+- Take the SQL from what builds it, not from your head: print it in the [temporary test](../audit/running-the-app.md#what-a-job-or-a-request-uses). A condition written a little differently may not match a partial index.
 - Leave `ANALYZE` out: D1 has statistics only when the app makes them.
 
 ## What no screen uses

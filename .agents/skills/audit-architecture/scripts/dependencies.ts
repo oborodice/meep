@@ -2,20 +2,11 @@
 import { dirname } from "node:path";
 import { readArgs, showUsage } from "../../working-rules/scripts/args.ts";
 import { printFailure } from "../../working-rules/scripts/failure.ts";
-import {
-  readSettings,
-  type Settings,
-  SETTINGS_FILE,
-} from "../../working-rules/scripts/settings.ts";
+import { SETTINGS_FILE } from "../../working-rules/scripts/read-settings.ts";
+import { OWN_SETTINGS, readSettings, type Settings } from "../../audit/scripts/stack-settings.ts";
 import { realShell, type Shell } from "../../working-rules/scripts/shell.ts";
-import {
-  commonJsNote,
-  isTest,
-  listedPackages,
-  readCode,
-  readSource,
-  type ReadFile,
-} from "../../audit/scripts/code/code-files.ts";
+import { commonJsNote, listedPackages, readCode } from "../../audit/scripts/code/code-files.ts";
+import { isTest, readSource, type ReadFile } from "../../working-rules/scripts/files.ts";
 import { needParser } from "../../audit/scripts/code/parser.ts";
 import { exportsOf, readImports, type Import } from "../../audit/scripts/code/imports.ts";
 import { readable } from "../../audit/scripts/code/tree.ts";
@@ -23,8 +14,8 @@ import { readable } from "../../audit/scripts/code/tree.ts";
 const USAGE = `usage: node <skills>/audit-architecture/scripts/dependencies.ts
 Prints, from the imports of the code that isn't a test: what each folder imports, which
 packages each runtime uses, who uses what the shared folder exports, which files only one folder imports,
-and which files, exports and packages no code imports. The runtimes, the shared folder and the features
-are those that ${SETTINGS_FILE} names.`;
+and which files, exports and packages no code imports. The runtimes and the shared folder are
+those that ${SETTINGS_FILE} names, the features those of ${OWN_SETTINGS}.`;
 
 // 並べるときのまとまり: features のフォルダの中は、その下のフォルダごと、ほかは2段目まで。直下のファイルは、その親のまとまり
 type FolderOf = (path: string) => string;

@@ -14,7 +14,7 @@ You look for code inside one file or component that works, but costs whoever cha
 Read these next, and follow them:
 
 - [common.md](../audit/common.md): how to go through the criteria, what a finding needs, and the report
-- the items, which `node <skills>/review-pr/scripts/what-to-read.ts --viewpoint refactoring` prints from [criteria/refactoring.md](../criteria/refactoring.md), [stack/refactoring.md](../criteria/stack/refactoring.md) and the project's own criteria
+- the items, which `node <skills>/review-pr/scripts/what-to-read.ts --viewpoint refactoring` prints from [criteria/refactoring.md](../criteria/refactoring.md), what other skills add to it, and the project's own criteria
 - the project's document with its rules for code
 
 ## What you cover
@@ -38,10 +38,10 @@ An item that is broken is where to look closer, not yet a finding. Show the cost
 
 - **A trial change**: take a change that is likely here, make it, and count what it takes. Likely means that the history has one like it (`git log -p -- <file>`) or that the item names it; a second user or another framework isn't. Write it the way the code around it suggests, then run the type check and the tests of the file, as far as the project [has them](../working-rules/SKILL.md#what-a-project-lacks). Where one fails without your change too, compare what it prints before and after. Report every place that had to change, and what happened when one was missed. [Take it back](../audit/common.md#taking-a-change-back) afterwards.
 - **A wrong reading**: quote the name, comment or type, and the lines that do otherwise. Say what someone who believed it would write, and what that would do.
-- **A rule of `docs/`, an item on how code is divided, ordered, named, typed, offered, commented or kept from repeating (C1 to C9, C18, C25 to C32, C36 to C38, C40, C42, C44, C45, C47, C49, C51, C52, C55, C56, C60, C76, C79 to C89, C93, C96), or C90 to C92**: name the rule and the lines that break it, and what that costs here.
+- **A rule of `docs/`, an item on how code is divided, ordered, named, typed, offered, commented or kept from repeating (C1 to C9, C18, C25 to C32, C36 to C38, C40, C42, C44, C45, C47, C49, C51, C52, C55, C56, C60, C76, C79 to C89, C93, C96)**: name the rule and the lines that break it, and what that costs here.
   - For a file, class or store with several concerns (C2, C3), having to find one among the others is the cost.
   - For a function or file that should go into its user, or two files that should be one (C79 to C81), having to follow or open the other to understand the one is the cost.
-  - For C78 and C90 to C92, the rule and the lines are enough.
+  - For C78, the rule and the lines are enough.
 - **Dead code**: show that nothing reaches it: no use in the code, the markup, the configuration or the documents, and no stored data or released version that still needs it.
 - **Not worth keeping** (C77): as [Code that isn't worth keeping](#code-that-isnt-worth-keeping) says.
 
@@ -50,7 +50,7 @@ It is no finding when:
 - all there is to say is that it is long, old-fashioned, or would be nicer another way
 - the same change costs as much after your proposal, or the proposal only moves the difficulty. Sketch the code after it before you report.
 - the item or the rule lets a reason in a comment settle it, and the comment gives one that still holds (for C77, see [there](#code-that-isnt-worth-keeping))
-- the neighboring files do it the same way, and it costs nothing here (not for C78 and C90 to C92)
+- the neighboring files do it the same way, and it costs nothing here (not for C78)
 
 ### Code that isn't worth keeping
 
@@ -117,8 +117,7 @@ What has to hold stands in the criteria. What to go through for it, with the end
 - **Repetition**: each row of the list of repeated blocks that names one file. For C26, also compare the conditions of the database queries, across files too. For C28, look in the folders that several others share for the helpers, and at the file that lists the project's packages; for each script, and each helper of more than a few lines, also look for a package that isn't installed yet. For C29, search the comments for what asks a person to keep two values in step, and see whether one could be taken from the other.
 - **Names**: read the body of every exported function and of every function longer than a few lines, and compare it with the name (C31). Go through the numbers and strings that `spots.ts` prints (C36, C37, C96). For the limits, times and sizes that have a name (C96), which it leaves out, `git grep -nE 'const ([A-Z0-9_]+_(MS|SECONDS|DAYS|BYTES|PX|SIZES?)[ :]|[A-Z][A-Z0-9_]+(: [^=]+)? = [^"]*[0-9])' -- '*.ts' '*.svelte' ':!*.test.ts' ':!*/test/*'` prints most.
 - **Comments**: read each comment against the code below it. `spots.ts` prints the notes of unfinished work (C46). For a failure that nobody is told of (C42), look at each `catch` that neither reports it nor passes it on.
-- **Components**: `git grep` finds most of what C90 to C92 ask for.
-- **Types**: for C47, take out each asserted type that `spots.ts` prints and run the type check. For a `!` on an element taken by its number or key, that check always fails in what ships: read whether the code around it settles that the element is there. For C48, remove each line that turns a check off, which it prints too, and run the type check and the lint. For C54, add a field to a Zod schema, to a Drizzle table and to a type that the device's database stores, and see what stops.
+- **Types**: for C47, take out each asserted type that `spots.ts` prints and run the type check. For a `!` on an element taken by its number or key, that check always fails in what ships: read whether the code around it settles that the element is there. For C48, remove each line that turns a check off, which it prints too, and run the type check and the lint.
 - **Offered, and dead**: settle each member, parameter and prop that `unused.ts` prints. For C57, find the caller that needs the branch. For C58, `git show <tag>:<file>` shows a file as a release has it, and `git tag` lists the releases. For C60, list what has one use.
 - **Worth**: go through the cases as [Code that isn't worth keeping](#code-that-isnt-worth-keeping) says. C94 is about what is said in an issue or a pull request, which an audit doesn't read: say so in its line. For C95, each other item is asked by its own viewpoint, such as tests by `audit-tests`, and the keyboard and screen readers by `audit-accessibility`: what you come across goes under "Outside the viewpoint".
 

@@ -98,7 +98,7 @@ Every change to AGENTS.md or to the files of the tools, and every change that ad
 
 ## The skills
 
-The skills that the project wrote itself, in `<skills>/` without `criteria/`, and its own pages for any skill. Every change to one of these or its scripts. Look at all of them for each of these.
+The skills that the project wrote itself, wherever they stand, without the criteria, and its own pages for any skill. Every change to one of these or its scripts. Look at all of them for each of these.
 
 - **W71**: Each statement about a script holds: when it stops, what it prints, what it locks and leaves behind. Read each script next to every sentence that names it. What a skill says of another skill's files, briefs and reports holds too.
 - **W73**: Every way through a skill reaches an end. For work-issue: new work, a follow-up, no change to the UI, a stop before building, a conflict, red CI. For review-pr: one part, all parts, no agents to start, a pull request from outside. For merge-pr: no approval, a pull request that was merged another way, and each result of its script. For any other: each case that its text or its scripts tell apart. In each, no step needs what this way skipped, and what was set up is taken down.

@@ -2,7 +2,7 @@
 
 First read `.agents/project/audit-refactoring/left-out.md` in the root of the project, if it exists: it says what was left out there beyond this page.
 
-What the references of the criteria ([general](../criteria/refactoring.md) and [stack](../criteria/stack/refactoring.md)) hold that isn't in them, and why.
+What the references of the criteria ([refactoring.md](../criteria/refactoring.md)) hold that isn't in them, and why. What was left out of the guide on a tool, such as a framework or a platform, stands in the page that `what-to-read.ts --viewpoint` names together with this one, if it names one.
 
 [Where rules go](../working-rules/where-rules-go.md#leaving-a-rule-out-of-an-audit) says which reasons count for the project's own rules. What another reference asks is in the criteria when one file or component can break it and two people looking at the same code would mostly agree on it.
 
@@ -29,14 +29,6 @@ What the references of the criteria ([general](../criteria/refactoring.md) and [
 - **Long Parameter List, a parameter that another one gives**: C8 asks for a reason for a long list, and a short one costs little.
 - **Comments, an assertion for a state that has to hold**: C15 asks that a wrong order can't be called, or is named where the calls are declared.
 - **Feature Envy, and Shotgun Surgery and Insider Trading between files**: `audit-architecture` (A65; A33 and A40; A6). Whether two files are one stays here: C81.
-
-## Svelte's best practices
-
-- **`$state.raw` for large values, and `{#key}` for its cost**: speed: `audit-performance`. What `{#key}` throws away is C71.
-- **Props that change, keys of `{#each}`, effects that set state too late**: what goes wrong for a person is in `audit-bugs` (B37 to B40). Here C63 asks only what an effect costs a reader.
-- **`createSubscriber`**: what an effect may be for is C63, and no harm was found that it misses.
-- **`$inspect.trace`**: a tool for looking, not a rule.
-- **`export let`, `$:` and slots**: the compiler refuses or warns about them in the components that use runes.
 
 ## Fowler's catalog
 

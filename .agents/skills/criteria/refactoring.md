@@ -61,6 +61,7 @@ Every change that adds code, a value or markup. Look for what does the same alre
 - **C25**: Code of the same shape stands once when a change to one place needs the same change to the other. Two that only look alike and change for different reasons are right.
 - **C26**: A small piece, such as an expression or a formula, that stands three times in a file is written once and has a name, when a change to one place needs the same change to the others. For a condition that several database queries share, two places are enough, also in different files.
 - **C28**: Nothing is written by hand that an existing helper, a package already installed or the platform does. Nor is a script, or a helper of more than a few lines, when a package that could be added does at least what is needed and meets A70 to A72 of `architecture`, which also say when one isn't worth adding. Whoever is about to write such code looks for a package first, by the steps of [Choosing a way](../working-rules/SKILL.md#choosing-a-way), and when none fits, the pull request says briefly what was looked at and why not.
+  - (browsers): The platform is only what all the browsers that the build supports can do.
 - **C29**: Two values that must stay the same in one file are written once.
 - **C30**: Code follows the patterns of the code around it. Operations of one kind in a file (add, rename and delete, or sending and receiving) are built alike: the same steps in the same order, the same kind of answer. A difference has a reason.
 
@@ -93,6 +94,7 @@ Every change to code, since a comment near it may no longer be true.
 - **C43**: No comment does the work of a name, a type or a function: a heading over a stretch that C1 makes a function, a list of which combinations are allowed, a word explained at each use.
 - **C44**: A reason stands once. Where several comments in a file repeat one, it belongs at the declaration.
 - **C45**: A comment stands on its own: what it relies on is in the repository, not in an issue, a pull request or a conversation. A link to a published source, such as a guideline, is fine. None tells how the code used to be, unless that explains why it is as it is.
+  - (CSS): A comment or a test's name describes a class by what it does, not by its name: a name goes stale when the class changes.
 - **C46**: No code is commented out, and no note of unfinished work stands without a reason why it waits.
 
 ## Form
@@ -118,6 +120,7 @@ Every change that adds something for others to use, such as a function, a member
 - **C58**: Code for older data or versions says which release still needs it, and that release can still be updated from.
 - **C59**: Every returned value and callback is of use to a caller: none is always ignored, always the same or always empty.
 - **C60**: What has one use has a reason beside it: a function, class or component that only passes on what it gets, and an option, type parameter or layer.
+- **C61** (CSS): Every class, variable and rule that the app's CSS defines has an effect: something in the app uses it, and no later rule always wins over it. The reverse holds too: every class in the markup has an effect.
 
 ## Worth
 

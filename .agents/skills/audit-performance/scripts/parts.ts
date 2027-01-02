@@ -5,7 +5,8 @@ import { join } from "node:path";
 import { readArgs, showUsage } from "../../working-rules/scripts/args.ts";
 import { printFailure } from "../../working-rules/scripts/failure.ts";
 import { commandOf } from "../../working-rules/scripts/project.ts";
-import { readSettings, SETTINGS_FILE } from "../../working-rules/scripts/settings.ts";
+import { SETTINGS_FILE } from "../../working-rules/scripts/read-settings.ts";
+import { readSettings } from "../../audit/scripts/stack-settings.ts";
 import { realShell, type Shell } from "../../working-rules/scripts/shell.ts";
 import { table } from "./table.ts";
 
