@@ -287,6 +287,32 @@ describe.each(["light", "dark"])("%s のテーマで、入力欄・選択欄を�
     expect(getComputedStyle(select).outlineStyle).toBe("none");
   });
 
+  it("選択欄の一覧では、キーボードで来た行だけ、内側に線を出す(マウスで開いただけでは出さない)", async () => {
+    const before = added("button");
+    before.textContent = "手前";
+    const select = added("select", "select");
+    const [first, second] = [new Option("自動"), new Option("ライト")];
+    select.append(first, second);
+    // 前のテストでキーボードを使っていても、マウスを使っている状態から始める(上の、選択欄の線のテストと同じ)
+    await userEvent.click(before);
+    await userEvent.click(select);
+    await expect.poll(() => document.activeElement).toBe(first);
+    expect(getComputedStyle(first).outlineStyle).toBe("none");
+    await userEvent.keyboard("{ArrowDown}");
+    await expect.poll(() => document.activeElement).toBe(second);
+    const style = getComputedStyle(second);
+    expect(style.outlineStyle).toBe("solid");
+    expect(style.outlineColor).toBe(cssColor("var(--color-base-content)"));
+    expect(style.outlineOffset).toBe("-2px");
+    expect(getComputedStyle(first).outlineStyle).toBe("none");
+    // キーボードで開き直すと、選んである行に、初めから出す
+    await userEvent.keyboard("{Escape}");
+    await expect.poll(() => document.activeElement).toBe(select);
+    await userEvent.keyboard(" ");
+    await expect.poll(() => document.activeElement).toBe(first);
+    expect(getComputedStyle(first).outlineStyle).toBe("solid");
+  });
+
   it("選択欄は、:open を知らない古いブラウザでも、キーボードで来たときに外側の線を出す", async () => {
     forgetOpenSelector();
     const before = added("button");
