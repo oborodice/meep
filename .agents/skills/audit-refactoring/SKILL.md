@@ -49,7 +49,7 @@ It is no finding when:
 
 - all there is to say is that it is long, old-fashioned, or would be nicer another way
 - the same change costs as much after your proposal, or the proposal only moves the difficulty. Sketch the code after it before you report.
-- a comment gives a reason for it that still holds (for C77, see [there](#code-that-isnt-worth-keeping))
+- the item or the rule lets a reason in a comment settle it, and the comment gives one that still holds (for C77, see [there](#code-that-isnt-worth-keeping))
 - the neighboring files do it the same way, and it costs nothing here (not for C78 and C90 to C92)
 
 ### Code that isn't worth keeping
@@ -120,7 +120,7 @@ What has to hold stands in the criteria. What to go through for it, with the end
 - **Components**: `git grep` finds most of what C90 to C92 ask for.
 - **Types**: for C47, take out each asserted type that `spots.ts` prints and run the type check. For a `!` on an element taken by its number or key, that check always fails in what ships: read whether the code around it settles that the element is there. For C48, remove each line that turns a check off, which it prints too, and run the type check and the lint. For C54, add a field to a Zod schema, to a Drizzle table and to a type that the device's database stores, and see what stops.
 - **Offered, and dead**: settle each member, parameter and prop that `unused.ts` prints. For C57, find the caller that needs the branch. For C58, `git show <tag>:<file>` shows a file as a release has it, and `git tag` lists the releases. For C60, list what has one use.
-- **Worth**: go through the cases as [Code that isn't worth keeping](#code-that-isnt-worth-keeping) says. C94 is about what is said in an issue or a pull request, which an audit doesn't read: say so in its line. For C95, whether such a case has tests and can be reached by keyboard and screen reader is for `audit-tests` and `audit-accessibility`: what you come across goes under "Outside the viewpoint".
+- **Worth**: go through the cases as [Code that isn't worth keeping](#code-that-isnt-worth-keeping) says. C94 is about what is said in an issue or a pull request, which an audit doesn't read: say so in its line. For C95, each other item is asked by its own viewpoint, such as tests by `audit-tests`, and the keyboard and screen readers by `audit-accessibility`: what you come across goes under "Outside the viewpoint".
 
 ## The references
 

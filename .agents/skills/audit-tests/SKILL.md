@@ -35,7 +35,7 @@ It is no finding when:
 - all there is to say is that a function or a line has no test, or how much of the code the tests reach
 - the break changes nothing that anyone can notice: only speed, a log, or a guard behind another guard that still holds
 - the test could be shorter, better named or arranged another way, and no rule asks for it
-- `docs/` or a comment says that this is left to a person or to another test, and that holds
+- `docs/` or a comment says that no test can show this, so that it is left to a person, or that another test covers it, and that holds
 
 ### Severity
 

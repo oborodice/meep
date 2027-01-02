@@ -125,7 +125,7 @@ Every change, unless it only takes something away.
 
 - **C77**: Each change is worth the code that stays, and so is each special case, state, file and layer that serves only a rare situation, its tests included. Weigh how often the problem occurs, and what it does then, against what has to be read, tested and kept working from then on: new files, states and special cases, not only lines. Losing data and security flaws aren't weighed away by being rare. A rare accessibility bug in what already stands is weighed like any other.
 - **C94**: What isn't worth its code gives way to something smaller: a simpler behavior, a narrower promise, a line in the documents, or leaving the problem as it is. Whoever chooses that says what it leaves out, and why, where the maintainer sees it: in the issue or the pull request body. No part of a reported bug is left out without a word. A review that finds a change doing too much names the smaller way, and what that leaves out.
-- **C95**: What a change builds keeps the rules for tests and accessibility, however rare the case.
+- **C95**: What a change builds keeps the other items, those on tests and accessibility too, however rare the case. That keeping one isn't worth its code is [for the maintainer to say](SKILL.md#a-change-that-breaks-an-item).
 
 ## The Worker and the scripts
 

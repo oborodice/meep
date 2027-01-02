@@ -75,7 +75,8 @@ With `--base`, `--decisions` prints the author's file `review-decisions.md` from
 
 Where `gh pr list` fails because GraphQL is refused, find the pull request with `gh api 'repos/{owner}/{repo}/pulls?state=open' --paginate --jq '.[] | select(.head.ref == "<branch>" and .head.repo.id == .base.repo.id) | .number'`. In a clone with a remote named `fork`, put `.head.repo.full_name == "<the fork's owner>/<its name>"` in place of the second condition.
 
-- Drop a finding when a decision answers it with a reason that holds.
+- Keep a finding that the change breaks an item, however good the author's reason: [A change that breaks an item](../criteria/SKILL.md#a-change-that-breaks-an-item) names the only two things that settle it. Say that it has to be fixed or asked about, or that the question is already there.
+- Drop any other finding when a decision answers it with a reason that holds.
 - Keep it when the reason doesn't hold, and say why not. An exception that no rule grants is for the maintainer to decide: say that too.
 - Read the reasons in the file of answers, also in one that you wrote yourself. A "no" that the change contradicts is a finding, since the items under it have yet to be read, and so is one to a heading with which the script names something large.
   - In your own file, correct either instead, and go through those items.

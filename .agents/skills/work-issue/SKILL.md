@@ -139,7 +139,7 @@ First review the change yourself:
    - the diff with the project's AGENTS.md, the rules in `docs/` that it touches, the rules for [commits and pull requests](../working-rules/records.md), and the items that you noted in step 4
    - each function, file and folder that the script named with the items that it gives for them
 
-   Add what is missing, or name what you leave out under "Decisions".
+   Add what is missing, or name what you leave out under "Decisions". For an item that the change breaks, that isn't enough: go by [A change that breaks an item](../criteria/SKILL.md#a-change-that-breaks-an-item).
 
 5. What the work taught you goes in `docs/` only when it passes the test in [Where text goes](../criteria/docs.md#where-text-goes) (W51), and in AGENTS.md only when it passes the one for [AGENTS.md](../criteria/docs.md#agentsmd) (W61, W94). For a rule, [Where rules go](../working-rules/where-rules-go.md) says which place it gets; say why under "Decisions".
 
@@ -148,11 +148,11 @@ Then eyes that didn't write the change review it, with the [review-pr](../review
 1. Commit again. Read the whole diff and answer the headings anew, for what the change does: not the answers of step 4, which were for a plan. Write them to a new file in your scratchpad folder (step 2), and run the script again with `--answers <file> --briefs`. Hand on each brief that it prints, as [Handing work on](../working-rules/SKILL.md#handing-work-on) says.
 2. What a review calls private or in doubt stays out of the pull request, as in step 9.
 3. Fix the rest of what they find, and the same mistake elsewhere, as [Commits, pull requests and issues](../working-rules/records.md) says, or open an issue (step 9) when the fix would outgrow this pull request. What stands under "Outside the viewpoint" goes the same way, or into an issue when this change didn't cause it.
-   - When you don't fix a finding, write the reason where the next reader needs it: in a comment at that place, or under "Decisions" in the file with the body; for one that isn't worth its fix, always there. An exception that no rule grants is a [question](#questions) for the maintainer, not a decision.
+   - When you don't fix a finding, write the reason where the next reader needs it: in a comment at that place, or under "Decisions" in the file with the body; for one that isn't worth its fix, always there. An exception that no rule grants is a [question](#questions) for the maintainer, not a decision. So is each item that [the change breaks](../criteria/SKILL.md#a-change-that-breaks-an-item) and you don't fix, also when you would open an issue for it.
 4. What they couldn't prove, or leave to a person: settle it, or put it under "Left".
 5. Go back to 1, now with answers for the fixes alone: for what changed since the second commit of the diff that the last round read. Each reason for a "no" says so and names that commit.
    - When nothing changed, since you fixed nothing and answered every finding, the rounds end there: say so under "Checked".
-   - Go on until a round finds nothing but what is already such a question or stays out of the pull request. Stop after five rounds and put what is left under "Left" in the pull request body, except what is private or in doubt.
+   - Go on until a round finds nothing but what is already such a question or stays out of the pull request. Stop after five rounds and put what is left under "Left" in the pull request body, except what is private or in doubt, and an item that the change still breaks, which is a question.
 
 Last, when the change is one that [smoke-test](../smoke-test/SKILL.md) asks to try, try it as that skill says. Fix what it shows, and have the fixes reviewed in another round, also after the fifth. Once the pull request is open (step 8), post the result there as a comment.
 

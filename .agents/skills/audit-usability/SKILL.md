@@ -28,7 +28,7 @@ Not a finding:
 - a difference from Apple's or Material's guidelines without its harm
 - a color, a space, a word or an order that you would have chosen differently
 - a habit of another app that this one doesn't follow, when nothing here leads one to expect it
-- something that a comment or the UI document decides on purpose, unless you show harm that the reason doesn't weigh
+- something that a comment or the UI document decides on purpose, unless you show harm that the reason doesn't weigh or, where it breaks an item, any harm
 
 Judge the harm first, then how often it is met. The levels:
 
