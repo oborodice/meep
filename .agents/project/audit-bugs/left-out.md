@@ -11,8 +11,9 @@ What was left out here beyond [the skill's page](../../skills/audit-bugs/left-ou
 
 - **Network errors, 400, 401, 409 and 5xx, IndexedDB write failures, blocked storage, other tabs and old versions**: `audit-sync` (N1 to N10, S1 to S6, T1 to T7, V1 to V5).
 
-## Svelte's best practices
+## Svelte's pages
 
 - **Styling child components**: not used.
 - **Context instead of shared modules**: it protects users from each other on a server that renders pages; nothing here does.
 - **Async Svelte**: not used.
+- **Three facts about `$effect`**: one that reads only an object doesn't run again for a change inside it, it doesn't follow state that it makes itself, and in the function that it returns, state has its old value for a moment. No past bug came from these, so no item asks for them. The first that does is a reason to add one.

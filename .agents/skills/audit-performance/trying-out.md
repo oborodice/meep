@@ -49,7 +49,7 @@ To slow the download itself, and to cut it, open the app through [a slow connect
 Attach the most images that an entry takes, inside `costOf`. Draw them with `drawPhoto` in another tab, whose CPU isn't slowed.
 
 - Note each request for an image: this also shows one that is downloaded twice, and how many are on their way at once when you note when each `requestfinished` came.
-- Count the object URLs that stay, before the page is opened: `addInitScript` that wraps `URL.createObjectURL` and `URL.revokeObjectURL` and keeps the number in `window`.
+- Count the object URLs that stay with [`watchStarted` and `countStarted`](../audit-bugs/trying-out.md).
 
 ## Memory
 
