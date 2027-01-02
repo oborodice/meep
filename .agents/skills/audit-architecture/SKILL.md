@@ -55,7 +55,7 @@ Run these from the worktree's root before you start reading. The first four also
 - **Lint**: `node <skills>/audit-architecture/scripts/lint-gaps.ts` prints which imports Oxlint's configuration lets through, for each folder and for each file that differs from its folder.
 - **Written twice**: `node <skills>/audit-architecture/scripts/literals.ts` prints the texts and numbers that stand in the code of more than one file. It leaves out tests, markup, single words and numbers below 100: look for smaller limits, such as a number of days, yourself.
 - **Repetition**: `node <skills>/audit/scripts/code/repeats.ts --across` prints code of the same shape in two files, also where names and values differ.
-- **Releases**: `node <skills>/audit-architecture/scripts/since-releases.ts` compares each released version with the last commit: the API's description, the migrations, and the names and database version that devices hold. It needs the release tags. When they can't be fetched, list the items that ask what changed since a release as unchecked: a comparison with an earlier commit doesn't show what was promised.
+- **Releases**: `node <skills>/audit-architecture/scripts/since-releases.ts` compares each released version with the last commit: the API's description, the migrations, and the names and database version that devices hold. It needs the release tags. When they can't be fetched, list the items that ask what changed since a release as unchecked: a comparison with an earlier commit doesn't show what was promised. Something that the scope removes, narrows or gives another meaning is a finding all the same, unless the history shows that it came after the last release.
 
 ## Under each heading
 
