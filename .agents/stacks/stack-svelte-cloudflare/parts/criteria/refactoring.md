@@ -24,7 +24,6 @@
 - **C50** (TypeScript): Fields that only come together, or that exclude each other, are a union of shapes, not several optional fields.
 - **C51** (TypeScript): A concept that is used in several places has a named type: a shape or union that is written out twice has a name, or is taken from its source (`Pick`, `typeof`, `satisfies`, a schema).
 - **C53** (TypeScript): `null` and `undefined` mean different things in a file, or only one of them is used.
-- **C54** (Zod, Drizzle): A schema and the type it stands for can't drift apart: a field added to a Zod schema or a Drizzle table stops the type check wherever the type lacks it.
 
 ## Offered, and dead
 
@@ -41,14 +40,5 @@
 - **C66** (Svelte): The markup only shows: a condition that C20 gives a name, or one that stands twice, is a `$derived` with a name, and a handler with a condition (`if`, `&&`, `? :`) or of more than two statements is a function in the script.
 - **C67** (Svelte): Code that decides from its inputs alone sits outside the component, where a test reaches it without the page, unless C80 puts a file so small back into the component.
 - **C68** (Svelte): A component reaches its own elements through `bind:this` or an attachment. Each `querySelector` in a component finds what those can't, and says so by a `data-` attribute or a role, not by a class.
-- **C69** (Tailwind, Svelte): Class names stand whole in the code, since Tailwind finds them by reading: conditions choose between whole names in an array or object, and a value from the code goes through `style:`.
-- **C70** (Tailwind): Each value in square brackets in a class name has a reason, or has no name in the theme of `src/app.css` and Tailwind's scale.
 - **C71** (Svelte): Each `{#key}` says what it throws away on purpose.
 - **C72** (Svelte): Nothing uses the features that Svelte replaced, also those that still compile: `use:`, `class:`, `svelte/store`, `createEventDispatcher`, `<svelte:component>`, `on:`.
-- **C90** (Oxfmt, Svelte): No closing tag in a `.svelte` file is split (`</button` and `>`). Oxfmt splits it when the line is longer than it allows (100 characters, unless set otherwise): shorten the line, such as by moving the handler into a named function.
-- **C91** (Lucide, Svelte): Each icon is imported by its own path, `@lucide/svelte/icons/<name>`: importing from `@lucide/svelte` makes the dev server and the type check read every icon.
-- **C92** (Tailwind, daisyUI): Motion that runs alongside daisyUI's uses `ease-[ease-out]`: Tailwind's `ease-out` is a different curve from the `ease-out` of CSS.
-
-## The server and the scripts
-
-- **C74** (Drizzle): Each `sql` template does what Drizzle's functions can't, and what it does can be told without running it, from its name or a comment.

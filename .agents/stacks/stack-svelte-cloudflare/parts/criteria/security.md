@@ -10,7 +10,6 @@
 
 ## Injection
 
-- **1.2.4** (SQL, Drizzle): This holds for every `sql` template and every JSON path built from a string: inside `sql`, values go through `${}`, column and table names come from the schema objects, and outside input never reaches `sql.raw`.
 - **1.1.2, 1.2.1, 1.2.3, 3.2.2** (browsers, Svelte): None of these goes through `{@html}` or `innerHTML`.
 - **1.5.2, 15.3.6** (JavaScript): The keys of outside JSON never become the keys of a plain object that is looked up or merged.
 

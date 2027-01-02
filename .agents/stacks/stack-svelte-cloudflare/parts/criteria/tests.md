@@ -13,7 +13,6 @@
 ## Fakes
 
 - **T21** (TypeScript): A stand-in is typed `satisfies Partial<typeof real>`, so that it breaks when the real one changes. `satisfies` doesn't notice an unknown name inside a spread: put it on the spread object too. It also narrows `false` to that one value: write `false as boolean`, so that tests can set `true`.
-- **T23** (fake-indexeddb): What the code relies on in IndexedDB is the same in fake-indexeddb: when a transaction commits by itself, an aborted write, a blocked upgrade, a connection that the browser closes.
 - **T26** (Workers, D1, R2): What the local D1, R2 and workerd do differently from Cloudflare isn't what a test relies on. Take what the comments in the Worker's code say about batches, limits, headers and scheduled jobs, look it up in Cloudflare's documentation, and see which tests would pass either way.
 
 ## Passing for the wrong reason
@@ -25,7 +24,6 @@
 
 - **T98** (Vitest): Restoring the spies after each test (`restoreMocks`) doesn't undo a `mockImplementation` set during a test on a `vi.fn` or a `vi.mock(…, { spy: true })` mock. Reset those with `mockReset` in `onTestFinished`, or in `afterEach` when every test sets one. Setting the mock's value again in `beforeEach` also works.
 - **T101** (Vitest): `toHaveTextContent` matches the whole text; `toMatchTextContent` is for a part.
-- **T102** (Tailwind): Where the tests aren't among Tailwind's sources, classes written only in them aren't in the CSS: elements that tests create are styled with `style`.
 - **T103** (Playwright): A button with `aria-disabled` counts as not clickable: press it with `click({ force: true })`. To check `disabled` itself, read it, since `toBeEnabled` and `toBeDisabled` look at `aria-disabled` too.
 - **T104** (Playwright): Clicks with a modifier use Shift: on macOS, Control-click becomes a right-click.
 - **T105** (Playwright): In headless Chromium, clicking a select opens it (`:open` matches) and takes the focus out of it, but the list isn't drawn. Click it again to close it before checking the select itself, and have a person check how the list looks.

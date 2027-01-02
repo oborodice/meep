@@ -20,7 +20,3 @@ From D1's [limits](https://developers.cloudflare.com/d1/platform/limits/) and [u
 - **P74** (Cloudflare): The limits for a run are Workers' on CPU time, time in all, subrequests and memory, and D1's on queries, on the size of one statement and on the time of a batch.
 - **P80** (R2): The expensive ones are those of class A on Cloudflare's [pricing page](https://developers.cloudflare.com/r2/pricing/).
 - **P84** (Workers): [audit: shows only once deployed] What runs before the first request in a new isolate (building the schemas, the routes): the startup time is within Workers' limit, with room for growth, since a deploy beyond it is refused.
-
-## Part 7: the app's size
-
-- **P95** (Tailwind): What Tailwind's word matching adds stays small: it emits CSS for any word in its sources that matches a class, comments included.

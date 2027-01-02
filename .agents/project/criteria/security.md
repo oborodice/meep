@@ -34,6 +34,7 @@ All of `worker/`, and the limits in `shared/` that it checks by.
 
 - **1.2.5** (Meep): The scripts are those in `scripts/` and `.agents/`.
 - **1.3.6, 13.2.4, 13.2.5** (Meep): The page loads nothing from outside.
+- **1.2.4** (Meep): This holds for every `sql` template and every JSON path built from a string: inside `sql`, values go through `${}`, column and table names come from the schema objects, and outside input never reaches `sql.raw`.
 
 ## Images
 
