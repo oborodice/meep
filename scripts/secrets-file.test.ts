@@ -72,6 +72,20 @@ describe("秘密の値の読み取り", () => {
     expect(() => passphrase("'a\\$b'")).toThrow("PASSPHRASE in .dev.vars.production has \\$");
   });
 
+  it("パスフレーズは1000文字まで。1001文字なら、値を見せずに止める(デプロイしても、サインインできないため)", () => {
+    expect(passphrase("a".repeat(1000))).toBe("a".repeat(1000));
+    const tooLong = "a".repeat(1001);
+    expect(() => passphrase(tooLong)).toThrow(
+      /^PASSPHRASE in \.dev\.vars\.production is over 1000 characters/,
+    );
+    expect(() => passphrase(tooLong)).not.toThrow(tooLong);
+  });
+
+  it("API_TOKEN の長さには、上限がない", () => {
+    const token = "a".repeat(1001);
+    expect(read(`PASSPHRASE='a'\nAPI_TOKEN=${token}`).API_TOKEN).toBe(token);
+  });
+
   it.each([
     ["値が空", "PASSPHRASE=''\nAPI_TOKEN='made-up'"],
     ["説明だけ", "PASSPHRASE= # mine\nAPI_TOKEN='made-up'"],
