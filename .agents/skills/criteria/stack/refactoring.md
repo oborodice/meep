@@ -50,6 +50,6 @@
 - **C91** (Lucide, Svelte): Each icon is imported by its own path, `@lucide/svelte/icons/<name>`: importing from `@lucide/svelte` makes the dev server and the type check read every icon.
 - **C92** (Tailwind, daisyUI): Motion that runs alongside daisyUI's uses `ease-[ease-out]`: Tailwind's `ease-out` is a different curve from the `ease-out` of CSS.
 
-## The Worker and the scripts
+## The server and the scripts
 
 - **C74** (Drizzle): Each `sql` template does what Drizzle's functions can't, and what it does can be told without running it, from its name or a comment.

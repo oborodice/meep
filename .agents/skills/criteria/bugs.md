@@ -12,6 +12,7 @@ Each item names a kind of mistake that an app can make, and what is right.
 - **B6**: At the length limit, one over it, and back under it, the text, the notice and what is saved agree. See what becomes of text over the limit when the card is left, trashed or reloaded.
 - **B7**: Undo and redo walk through the steps the person made: typed, pasted, cut, dropped, converted by an IME. They never bring back another entry's text or an older version of text that changed elsewhere, and they start empty where the comments say they do.
 - **B8**: Lists are in the order the screen promises, also with equal times, after editing, restoring and undoing, and after a reload.
+- **B68**: A save that stops halfway, by a crash, a killed process or a full disk, leaves the old data or the new, whole: no file that was emptied or half written, and never only a part of what belongs together. Look at each file that is written over in place, and at each change that takes more than one write. What signing in writes is 2.3.3 of `security`, and a scheduled job K44 of `operations`.
 
 ## Typing through an IME
 
@@ -74,7 +75,7 @@ Every listener for `keydown`, `beforeinput`, `input` and `blur` in the app's cod
 - **B51**: Each notice, label and empty screen is true when it shows and goes when it stops being true. For each text, find every condition that shows and hides it, and look for a state they miss.
 - **B52**: Numbers and names in a text match what they count: with none, one and many, after a removal, with a name that is empty or long.
 
-## The Worker on its own
+## The server on its own
 
 - **B55**: The API does what its description says for every combination of its parameters.
 

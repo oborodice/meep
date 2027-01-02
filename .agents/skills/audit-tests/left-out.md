@@ -61,4 +61,4 @@ Read on 2027-01-02, some of them in part, and Snapshots with them. The other pag
 
 - **Whether the app works in browsers that the tests don't run in**: the viewpoints look for what differs, each for its own part: B64 in `audit-bugs`, and the lists "For a person".
 - **How fast the app is**: `audit-performance`. The machines of CI differ too much for a test that checks a time.
-- **Whether the skills lead an agent to good work**: the [smoke test](../smoke-test/SKILL.md). Their scripts are here: T85, T86.
+- **Whether the skills lead an agent to good work**: the [smoke test](../smoke-test/SKILL.md).

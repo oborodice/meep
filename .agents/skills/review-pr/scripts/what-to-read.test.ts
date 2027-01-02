@@ -99,6 +99,7 @@ All of them.
 === docs, How it reads
 - **W35**: f`;
 const ITEMS = `Items of the criteria: 4
+Read an entry, a device or a screen in an item as what comes nearest to it in this project.
 
 ${DOCS_ITEMS}
 
@@ -337,6 +338,7 @@ describe("--viewpoint", () => {
     expect({ code, ran }).toEqual({ code: 0, ran: [] });
     expect(printed).toBe(
       `Items of the criteria: 4
+Read an entry, a device or a screen in an item as what comes nearest to it in this project.
 
 === security: <skills>/criteria/**/security.md and .agents/project/criteria/security.md, as far as they exist, with links that start from <skills>/criteria/
 What the words mean.

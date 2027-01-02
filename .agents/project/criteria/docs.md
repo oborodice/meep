@@ -34,3 +34,13 @@
 ## AGENTS.md
 
 - **W94** (Meep): "Language" names or links to each kind of text that isn't in English.
+
+## The audit skills
+
+`.agents/skills/audit/` and each `audit-<viewpoint>/` beside it. Every change to one of them, to the criteria, or to something in the app that an item names. Look at every specialist for each of these, this one included.
+
+- **W84** (Meep): Every item can still be met or broken by the app. None asks for something that was removed or decided otherwise in `docs/`.
+- **W85** (Meep): [audit: needs all that changed since the last audit] What the app has gained since the criteria were last changed is covered.
+- **W86** (Meep): Each reason in `left-out.md` still holds: what isn't used is still not used, and what was left to another specialist is in that one's criteria. A rule of `docs/` is left out only for a reason that [Where rules go](../../skills/working-rules/where-rules-go.md#leaving-a-rule-out-of-an-audit) allows.
+- **W87** (Meep): The lines between the specialists meet. For each "belongs to", the other skill takes it. Nothing is claimed by two or refused by both.
+- **W88** (Meep): A specialist's own rule for what is a finding is no looser than that of [common.md](../../skills/audit/common.md), except that a break of a rule of `docs/`, or of an item that the specialist's skill names for this, may be a low finding without a harm to name.

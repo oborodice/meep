@@ -56,7 +56,7 @@ From T43 on, files named without another word are where most of the code that th
 - **T54** (Meep): The names are those that `src/lib/storage/names-on-devices.integration.test.ts` doesn't write out: the channels, the hidden username `meep` that password managers keep, and any added since.
 - **T55** (Meep): `src/lib/memos/memos.svelte.ts` (with `undo-offer/`) and `src/lib/categories/categories.svelte.ts`.
 
-### The Worker
+### The server
 
 [[Server](../../../docs/ARCHITECTURE.md#server), `/api/v1` in the [hard rules](../../../AGENTS.md#hard-rules).]
 
@@ -98,6 +98,8 @@ From T43 on, files named without another word are where most of the code that th
 - **T82** (Meep): `vite/`, `vite.config.ts` and `cloudflare.config.ts`. The settings are a self-hoster's.
 - **T83** (Meep): `scripts/deploy.ts` and `scripts/update.ts`.
 - **T84** (Meep): The other files of `scripts/`, and those of `.agents/project/*/scripts/`.
+- **T85** (Meep): `.agents/skills/work-issue/scripts/`: what it refuses to touch (a locked worktree, uncommitted changes, someone else's commits), and what it reports when CI didn't pass. `.agents/skills/review-pr/scripts/`: that no heading goes unanswered, and that no item without a mark for the audits is left out without a word. `.agents/skills/merge-pr/scripts/`: that nothing is merged but the approved content, after CI passed on it together with the present default branch, and that the last line says what came of it. `.agents/skills/work-milestone/scripts/`: that nothing that happened between two runs goes unsaid, also after a failure.
+- **T86** (Meep): `.agents/skills/*/scripts/` of the audits: a function that makes something fail does so, and a script that finds nothing because it couldn't look says that instead.
 - **T87** (Meep): `tests/`, `scripts/run-directly.test.ts`, `.agents/skills/run-directly.test.ts` and `.agents/skills/skills.test.ts`.
 
 ### Everywhere

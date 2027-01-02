@@ -91,7 +91,7 @@ The list and everything it asks you to read are more than an agent's context hol
 2. Unsteady and slow tests: T11, T13 to T18, and T93
 3. Fakes: T19 to T27, and T110
 4. Breaks in what a device keeps and sends: T43 to T55
-5. Breaks in the Worker: T56 to T66
+5. Breaks in the server: T56 to T66
 6. Breaks in what the app shows: T67 to T81
 7. Breaks in the build and the scripts, and those that cut across the files: T82 to T90, T99 and T100
 8. Tests that pass for the wrong reason, and how they are written: T29 to T34, T36 to T42, T91, T94 to T98, T101 to T106, and T109. For these, use `test-spots.ts`, and what you noted about the tests you read in parts 4 to 7.

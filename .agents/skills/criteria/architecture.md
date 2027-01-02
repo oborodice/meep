@@ -1,6 +1,6 @@
 # Architecture
 
-The numbers are the criteria's own. A part is a piece of the codebase with a job of its own, mostly a top-level folder. A runtime is where code runs, such as the page, the browser's background or the server. What the project's own document on the architecture says comes first. In a change, the items hold for the changed code, for code and commands in documents, and for the code right around it.
+The numbers are the criteria's own. A part is a piece of the codebase with a job of its own, mostly a top-level folder. A runtime is where code runs, such as the page, the browser's background or the server. The public API is whatever others build on, such as an API over HTTP, what a library exports, or a command's arguments and output, and what it offers counts as used. What the project's own document on the architecture says comes first. In a change, the items hold for the changed code, for code and commands in documents, and for the code right around it.
 
 ## Which part depends on which
 
@@ -90,7 +90,7 @@ These ask whether a change that is likely to come tells its author every place i
 - **A50**: One version of each tool is named, and whatever else names or needs one fits it. The packages that have to go together do. The tools that no bot raises are at the newest version that has been out as long as the project waits before it takes one.
 - **A51**: Which paths belong to the server, and which to the app's own screens, is said the same way by all who decide it.
 
-## The Worker
+## The server
 
 - **A52**: Nothing that belongs to one request is kept in a variable outside its handler (a `let`, `Map`, `Set` or array at the top of a file), in the server or in what it imports.
 

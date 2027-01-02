@@ -15,7 +15,7 @@ Read these next, and follow them:
 
 - [common.md](../audit/common.md): how to go through the criteria, what a finding needs, and the report
 - the items, which `node <skills>/review-pr/scripts/what-to-read.ts --viewpoint docs` prints from [criteria/docs.md](../criteria/docs.md) and the project's own criteria
-- [Where rules go](../working-rules/where-rules-go.md): what W56 and W86 hold the criteria and `docs/` against
+- [Where rules go](../working-rules/where-rules-go.md): what W56 holds the criteria and `docs/` against
 
 ## Who reads
 
@@ -58,7 +58,7 @@ The whole list is more than an agent's context holds. Go through it in these par
 1. the documents for people outside: W7, W55, and W21, W22
 2. the documents for those who change the code: W6, W8 to W11, and W23
 3. names and links: W12 to W15
-4. what the skills say, step by step, and the examples in all documents: W24, W25, W71, W73, W74, and W84 to W88
+4. what the skills say, step by step, and the examples in all documents: W24, W25, W71, W73 and W74
 5. what compares documents or looks at all of them: W26, W27, W102, W31 to W33, W41 to W45, W51 to W54, W56, W61, W63, W64, W94, W95, W99 and W100
 6. what is asked of a change: W90 to W92. When the scope is the whole codebase, W13, W14, W41 and W42 ask W90 of the text that stands, W31 to W33 ask W91, and W92 is asked by all the viewpoints together: say so in the line.
 
@@ -69,7 +69,7 @@ In every part:
 - "Only", "never", "every", "always" and "one" are the first to go stale. Search for the one case that breaks them.
 - A number, a time or a limit has a constant or a setting: compare the two.
 - What a browser, the platform, GitHub or a package registry does: look in their documentation, or try it. What only a deployed copy of the app or a real phone shows goes under "For a person".
-- When the scope is what changed: go through the changed documents, and search all the others for the names of the files, functions, settings, commands and labels that the change touched. When it adds a specialist or changes what one covers, W86 and W87 concern what every other specialist leaves to that one.
+- When the scope is what changed: go through the changed documents, and search all the others for the names of the files, functions, settings, commands and labels that the change touched.
 
 In the line for an item, name what you compared, and each statement you couldn't settle.
 
@@ -77,7 +77,7 @@ Leave out what a test or the linter of the project already checks on every chang
 
 ### The scripts
 
-They show where to look, and don't say that something is wrong. Run them from the worktree's root:
+They show where to look, and don't say that something is wrong. Run them from the worktree's root. In a project that holds skills that it didn't write, give each script the project's own documents as arguments, such as `$(git ls-files '*.md' ':!<skills>')`: otherwise nearly all that is listed stands in those skills. For the same reason, add `':!<skills>'` to each `git grep` on this page. `<skills>` is here the folder in which git holds the files, not one of links to it, as `.claude/skills` often is.
 
 - **Names**: `node <skills>/audit-docs/scripts/unknown-names.ts` lists what stands in backticks or 「brackets」 in a document and nowhere outside the documents. Many are fine: a tool's own flags and warnings, what a browser offers, a file the reader is to make. The rest were renamed or removed. It can't see a name that still exists but now means something else, or a call such as `a.b()` that is gone while `a` and `b` each stand somewhere, and it doesn't read code blocks.
 - **Repeated text**: `node <skills>/audit-docs/scripts/repeated-text.ts` lists the longer runs of words that stand in two places. It can't see a rule told twice in other words.
@@ -106,9 +106,6 @@ What has to hold stands in the criteria. Besides what the parts above say:
 - **Steps**: run them as [Running the steps](#running-the-steps) says.
 - **How it reads**: `git grep -nE '^ +```' -- '*.md'` finds code blocks inside lists (W93). `git grep -noE '([^.?!|]|[.?!][^ ]){150}([^.?!|]|[.?!][^ ]){150,}' -- '*.md'` finds the longest sentences: begin with those for W35. A list of short names may stay as it is.
 - **Documents against each other**: for W42 and its exceptions (W100), go through what `repeated-text.ts` lists, then look for the same rule in other words: search for each rule of AGENTS.md, and for each rule of `docs/` that a skill or the criteria touch.
-- **The audit skills**: for W85, find the commit that last changed the items, in the files of the viewpoint's criteria, the project's own among them: `git log -1 --format=%h -- <file>…`.
-  - One that only moved or reworded them doesn't count: go back past it with `git log --oneline` on the same paths, and past a move with `git log --follow --oneline -- <file>` for each of the files.
-  - Then take `git log --oneline <that commit>.. -- <folder>…` of the app's code, scripts and workflows, and for each new feature, screen, route, table, job or script name the items that look at it, or say that none does.
 
 ## For a person
 

@@ -1,6 +1,6 @@
 # Refactoring
 
-Each item names what is right. In a change, the items hold for the changed code, for code and commands in documents, and for the code right around it. The square brackets give the document that says more about a group.
+Each item names what is right. What the [public API](architecture.md) offers counts as used. In a change, the items hold for the changed code, for code and commands in documents, and for the code right around it. The square brackets give the document that says more about a group.
 
 ## Size
 
@@ -127,7 +127,7 @@ Every change, unless it only takes something away.
 - **C94**: What isn't worth its code gives way to something smaller: a simpler behavior, a narrower promise, a line in the documents, or leaving the problem as it is. Whoever chooses that says what it leaves out, and why, where the maintainer sees it: in the issue or the pull request body. No part of a reported bug is left out without a word. A review that finds a change doing too much names the smaller way, and what that leaves out.
 - **C95**: What a change builds keeps the other items, those on tests and accessibility too, however rare the case. That keeping one isn't worth its code is [for the maintainer to say](SKILL.md#a-change-that-breaks-an-item).
 
-## The Worker and the scripts
+## The server and the scripts
 
 Every change to a route of the server or to a script.
 

@@ -59,9 +59,19 @@ it("文書を読めなければ、理由を出して 1 で終わる", () => {
   expect(console.error).toHaveBeenCalledWith("failed: git ls-files *.md");
 });
 
-it("引数があれば、使い方を出す", () => {
+it("文書を渡せば、それだけを読む", () => {
+  const texts: Record<string, string> = { "a.md": RUN, "b.md": `${RUN}\n\n${RUN}`, "c.md": RUN };
+  const shell = fakeShell([], { "git ls-files *.md": Object.keys(texts).join("\n") });
+  expect(main(["a.md", "c.md"], shell, (path) => texts[path] ?? "")).toBe(0);
+  expect(vi.mocked(console.log).mock.calls.flat()).toEqual([
+    `a.md:1 = c.md:1: ${RUN}`,
+    `1 runs of ${MIN_WORDS} or more words stand in two places.`,
+  ]);
+});
+
+it("知らないフラグなら、使い方を出す", () => {
   const shell = fakeShell([]);
-  expect(main(["a.md"], shell)).toBe(WRONG_ARGS);
+  expect(main(["--unknown"], shell)).toBe(WRONG_ARGS);
   expect(shell.ran).toEqual([]);
   expect(console.error).toHaveBeenCalledWith(expect.stringContaining("usage: node "));
 });

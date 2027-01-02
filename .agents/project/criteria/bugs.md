@@ -9,6 +9,7 @@ The composer, the cards and the category names: `src/lib/memos/`, `src/lib/categ
 - **B2** (Meep): A card's edit is finished with 「完了」, and the card is saved `SAVE_DELAY_MS` after the last letter. Try the composer and the names within that time too.
 - **B4** (Meep): The draft is the composer's. Look also at the draft's category being deleted.
 - **B5** (Meep): Look at the composer and at a card that is left. A card that was emptied here is removed when it is left; one that was emptied on another device or in another tab, or is only empty for a moment, is not.
+- **B68** (Meep): What a device stores is H2, H3 and S3 of `sync`. Look here at what the Worker writes for a request, and what the scripts write.
 
 ## Typing through an IME
 
@@ -45,7 +46,7 @@ The composer, the cards and the category names: `src/lib/memos/`, `src/lib/categ
 
 - **B49** (Meep): The entry is a memo, or the draft of one.
 
-## The Worker on its own
+## The server on its own
 
 - **B54** (Meep): The queries are right for rows in the trash, deleted or in a deleted category, and for a `since` of zero or beyond the last change.
 - **B55** (Meep): The API is `/api/v1`, and its description `openapi.yml`. Try memos with no text, with images and in a deleted category.

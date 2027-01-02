@@ -66,7 +66,7 @@ A reason in a comment or in `docs/` for breaking an item takes no finding away, 
 - taste and style that no rule in `docs/` and no item of the criteria settles, and changes with no harm to name
 - features that don't exist, unless an item asks for them
 - an extra guard that no item asks for, when what is there already stops the problem
-- what lies outside your viewpoint: one line at the end of [the report](#the-report), also when the skill for that viewpoint doesn't exist yet
+- what lies outside your viewpoint: one line at the end of [the report](#the-report), also when the skill for that viewpoint doesn't exist yet. What a skill leaves to the project's own viewpoint, such as lost requests, old versions or several devices, belongs to `audit-bugs` where the project has none
 
 ## Severity
 

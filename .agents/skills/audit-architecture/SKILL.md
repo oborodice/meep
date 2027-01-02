@@ -76,7 +76,7 @@ What has to hold stands in the criteria. This is how to look:
 - **Written twice**: `literals.ts` finds the texts and numbers (A29); reading finds the rest. For A27, look at each row of the list of repeated blocks that names two files and at what is too small for it, and show a change that both would need. For A28, read the two side by side. For A32, three fields to take away or rename are enough, as [Trying a change](#trying-a-change) describes: one in what the app sends, one in what the server answers, one that a list of fields names.
 - **A change, tried out**: make each change as [Trying a change](#trying-a-change) describes, and list the places that stayed silent.
 - **Settings and configuration**: for A47, list every use of `process.env` and, with Vite, of `mode` and `import.meta.env`. For A51, take each path that the server, a file or a screen answers, and go through all who decide it.
-- **The Worker**: for A52, list every `let`, `Map`, `Set` and array at the top of a file. For A53, read each call that returns a promise.
+- **The server**: for A52, list every `let`, `Map`, `Set` and array at the top of a file. For A53, read each call that returns a promise.
 - **What was promised**: `since-releases.ts` compares each released version with the last commit.
   - For A56, read `git diff <tag> HEAD -- <path>…` of all the code that decides what the public API accepts and returns, and for each change in it ask what a tool would see.
   - For A57, list every import of the public API's code that decides what it accepts or returns, and change one of each kind that you find.
