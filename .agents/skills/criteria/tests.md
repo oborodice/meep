@@ -1,6 +1,6 @@
 # Tests
 
-Each item names what is right. `<skills>` stands for the folder that holds the skills.
+Each item names what is right.
 
 The items under "What a device keeps and sends", "The server", "What the app shows", "The build and the scripts" and "Everywhere" name code, most by what it does. Each asks this of that code: for every break that a person would notice, a test, the type check, the lint or something else that CI runs fails. The rest of an item names the promises that matter most. T99 asks for more: a test for each branch itself.
 
@@ -130,8 +130,6 @@ The markup counts as code: conditions, attributes and handlers.
 - **T82**: The build: each setting in every place that uses it, the name of the build, the licenses.
 - **T83**: The scripts that deploy and update: each command that fails stops what comes after it, in the right order, with an exit code that says so.
 - **T84**: The other scripts: each choice between two ways, and what is put back after a failure or Ctrl-C.
-- **T85**: `<skills>/work-issue/scripts/`: what it refuses to touch (a locked worktree, uncommitted changes, someone else's commits), and what it reports when CI didn't pass. `<skills>/review-pr/scripts/`: that no heading goes unanswered, and that no item without a mark for the audits is left out without a word. `<skills>/merge-pr/scripts/`: that nothing is merged but the approved content, after CI passed on it together with the present default branch, and that the last line says what came of it. `<skills>/work-milestone/scripts/`: that nothing that happened between two runs goes unsaid, also after a failure.
-- **T86**: `<skills>/*/scripts/` of the audits: a function that makes something fail does so, and a script that finds nothing because it couldn't look says that instead.
 - **T87**: The tests about the repository itself: each finds the case that it is there for. The lists of exceptions in them hold only what still exists and still needs it.
 
 ### Everywhere

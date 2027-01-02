@@ -1,6 +1,6 @@
 # Documents
 
-Each item names what is right. "The documents" are README.md, SECURITY.md, `docs/`, AGENTS.md, the skills, the project's own pages for them in `.agents/project/`, and the criteria. `docs/` stands for the folder that holds the project's documents, whatever its name, and `<skills>` for the one that holds the skills.
+Each item names what is right. "The documents" are README.md, SECURITY.md, `docs/`, AGENTS.md, the project's own pages in `.agents/project/` and, where the project wrote them itself, the skills and the criteria. `docs/` stands for the folder that holds the project's documents, whatever its name, and `<skills>` for the one that holds the skills.
 
 ## Every change
 
@@ -98,17 +98,7 @@ Every change to AGENTS.md or to the files of the tools, and every change that ad
 
 ## The skills
 
-The folders in `<skills>/`, apart from `criteria/`, and the project's own pages for them. Every change to one of these or its scripts. Look at all of them for each of these.
+The skills that the project wrote itself, in `<skills>/` without `criteria/`, and its own pages for any skill. Every change to one of these or its scripts. Look at all of them for each of these.
 
 - **W71**: Each statement about a script holds: when it stops, what it prints, what it locks and leaves behind. Read each script next to every sentence that names it. What a skill says of another skill's files, briefs and reports holds too.
 - **W73**: Every way through a skill reaches an end. For work-issue: new work, a follow-up, no change to the UI, a stop before building, a conflict, red CI. For review-pr: one part, all parts, no agents to start, a pull request from outside. For merge-pr: no approval, a pull request that was merged another way, and each result of its script. For any other: each case that its text or its scripts tell apart. In each, no step needs what this way skipped, and what was set up is taken down.
-
-## The audit skills
-
-`<skills>/audit/` and each `audit-<viewpoint>/`. Every change to one of them, to the criteria, or to something in the app that an item names. Look at every specialist for each of these, this one included.
-
-- **W84**: Every item can still be met or broken by the app. None asks for something that was removed or decided otherwise in `docs/`.
-- **W85**: [audit: needs all that changed since the last audit] What the app has gained since the criteria were last changed is covered.
-- **W86**: Each reason in `left-out.md` still holds: what isn't used is still not used, and what was left to another specialist is in that one's criteria. A rule of `docs/` is left out only for a reason that [Where rules go](../working-rules/where-rules-go.md#leaving-a-rule-out-of-an-audit) allows.
-- **W87**: The lines between the specialists meet. For each "belongs to", the other skill takes it. Nothing is claimed by two or refused by both.
-- **W88**: A specialist's own rule for what is a finding is no looser than that of [common.md](../audit/common.md), except that a break of a rule of `docs/`, or of an item that the specialist's skill names for this, may be a low finding without a harm to name.
