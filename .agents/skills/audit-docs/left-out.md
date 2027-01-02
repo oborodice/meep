@@ -30,7 +30,7 @@ Its own pages, read on 2027-01-02, some of them in part, and without most of tho
 - **At most five or six sentences in a paragraph**: a number says nothing about whether a paragraph can be used. W96 asks for one subject.
 - **An optional step says so first**: W35, as for any condition.
 - **Whether a list is complete**: the text alone doesn't show it. Where a list leaves out what a reader needs, W31 to W33 ask for it.
-- **How a step or a list is introduced and worded** (an imperative, the place before the action, the goal before both, a whole sentence before it): taste, where it can be followed.
+- **How a step or a list is introduced and worded** (an imperative, the goal before the action, a whole sentence before it): taste, where it can be followed. The place where a command runs is W23.
 - **Link texts that differ, begin with the important words, give a reason to follow them or warn of a download**: a wrong click costs little. Whether the target holds what the text promises is W15. Generic texts and bare addresses are the linter's.
 - **No "above" or "below"**: the reader finds the place on the same page.
 - **When a table is right, where it may stand, and how its rows, cells and headings are made; no list of one item**: taste.
