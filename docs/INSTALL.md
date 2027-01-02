@@ -115,7 +115,7 @@ See the [API reference](https://oborodice.github.io/meep/) for every endpoint. I
 
 To hear of new releases, [watch the repository](https://docs.github.com/en/subscriptions-and-notifications/get-started/configuring-notifications) for releases or follow their [feed](https://github.com/oborodice/meep/releases.atom).
 
-To update to a newer [release](https://github.com/oborodice/meep/releases), first read its release notes: before 1.0, a release may need more than this command. Then run it in your clone, with the tag of that release in place of `<tag>`. If it asks to apply new migrations, answer Yes:
+To update to a newer [release](https://github.com/oborodice/meep/releases), first read its release notes: before 1.0, a release may need more than this command. If you changed a setting or a secret in another clone, [change it here too](#deploying-again). Then run the command in your clone, with the tag of that release in place of `<tag>`. If it asks to apply new migrations, answer Yes:
 
 ```sh
 npm run update -- <tag>
@@ -132,6 +132,8 @@ npx cf workers versions list --worker meep
 ```
 
 ### Deploying again
+
+Every deploy uses the settings and both secrets of your clone. If you changed one of them in another clone, such as on a second computer, first change it here too: otherwise the deploy puts the old value back.
 
 `npm run deploy` deploys the release that your clone is at, even when another one is running. So first see which release the clone is at:
 
