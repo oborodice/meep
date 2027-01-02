@@ -6,6 +6,7 @@ The states are listed in [states.md](../audit-accessibility/states.md).
 
 - **2.1.2** (Meep): Look also at the image viewer. Only 「サインアウトしています…」 can't be left; it ends by itself.
 - **2.4.1** (Meep): The content is the memos, and the widths are the two on either side of 768px.
+- **2.4.11** (Meep): [UI.md](../../../docs/UI.md#interaction-and-accessibility) names an exception, for unfolding a long memo.
 - **M1** (Meep): On touch devices, the place is the one that [UI.md](../../../docs/UI.md#interaction-and-accessibility) says. Look also at crossing 768px, and at a memo or category that another device deletes.
 
 ## What a screen reader is given
