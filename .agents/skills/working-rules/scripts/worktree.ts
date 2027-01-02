@@ -1,6 +1,6 @@
 // git の worktree を作る。その間だけのもの(withWorktree)と、エージェントが作業する間、印を付けて残すもの
 // 入れた先のプロジェクトに同じものがあっても、スキルだけで動くように、ここにも持つ
-import { existsSync, rmSync } from "node:fs";
+import { existsSync, rmSync, writeFileSync } from "node:fs";
 import { dirname, join } from "node:path";
 import type { Shell } from "./shell.ts";
 
@@ -48,6 +48,10 @@ export function addLockedWorktree(
 ): void {
   const add = ["worktree", "add", "-q", "--lock", "--reason", reason, path, ...start];
   shell.read("git", ["-C", top, ...add]);
+  // git が無視していないプロジェクトで、元の checkout の git add に入らないように。そのプロジェクトのファイルは変えない。
+  // フォルダがないのは、偽のシェルのときだけ
+  const ignore = join(worktreesIn(top), ".gitignore");
+  if (existsSync(dirname(ignore)) && !existsSync(ignore)) writeFileSync(ignore, "*\n");
 }
 
 // top の node_modules を path に写す。リンクにすると、Vite が worktree の外のファイル(画像の縮小に使う .wasm)を配らない。

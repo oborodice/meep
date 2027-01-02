@@ -1,9 +1,11 @@
-import { existsSync, mkdtempSync, rmSync } from "node:fs";
+import { execFileSync } from "node:child_process";
+import { existsSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
-import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import { afterEach, beforeEach, describe, expect, it, onTestFinished, vi } from "vitest";
 import { fakeShell } from "./test/fake-shell.ts";
-import { copyPackages, withWorktree } from "./worktree.ts";
+import { realShell } from "./shell.ts";
+import { addLockedWorktree, copyPackages, withWorktree, worktreePath } from "./worktree.ts";
 
 describe("その間だけの worktree", () => {
   let dir: string;
@@ -44,6 +46,24 @@ describe("その間だけの worktree", () => {
     expect(() => withWorktree(shell, "/repo", "v1.2.3", dir, fail)).toThrow("build failed");
     expect(shell.ran).toEqual([add(), remove()]);
   });
+});
+
+it("残す worktree は、無視する決まりのないプロジェクトでも、元の checkout の git status に出ない", () => {
+  const top = mkdtempSync(join(tmpdir(), "worktree-"));
+  onTestFinished(() => rmSync(top, { recursive: true }));
+  const git = (...args: string[]) => execFileSync("git", args, { cwd: top, encoding: "utf8" });
+  const author = ["-c", "user.name=a", "-c", "user.email=a", "-c", "commit.gpgsign=false"];
+  git("init", "-q");
+  git(...author, "commit", "-q", "--no-verify", "--allow-empty", "-m", "a");
+  const path = worktreePath(top, "fix");
+  addLockedWorktree(realShell, top, path, "test", ["--detach"]);
+  expect(existsSync(join(path, ".git"))).toBe(true);
+  expect(git("status", "--porcelain", "--untracked-files=all")).toBe("");
+  // もうあるものは、書き換えない
+  const ignore = join(path, "../.gitignore");
+  writeFileSync(ignore, "*\n!kept\n");
+  addLockedWorktree(realShell, top, worktreePath(top, "other"), "test", ["--detach"]);
+  expect(readFileSync(ignore, "utf8")).toBe("*\n!kept\n");
 });
 
 describe("node_modules", () => {
