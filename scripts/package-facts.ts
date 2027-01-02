@@ -7,7 +7,15 @@ import { readArgs, showUsage } from "./args.ts";
 import { printFailure } from "./failure.ts";
 import { realShell, type Shell } from "./shell.ts";
 
-const USAGE = "usage: node scripts/package-facts.ts <name>";
+const USAGE = [
+  "usage: node scripts/package-facts.ts <name>",
+  "  <name>: of a package on npm, without a version, such as idb or @types/node",
+].join("\n");
+
+// npm view は、名前のほかに、版の付いた名前、フォルダ、URL 等も受け取り、空なら undefined という名前のパッケージを返す。
+// それらの答えは、ここで読む形と違うか、別のパッケージのものになり、
+// 版の付いた名前では、入れるときの指定に版が2つ並ぶ。字は、npm が名前に許すもの(大文字は、古い名前にある)
+const PACKAGE_NAME = /^(@[\w.-]+\/)?\w[\w.-]*$/;
 
 // npm view --json が返すうち、ここで読むもの
 export interface Manifest {
@@ -167,7 +175,11 @@ export function main(
   shell: Shell,
   dependabot = new URL("../.github/dependabot.yml", import.meta.url),
 ): number {
-  const read = readArgs({}, (parsed) => parsed.positionals.length === 1, args);
+  const read = readArgs(
+    {},
+    ({ positionals: [name = "", ...rest] }) => rest.length === 0 && PACKAGE_NAME.test(name),
+    args,
+  );
   if ("help" in read) return showUsage(USAGE, read);
   const { positionals } = read;
   try {

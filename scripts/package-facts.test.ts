@@ -274,16 +274,33 @@ describe("main", () => {
     expect(console.error).toHaveBeenCalledWith("failed: npm view pkg-x --json");
   });
 
-  it.each([[[]], [["pkg-x", "pkg-y"]], [["--all", "pkg-x"]]])(
-    "引数が %j なら、何も調べずに、使い方を出して 2 で終わる",
-    (args) => {
-      vi.spyOn(console, "error").mockImplementation(() => {});
-      const shell = fakeShell([]);
-      expect(main(args, shell)).toBe(2);
-      expect(shell.ran).toEqual([]);
-      expect(console.error).toHaveBeenCalledWith(
-        expect.stringContaining("usage: node scripts/package-facts.ts"),
-      );
-    },
-  );
+  it.each(["@my-scope/pkg.x", "JSONStream", "q"])("%s も、名前として調べる", (name) => {
+    vi.spyOn(console, "log").mockImplementation(() => {});
+    const view = `npm view ${name} --json`;
+    const shell = fakeShell([], { [view]: JSON.stringify({ name, version: "4.5.6" }) });
+    expect(main([name], shell)).toBe(0);
+    expect(shell.ran).toEqual([view]);
+  });
+
+  it.each([
+    [[]],
+    [["pkg-x", "pkg-y"]],
+    [["--all", "pkg-x"]],
+    [[""]],
+    [["pkg-x@1"]],
+    [["@scope/pkg-x@1.2.3"]],
+    [["@scope"]],
+    [["./pkg-x"]],
+    [["."]],
+    [["--", "-x"]],
+    [["owner/pkg-x"]],
+  ])("引数が %j なら、何も調べずに、使い方を出して 2 で終わる", (args) => {
+    vi.spyOn(console, "error").mockImplementation(() => {});
+    const shell = fakeShell([]);
+    expect(main(args, shell)).toBe(2);
+    expect(shell.ran).toEqual([]);
+    expect(console.error).toHaveBeenCalledWith(
+      expect.stringContaining("usage: node scripts/package-facts.ts"),
+    );
+  });
 });
