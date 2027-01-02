@@ -6,6 +6,8 @@ First read `.agents/project/audit-bugs/trying-out.md` in the root of the project
 
 - `await tab.reload()` shows what the device kept.
 - `await inspect.countLeftovers(tab)` counts the listeners and elements that are still there after collecting garbage. Images given with `attach` look like a leak in it: [use `paste` or `drop`](../audit/running-the-app.md#drive-it-with-a-script), and take off what each call keeps. `growthBetween` shows [what holds an element](../audit-performance/trying-out.md#memory).
+- `await inspect.watchStarted(device)`, before the page is opened, makes `await inspect.countStarted(tab)` count what `countLeftovers` doesn't: the object URLs (`urls`), the elements that an observer still watches (`observed`), and the timers that are still to run, by their time in milliseconds (`timers`). The timer that limits a request can stay after the answer, so an app that asks the server again and again always has some of that time: look at the others. Timers set while `tab.clock` is installed aren't counted.
+- Long text (B12) goes in with the clipboard: after `device.grantPermissions(["clipboard-read", "clipboard-write"])`, give it to `navigator.clipboard.writeText` in the page and press `ControlOrMeta+V` in the field. `document.execCommand("insertText")` with thousands of lines takes Chromium itself up to a minute, which looks like a freeze of the app.
 - For Svelte's warnings (B42), use the dev server.
 
 ## Typing through an IME
