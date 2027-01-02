@@ -1,6 +1,6 @@
 import { BUILD_HEADER, BUILD_ID, OUTDATED_STATUS } from "./build";
 import type { Category } from "./category";
-import type { ImageKind } from "./image";
+import { mergeImages, type ImageKind } from "./image";
 import type { Memo } from "./memo";
 import { MINUTE_MS, SECOND_MS } from "./time";
 
@@ -117,10 +117,22 @@ export function pickFields<T extends MemoInput>(
 // 送るメモの項目
 export type MemoInput = Pick<Memo, MemoField>;
 
-// メモの追加・編集で送る形。項目は全部送り、変えた項目の名前(changed)を添える。
+// メモの、変えた項目の名前(changed)。images を変えたなら、付けた・外した画像の ID(imageIds)も持つ(付けたか外したかは、メモの今の一覧にあるかで決まる)。
+// images があるのに imageIds がなければ、一覧を丸ごと変えたことにする(imageIds を知らない v0.2.0 までの版が、送信待ちに残した変更)
+export type MemoChanges = { changed: readonly MemoField[]; imageIds?: readonly string[] };
+
+// メモ(memo)に、ほかで変えたメモ(from)の、変えた項目だけを重ねる。画像は、変えた画像だけを反映する(mergeImages)
+export function withChanges(memo: Memo, from: Memo, { changed, imageIds }: MemoChanges): Memo {
+  const next = { ...memo, ...pickFields(from, changed) };
+  return changed.includes("images") && imageIds
+    ? { ...next, images: mergeImages(memo.images, from.images, imageIds) }
+    : next;
+}
+
+// メモの追加・編集で送る形。項目は全部送り、変えた項目(MemoChanges)を添える。
 // サーバは、まだないメモなら全部の項目で作り、あれば変えた項目だけを書き換える
 // (本文を触らない操作(ゴミ箱に入れる等)で、古い本文を送って、ほかの端末で直した本文を消さないように)
-export type MemoPatch = MemoInput & { changed: MemoField[] } & ChangeToken;
+export type MemoPatch = MemoInput & MemoChanges & ChangeToken;
 
 // メモ・カテゴリの変更に添える、変更ごとに違う印(UUID)。送り直すときは、同じ印で送る。
 // サーバは、もう書いた変更の送り直しなら書かない(応答だけが失われた変更で、その後のほかの端末の変更を戻さないように)
@@ -178,11 +190,11 @@ export async function getChanges(since: Since): Promise<ChangesResponse> {
   return response.json();
 }
 
-// メモを送る。changed は、変えた項目の名前(サーバは、すでにあるメモでは、この項目だけを書き換える)。
+// メモを送る。changes は、変えた項目(サーバは、すでにあるメモでは、この項目だけを書き換える)。
 // 成功すると 200 で、本文は MemoPatchResponse(置かれていない画像)
 export function patchMemo(
   { id, body, createdAt, updatedAt, trashedAt, categoryId, images }: Memo,
-  changed: readonly MemoField[],
+  { changed, imageIds }: MemoChanges,
   changeToken: string,
 ): Promise<Response> {
   return callJson(`/memos/${id}`, "PATCH", {
@@ -192,7 +204,8 @@ export function patchMemo(
     trashedAt,
     categoryId,
     images,
-    changed: [...changed],
+    changed,
+    imageIds,
     changeToken,
   } satisfies MemoPatch);
 }

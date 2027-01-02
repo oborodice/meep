@@ -1,5 +1,5 @@
 import type { IDBPObjectStore, StoreNames } from "idb";
-import { MEMO_FIELDS, type MemoField } from "../api";
+import { MEMO_FIELDS, type MemoChanges } from "../api";
 import { IMAGE_KINDS } from "../image";
 import type { Memo } from "../memo";
 import { connection, isClosed, untilDone } from "./connection";
@@ -9,7 +9,7 @@ import {
   unsavedKeys,
   type MeepDB,
   type MemoAttempt,
-  type MemoChange,
+  type QueuedMemoChange,
   type OutboxEntry,
   type OutboxOp,
   type OutboxStore,
@@ -50,20 +50,38 @@ export async function startSendingMemo(
   const [memo, entry] = await Promise.all([tx.objectStore("memos").get(id), outbox.get(id)]);
   if (!memo || entry?.op !== "patch") return undefined;
 
-  const { token, changed, attempt } = entry;
+  const { token, changed, imageIds } = entry;
+  const attempt = attemptOf(entry);
   if (attempt && attempt.changed.length > 0)
     return { ...attempt, memo, hasNewer: attempt.token !== token };
   try {
-    await untilDone(tx, () => outbox.put({ ...entry, attempt: { token, changed } }));
+    await untilDone(tx, () => outbox.put({ ...entry, attempt: { token, changed, imageIds } }));
   } catch (error) {
     // 覚えられなくても(容量の不足等)送る。止めると、空きができるまで何も送れなくなるため
     console.error(error);
   }
-  return { token, changed, memo, hasNewer: false };
+  return { token, changed, imageIds, memo, hasNewer: false };
 }
 
-function without(fields: readonly MemoField[], removed: readonly MemoField[]): MemoField[] {
-  return fields.filter((field) => !removed.includes(field));
+// 送りかけた変更。画像ごとに覚えない古いタブが送りかけて届かないと、attempt からだけ imageIds が抜けるため、補う
+// (抜けたままだと、一覧を丸ごと変えたことになる。token が同じ間しか補えないため、積み直すときも、これで読む)
+function attemptOf({ token, imageIds, attempt }: QueuedMemoChange & { token: string }) {
+  return attempt?.token === token
+    ? { ...attempt, imageIds: attempt.imageIds ?? imageIds }
+    : attempt;
+}
+
+// changes から、removed にある項目を外す。画像は1枚ずつ外し、残る画像があれば、images も残す(removed が一覧を丸ごと変えたものなら、全部外す)。
+// changes の方だけが丸ごとなら、images を残す(画像ごとに覚えない古いタブが積み直したもので、ほかにどの画像を変えたかが分からないため)
+function without(changes: MemoChanges, removed: MemoChanges): MemoChanges {
+  const imageIds = removed.changed.includes("images")
+    ? changes.imageIds?.filter((id) => removed.imageIds?.includes(id) === false)
+    : changes.imageIds;
+  const keepsImages = changes.imageIds ? !!imageIds?.length : removed.imageIds !== undefined;
+  const changed = changes.changed.filter(
+    (field) => !removed.changed.includes(field) || (field === "images" && keepsImages),
+  );
+  return { changed, imageIds };
 }
 
 // 送り終えた変更を、送信待ちから消す。送っている間・送りかけた後に積み直されていたら(token が違えば)、
@@ -77,8 +95,8 @@ export async function removeOutboxEntry({
   if (current?.token === token) await tx.store.delete(id);
   else if (current?.op === "patch" && current.attempt?.token === token) {
     const { attempt, ...newer } = current;
-    const changed = without(current.changed, attempt.changed);
-    await (changed.length > 0 ? tx.store.put({ ...newer, changed }) : tx.store.delete(id));
+    const left = without(current, attempt);
+    await (left.changed.length > 0 ? tx.store.put({ ...newer, ...left }) : tx.store.delete(id));
   }
   await tx.done;
 }
@@ -210,14 +228,22 @@ export async function requeueImages(ids: readonly string[]): Promise<boolean> {
   return untilDone(tx, queue);
 }
 
-// まだ送り終えていない前の変更(current)に、今回変えた項目を足し合わせる。前が削除・なしなら、今回の分だけ
-export function mergeChange(current: OutboxEntry | undefined, changed: MemoField[]): MemoChange {
-  if (current?.op !== "patch") return { changed };
-  const { attempt } = current;
+// まだ送り終えていない前の変更(current)に、今回変えた項目を足し合わせる。前が削除・なしなら、今回の分だけ。
+// 前の変更が、画像の一覧を丸ごと変えたもの(MemoChanges)なら、今回変えた画像も、その丸ごとに含める
+export function mergeChange(
+  current: OutboxEntry | undefined,
+  changes: MemoChanges,
+): QueuedMemoChange {
+  if (current?.op !== "patch") return { ...changes, imageIds: changes.imageIds ?? [] };
+  const attempt = attemptOf(current);
+  const { changed } = changes;
+  const replacesAll = current.changed.includes("images") && !current.imageIds;
+  const imageIds = replacesAll ? undefined : (changes.imageIds ?? []);
   return {
     changed: MEMO_FIELDS.filter(
       (field) => current.changed.includes(field) || changed.includes(field),
     ),
-    ...(attempt && { attempt: { ...attempt, changed: without(attempt.changed, changed) } }),
+    imageIds: imageIds && [...new Set([...(current.imageIds ?? []), ...imageIds])],
+    ...(attempt && { attempt: { ...attempt, ...without(attempt, { changed, imageIds }) } }),
   };
 }

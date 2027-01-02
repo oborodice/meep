@@ -7,6 +7,8 @@ import {
   getAllMemos,
   getImage,
   getOutbox,
+  getUnsaved,
+  keepUnsaved,
   onQueued,
   onWriteFailed,
   putCategory,
@@ -14,6 +16,7 @@ import {
   putReceivedImage,
   removeOutboxEntry,
   requeueImages,
+  takeUpUnsaved,
 } from "../db";
 import { category } from "../test/categories";
 import {
@@ -142,12 +145,13 @@ describe("書き込みと送信待ち", () => {
   });
 });
 
-describe("変えた項目(送信待ちの changed)", () => {
-  async function changed(): Promise<MemoField[] | undefined> {
-    const [entry] = await getOutbox();
-    return entry?.op === "patch" ? entry.changed : undefined;
-  }
+// 最初の送信待ちの、変えた項目
+async function changed(): Promise<readonly MemoField[] | undefined> {
+  const [entry] = await getOutbox();
+  return entry?.op === "patch" ? entry.changed : undefined;
+}
 
+describe("変えた項目(送信待ちの changed)", () => {
   it("新しいメモは、全部の項目を変えたとする(サーバにまだないため)", async () => {
     await saveMemo(memo("a"));
     expect(await changed()).toEqual(MEMO_FIELDS);
@@ -178,6 +182,54 @@ describe("変えた項目(送信待ちの changed)", () => {
     expect(await changed()).toEqual([]);
     await saveMemo(memo("a", "a", { images: [memoImage("x"), memoImage("y")] }));
     expect(await changed()).toEqual(["images"]);
+  });
+});
+
+describe("変えた画像(送信待ちの imageIds)", () => {
+  async function imageIds(): Promise<readonly string[] | undefined> {
+    const [entry] = await getOutbox();
+    return entry?.op === "patch" ? entry.imageIds : undefined;
+  }
+  const withImages = (...ids: string[]) => memo("a", "a", { images: ids.map(memoImage) });
+
+  it("送る前に続けて付けた・外した画像を、全部覚える(ほかの項目を直しても残る)", async () => {
+    await saveMemoSent(withImages("x", "y"));
+    await saveMemo(withImages("y", "z"));
+    await saveMemo(withImages("z"));
+    await saveMemo({ ...withImages("z"), trashedAt: 5 });
+    expect(await imageIds()).toEqual(["x", "z", "y"]);
+  });
+
+  // 覚えたことがなくなると、一覧を丸ごと変えたことになり、ほかの端末の画像を消す
+  it("閉じる前に残した本文を重ねても、変えた画像を覚えたままにする", async () => {
+    await applyRemoteMemos([], 1);
+    await saveMemoSent(withImages());
+    await saveMemo(withImages("x"));
+    keepUnsaved({ store: "memos", id: "a", text: "打った", updatedAt: 2 });
+    await vi.waitFor(async () => expect(await getUnsaved()).toHaveLength(1));
+    await takeUpUnsaved("memos");
+    expect(await changed()).toEqual(["body", "updatedAt", "images"]);
+    expect(await imageIds()).toEqual(["x"]);
+  });
+
+  it("新しいメモでは、付いている画像を全部覚える", async () => {
+    await saveMemo(withImages("x", "y"));
+    expect(await imageIds()).toEqual(["x", "y"]);
+  });
+});
+
+describe("変えた画像だけの保存(putMemo の imageIds)", () => {
+  const images = (...ids: string[]) => memo("a", "a", { images: ids.map(memoImage) });
+  const stored = async () => (await getMemo("a"))?.images.map(({ id }) => id);
+
+  // 受け取り・ほかのタブの保存が、先に端末に書いたとき
+  it("古い一覧に付け足して保存しても、先に端末に届いていた画像を、中身も残し、外したとも送らない", async () => {
+    await saveMemoSent(images("x", "other"));
+    await putReceivedImage("a", "other", "large", new Blob(["o"]));
+    await putMemo(images("x", "mine"), ["images"], [], ["mine"]);
+    expect(await stored()).toEqual(["x", "other", "mine"]);
+    expect(await getImage("other", "large")).toBeDefined();
+    expect(await getOutbox()).toMatchObject([{ changed: ["images"], imageIds: ["mine"] }]);
   });
 });
 

@@ -1,4 +1,5 @@
-import { MEMO_FIELDS, pickFields, type MemoField } from "../api";
+import { MEMO_FIELDS, withChanges, type MemoChanges, type MemoField } from "../api";
+import { changedImageIds } from "../image";
 import type { Memo } from "../memo";
 import { connection, getByIds, readImages } from "./connection";
 import { dropDraft } from "./drafts";
@@ -16,18 +17,19 @@ export function getMemosByIds(ids: readonly string[]): Promise<Memo[]> {
   return getByIds("memos", ids);
 }
 
-// 前に端末にあったメモ(before)から、変わった項目の名前。端末になかった(新しいメモ)なら全部
-function changedFields(before: Memo | undefined, after: Memo): MemoField[] {
-  if (!before) return [...MEMO_FIELDS];
-  return MEMO_FIELDS.filter((field) =>
-    field === "images"
-      ? JSON.stringify(before.images) !== JSON.stringify(after.images)
-      : before[field] !== after[field],
+// 前に端末にあったメモ(before)から変わった項目。端末になかった(新しいメモ)なら全部
+function changesFrom(before: Memo | undefined, after: Memo): MemoChanges {
+  const imageIds = changedImageIds(before?.images ?? [], after.images);
+  if (!before) return { changed: MEMO_FIELDS, imageIds };
+  const changed = MEMO_FIELDS.filter((field) =>
+    field === "images" ? imageIds.length > 0 : before[field] !== after[field],
   );
+  return { changed, imageIds };
 }
 
 // メモを保存する。fields は手元で変えた項目で、端末の今の行に、その項目だけを重ねて書く(省くと全部)。
-// 変えていない項目は今の行のまま残す(保存より先に、受け取りがほかの端末の変更を書いていても、古い値で戻さないように)。
+// imageIds は、そのうち付けた・外した画像の ID で、画像は、これだけを重ねる(省くと、一覧を丸ごと)。
+// 変えていない項目・画像は今の行のまま残す(保存より先に、受け取りがほかの端末の変更を書いていても、古い値で戻さないように)。
 // 端末になければ、全部の項目を渡したとき(新しいメモ)だけ、メモをそのまま書く。一部の項目だけなら、ほかのタブや受け取りで
 // 消された後のため、何も書かない(書くと消したメモが戻り、まだ送っていない削除も送信待ちから消えて、どの端末でも戻るため)。
 // サーバから受け取り終えるまでは、消されたとは限らないため、失敗とする(assertReceived)。
@@ -43,6 +45,7 @@ export function putMemo(
   memo: Memo,
   fields: readonly MemoField[] = MEMO_FIELDS,
   added: readonly AttachedImage[] = [],
+  imageIds?: readonly string[],
 ): Promise<PutMemoResult> {
   const stored = readImages(added);
   return writeWithOutbox(
@@ -57,16 +60,16 @@ export function putMemo(
       // 消された後でも消す(残すと、サインアウトが、送れていないものとして数える)
       if (fields.includes("body")) await dropUnsaved(stores.meta, memo.id);
       if (isGone) return null;
-      const next = before ? { ...before, ...pickFields(memo, fields) } : memo;
+      const next = before ? withChanges(before, memo, { changed: fields, imageIds }) : memo;
       await dropRemovedImages(stores, before?.images ?? [], next.images);
       await addImages(stores, addedRows);
       if (!before) await dropDraft(stores, memo.id, next.images);
       await memos.put(next);
-      return { next, changed: changedFields(before, next) };
+      return { next, changes: changesFrom(before, next) };
     },
     (written, current) =>
       written
-        ? { store: "memos", op: "patch", ...mergeChange(current, written.changed) }
+        ? { store: "memos", op: "patch", ...mergeChange(current, written.changes) }
         : undefined,
   ).then((written): PutMemoResult => {
     if (written === null) return { kind: "gone" };

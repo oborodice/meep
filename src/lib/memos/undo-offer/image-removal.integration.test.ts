@@ -6,7 +6,6 @@ import { memoImage } from "#shared/test/memo";
 import { stubBrowser, type Browser } from "../../../test/browser";
 import { attached } from "../../../test/images";
 import { idle, useFakeClock, advanceClock } from "../../../test/clock";
-import { watchMemoWrites } from "../../../test/watch-memo-writes";
 import { writtenAt } from "../../../test/written-at";
 import { findById } from "../../by-id";
 
@@ -168,7 +167,7 @@ describe("外した画像を元に戻す", () => {
     expect(memos.removedImages).toBeNull();
   });
 
-  it("画面を閉じる・読み込み直すときは、保存せずに隠したままにし、取り消しは終える(次に開いて受け取るまで送れず、その間にほかの端末で付いた画像を消すため)", async () => {
+  it("画面を閉じる・読み込み直すときは、保存せずに隠したままにし、取り消しは終える(ほかの端末で消された本文や画像が分からず、外すとメモが空になることがあるため)", async () => {
     const { memos, getMemo, getOutbox } = await loadWith();
     memos.removeImage("b", "i2");
     browser.dispatch("pagehide");
@@ -308,13 +307,11 @@ describe("外した画像を元に戻す", () => {
     });
 
     it("その間にほかの端末で付いた画像は残す", async () => {
-      const { memos, getMemo } = await reloaded([I1, I2], "本文", (memos) =>
+      const { memos, getMemo, applyRemoteMemos } = await reloaded([I1, I2], "本文", (memos) =>
         memos.removeImage("b", "i2"),
       );
-      memos.applyOutsideChanges({
-        saved: [{ ...writtenAt("b", 2, "本文"), images: [I1, I2, I3] }],
-        deleted: [],
-      });
+      const arrived = { ...writtenAt("b", 2, "本文"), images: [I1, I2, I3], deletedAt: null };
+      await memos.applyReceived(await applyRemoteMemos([arrived], 1), false);
       await memos.finishRemoval();
       await idle();
       expect((await getMemo("b"))!.images).toEqual([I1, I3]);
@@ -578,38 +575,31 @@ describe("外した画像を元に戻す", () => {
       ["", false],
       ["(1枚を端末に書けなくても、書けなかった画像を指さない)", true],
     ])(
-      "上限の枚数を外して付け直したら、書き終えるまでも、上限を超えて保存しない%s",
+      "上限の枚数を外して付け直したら、書き終えた後に、外した画像を本当に外す%s",
       async (_, fails) => {
         const { memos, getMemo, helpers } = await loadWith(N(MAX_IMAGES), "");
         for (const { id } of N(MAX_IMAGES)) memos.removeImage("b", id);
-        const saved: number[] = [];
         if (fails) {
           silenceErrors();
           helpers.failImageWrites("x");
         }
-        watchMemoWrites("b", ({ images }) => saved.push(images.length));
         memos.addImages("b", fails ? [attached("x"), attached("y")] : [attached("x")]);
         expect(memos.removedImages).toBeNull();
         await idle();
-        expect(saved.length).toBeGreaterThan(0);
-        expect(Math.max(...saved)).toBe(1);
         expect((await getMemo("b"))!.images).toEqual(inList(memos, "b")!.images);
         expect(imageIds(memos)).toHaveLength(1);
       },
     );
 
-    it("付け直した画像の1枚を端末に書けず、メモを書き直す前に、ほかのメモの画像を外しても、上限を超えて保存しない", async () => {
-      const { memos, helpers } = await loadWith(N(MAX_IMAGES), "");
+    it("付け直した画像の1枚を端末に書けず、メモを書き直す前に、ほかのメモの画像を外しても、付け直した画像だけを残す", async () => {
+      const { memos, getMemo, helpers } = await loadWith(N(MAX_IMAGES), "");
       for (const { id } of N(MAX_IMAGES)) memos.removeImage("b", id);
       silenceErrors();
       helpers.failImageWrites("x");
-      const saved: number[] = [];
-      watchMemoWrites("b", ({ images }) => saved.push(images.length));
       memos.addImages("b", [attached("x"), attached("y")]);
       memos.removeImage("a", "a1");
       await idle();
-      expect(saved.length).toBeGreaterThan(0);
-      expect(Math.max(...saved)).toBe(1);
+      expect((await getMemo("b"))!.images).toHaveLength(1);
     });
 
     it("代わりに付けた画像を書いている間に、ほかのメモの画像を外しても、その取り消しは出したまま", async () => {
@@ -681,6 +671,17 @@ describe("外した画像を元に戻す", () => {
       await idle();
       expect(memos.trashed[0].images.map(({ id }) => id)).toEqual(added);
       expect((await getMemo("b"))!.images).toEqual(memos.trashed[0].images);
+    });
+
+    // いくつかの端末で付けた画像が合わさると、上限を超える
+    it("上限を超えて付いていた画像を、全部外してゴミ箱に入れたら、画像ごと入れる", async () => {
+      const { memos, getMemo, UNDO_OFFER_MS } = await loadWith(N(MAX_IMAGES + 1), "");
+      for (const { id } of N(MAX_IMAGES + 1)) memos.removeImage("b", id);
+      await advanceClock(UNDO_OFFER_MS);
+      expect(memos.trashEmptied("b")).toBe(true);
+      await idle();
+      expect(memos.trashed[0].images).toEqual(N(MAX_IMAGES + 1));
+      expect((await getMemo("b"))!.images).toEqual(N(MAX_IMAGES + 1));
     });
 
     it("上限の枚数を外して付け直し、書き終える前にゴミ箱に入れても、上限を超えない", async () => {

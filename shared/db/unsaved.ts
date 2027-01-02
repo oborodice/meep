@@ -106,7 +106,11 @@ async function takeUpBody(id: string, removesEmpty: boolean): Promise<boolean> {
     (done, current) => {
       if (!done) return undefined;
       if (done === "removed") return { store: "memos", op: "delete" };
-      return { store: "memos", op: "patch", ...mergeChange(current, ["body", "updatedAt"]) };
+      return {
+        store: "memos",
+        op: "patch",
+        ...mergeChange(current, { changed: ["body", "updatedAt"] }),
+      };
     },
   );
   return done !== undefined;

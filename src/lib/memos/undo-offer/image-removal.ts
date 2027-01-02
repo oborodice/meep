@@ -74,11 +74,15 @@ export function connectImageRemoval({
   }
 
   // 外した画像を、もう元に戻せないようにする(ほかのメモの画像を外した・メモをゴミ箱に入れた)。外すとメモが空になるなら、画像をメモに戻す。
-  // 付け直した画像と合わせて上限を超えるなら、もう元に戻せなかった分は戻さずに外す(上限を超えると、送れなくなるため)
+  // 付け直した画像と合わせて上限を超えるなら、もう元に戻せなかった分は戻さずに外す(付け直した分だけが残るように)。
+  // 残るものがなければ、外さない(ほかの端末の画像と合わさって、上限を超えていたメモ)
   function endRemoval(): void {
     commitRemoved();
     const memo = removedMemo();
-    if (memo && memo.images.length > MAX_IMAGES) setImages(memo, removed.restorable(memo));
+    if (memo && memo.images.length > MAX_IMAGES) {
+      const restorable = removed.restorable(memo);
+      if (restorable.length > 0) setImages(memo, restorable);
+    }
     removed.clear();
   }
 
@@ -128,7 +132,7 @@ export function connectImageRemoval({
     },
 
     // 画面がなくなる(閉じる・読み込み直す)前。外した画像は、控えだけを残し、次に開いて、サーバの変更を受け取った後に外す。
-    // ここで外すと、オフラインで閉じたときに、送るのがずっと後になり、その間にほかの端末で付いた画像を、古い並びで消すため(画像の並びは、丸ごと送る)
+    // ここで外すと、オフラインで閉じたときに、ほかの端末で本文や残りの画像が消されていても分からず、メモが空になることがあるため
     postponeRemoval(): void {
       removed.endOffer();
       removalWaits = removed.memoId !== null;
@@ -144,7 +148,7 @@ export function connectImageRemoval({
       removed.add(id, imageId);
     },
 
-    // 閉じる前に外した画像を、本当に外す。サーバの変更を受け取り終えてから呼ぶ(sync.ts。受け取る前だと、ほかの端末で付いた画像を、古い並びで消すため)。
+    // 閉じる前に外した画像を、本当に外す。サーバの変更を受け取り終えてから呼ぶ(sync.ts。理由は postponeRemoval)。
     // まだ重ねていない本文(ほかのタブがカードを使っている等)があれば、次に受け取り終えるまで待つ(本文が消されていると、外した後に重なって、画像ごと失うため)
     async finishRemoval(): Promise<void> {
       if (!removalWaits) return;

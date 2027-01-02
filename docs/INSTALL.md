@@ -204,7 +204,8 @@ The devices don't notice that the database went back. What reached the server af
 Before you set it back:
 
 1. On every device you can reach, open Meep and press 「同期」. Do this last on the device that you will send the memos from again.
-2. Leave Meep open on that device and close it on the others. Write nothing until the database is back.
+2. On that device, download each image that was added to an older memo since the time that you go back to: these have to be added again below.
+3. Leave Meep open on that device and close it on the others. Write nothing until the database is back.
 
 Then, in your clone, list the latest changes, set the database back, and see which number it is at now:
 
@@ -225,7 +226,7 @@ The memos and categories in the list whose `seq` is higher than that `value` hav
 
 Everything else since that time is undone. Memos deleted or moved to the trash or another category are back where they were, and those taken out of the trash are in it again. Images that you removed may be back.
 
-If you have already set the database back without the first steps, compare each device with a private window before you sign out on it. For what is missing or older on the server, do steps 3 to 6 below on that device.
+If you have already set the database back without the first steps, compare each device with a private window before you sign out on it. For what is missing or older on the server, do steps 3 to 6 below on that device. Download the images that the server lacks there before you take it offline.
 
 Once the database is back:
 
@@ -235,7 +236,8 @@ Once the database is back:
 4. On another device, sign in to Meep in a private window, which shows what the server has. If memos that you want to keep are back in its trash, take them out before 19:00 UTC: the daily job then deletes again those that went in more than 30 days ago. With only one device, do this once you are online again in step 6.
 5. On the device that you left open, take the memos out of the trash that you wrote or edited since that time and want to keep, and send them again like those in the list.
    - Leave out memos and categories that are damaged on that device: sending them would put the damage back.
-   - To send a memo again, add a space at its end. If it has images, also add any image and remove it again. A memo with 10 images takes no more: there, also download one, remove it and add it again.
+   - To send a memo again, add a space at its end. If the server doesn't have the memo, its images go with it.
+   - If the server has the memo, remove each image that was added to it since that time, and add the downloaded file instead. An image that you leave as it is isn't sent again, and is gone from this device too once it receives the memo or you sign out. If the memo takes no more images, because it holds 10 or more, put the files in a new memo.
    - To send a category again, change its name, then change it back.
 6. Go online and press 「同期」. Then check in the private window that nothing is missing or older there than on the open device.
 7. On every device, sign out from the menu and sign in again, on the one that you left open last. If a device asks you to sign in first, do both after that. Do this also on a device that you open only later.
@@ -248,7 +250,7 @@ If you ever delete the D1 database and create it again, its memos are gone and e
 
 1. Sign in on every device before you send anything. This sends the changes that a device hadn't sent yet.
 2. Send every memo and category that you want to keep, each from the device that has its newest version. To send a memo, add a space at its end: its images go with it. To send one that is in the trash, take it out. To send a category, change its name, then change it back.
-3. Sign in to Meep in a private window, which shows what the server has, and check that nothing is missing or older there than on your devices. If a memo lacks images there that a device still has, add any image to it on that device and remove it again, which sends them. If it has 10 images, do as in step 5 [above](#setting-the-d1-database-back).
+3. Sign in to Meep in a private window, which shows what the server has, and check that nothing is missing or older there than on your devices. If a memo lacks images there that a device still has, download each of them on that device, remove it and add it again.
 4. On every device, sign out from the menu and sign in again. The app says that the memos stay on the server when you sign out; here only those that you sent do.
 
 Signing out clears the device's copy of the memos, along with how far it has synced. Without that, the device keeps asking only for changes newer than what it already has, so it stops receiving changes without noticing.

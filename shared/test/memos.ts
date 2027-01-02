@@ -27,7 +27,7 @@ export function deletedMemo(id: string): RemoteMemo {
 }
 
 // 送信待ちの形(印は積むたびに変わるため、UUID ならよい。時刻は積んだときで決まるため、何でもよい)。省くとメモの送信待ち。
-// メモの patch の変えた項目も、何でもよい(確かめるテストは、changed を自分で確かめる)
+// メモの patch の変えた項目と画像も、何でもよい(確かめるテストは、changed・imageIds を自分で確かめる)
 // 送信待ちで何をするかは、置き場所に合うものだけを渡せる(メモに put を渡す等の間違いを、型チェックで見つける)
 export function entry(id: string, op: "patch" | "delete"): object;
 export function entry(id: string, op: "put", store: "categories" | "images"): object;
@@ -39,7 +39,7 @@ export function entry(id: string, op: OutboxEntry["op"], store: OutboxEntry["sto
     op,
     token: expect.stringMatching(UUID),
     queuedAt: expect.any(Number),
-    ...(op === "patch" && { changed: expect.any(Array) }),
+    ...(op === "patch" && { changed: expect.any(Array), imageIds: expect.any(Array) }),
   };
 }
 
@@ -121,6 +121,18 @@ export function failImageWrites(...ids: string[]): void {
   ) {
     return Reflect.apply(fails(args[0]) ? abortAfter("put") : originals.put, this, args);
   });
+}
+
+// 画像の付いたメモ(id)の書き込みを、戻すまで全て失敗させる(画像のないメモは書ける)
+export function failWritesOfMemoWithImages(id: string): () => void {
+  const fails = (value: Partial<Memo>) => value.id === id && !!value.images?.length;
+  const spy = vi.spyOn(IDBObjectStore.prototype, "put").mockImplementation(function (
+    this: IDBObjectStore,
+    ...args
+  ) {
+    return Reflect.apply(fails(args[0]) ? abortAfter("put") : originals.put, this, args);
+  });
+  return () => spy.mockRestore();
 }
 
 // メモの保存と受け取りだけを、全て失敗させる(カテゴリと、打った文字だけを残す書き込み(keepUnsaved)は書ける)。

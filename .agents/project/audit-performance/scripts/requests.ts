@@ -89,6 +89,7 @@ export function measuredRequests(last: number, passphrase: string): Measured[] {
         images: [
           { id: imageId(FIRST_NOT_USED + n), width: 1600, height: 1200, type: "image/webp" },
         ],
+        imageIds: [imageId(FIRST_NOT_USED + n)],
       }),
     ),
     change("delete a memo for good", (n) => ({

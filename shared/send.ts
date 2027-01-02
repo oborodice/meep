@@ -168,8 +168,8 @@ async function send(entry: OutboxEntry): Promise<boolean> {
   if (entry.op !== "patch") return settle(entry, await request(entry));
   const sending = await startSendingMemo(entry.id);
   if (!sending) return false;
-  const { memo, token, changed, hasNewer } = sending;
-  const requeued = await settle({ ...entry, token }, await api.patchMemo(memo, changed, token));
+  const { memo, token, hasNewer } = sending;
+  const requeued = await settle({ ...entry, token }, await api.patchMemo(memo, sending, token));
   // 前に送りかけた変更を片付けたら、その後の変更を続けて送る
   const requeuedByNewer = hasNewer && (await send(entry));
   return requeued || requeuedByNewer;
