@@ -1,6 +1,6 @@
 # Performance: with the tools in round brackets
 
-The platform is Cloudflare: the limit for a request is Workers' CPU time, and those for a day are Workers' requests and D1's rows. The database is IndexedDB on the device and D1 on the server, and files are stored in R2.
+Where the platform is Cloudflare, the limit for a request is Workers' CPU time, and those for a day are Workers' requests and D1's rows. There, the database on the server is D1, and files are stored in R2. On the device, it is IndexedDB.
 
 ## Part 1: opening the app
 

@@ -18,7 +18,7 @@ What is said here of `docs/` holds for the project's documents wherever they are
 
 A pull request needs a smoke test when it mainly changes one of these:
 
-- a skill, its scripts or its file in `.agents/project/`, this one included; the [criteria](../criteria/SKILL.md) only when more changes than a new or reworded item
+- a skill, its scripts or its file in `.agents/project/`, this one included; the [criteria](../criteria/SKILL.md) only when more changes than single items: a heading, which items a reader gets, or how they are read
 - AGENTS.md
 - a rule or step in `docs/` that agents follow whatever the issue is about, such as how to run the checks
 
@@ -56,4 +56,6 @@ Tell whoever works there to put `<your folder>/bin` first in PATH, in every shel
 
 ## 4. Post the result
 
-Post it as a comment on the pull request, once that is open, and name there each change that the run didn't use. Each remark of the agent ends in one of three places: fixed in the pull request, in an issue, or answered in that comment with the reason why it needs neither. What is [private or in doubt](../working-rules/private-findings.md) goes in none of them: the comment gives only the number of such findings.
+Post it as a comment on the pull request, once that is open. Name there the commit that was tried, and each change that the run didn't use. Each remark of the agent ends in one of three places: fixed in the pull request, in an issue, or answered in that comment with the reason why it needs neither. What is [private or in doubt](../working-rules/private-findings.md) goes in none of them: the comment gives only the number of such findings.
+
+What changes after the result is tried again only when it changes a step that an agent follows or what a script does. Otherwise a line in that comment says what changed and why it needs no trial.

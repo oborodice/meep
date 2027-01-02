@@ -14,7 +14,7 @@ A mistake that is there now and needs a failed request or several devices, tabs 
 
 - `node scripts/break-check.ts --list <your folder>/breaks.json` tries the list (step 3). What no test caught is `NOT CAUGHT`. `caught` lists which tests failed or, when the break made none fail, the errors that none of them caught. A break that hung is printed as `caught` too, with the test file that hung.
 - `node scripts/break-check.ts --help` shows the form of the list.
-- All tests, the type check and the lint (step 4) are `npx vitest run`, `npm run check` and `npm run lint`.
+- All tests, the type check and the lint (step 4) are `npx vitest run`, `npm run check` and `npm run lint`. What else CI runs, such as `npm run build` and `scripts/check-build.ts`, stands in [`ci.yml`](../../.github/workflows/ci.yml).
 - The folders for `--tests` (step 5) are `src/,shared/,sw/`, `worker/,shared/` or `scripts/,.agents/`.
 - One break takes about ten seconds with the file's own tests, and with every test from over one minute to more than six, depending on the machine. A list in which something fails adds a run of all its tests without a break, sometimes more, as `--help` says.
 
