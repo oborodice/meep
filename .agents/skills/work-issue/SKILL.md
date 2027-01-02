@@ -13,10 +13,11 @@ You get an issue number or a description of what to fix, and for a follow-up als
 
 The fix of a severe security flaw follows [its own page](severe-flaw.md), which replaces every step below that pushes, opens a pull request or posts, and names what else differs. Read it before step 1; for any other work, leave it unread.
 
-Two cases change some of the steps. Read what differs before step 1:
+Three cases change some of the steps. Read what differs before step 1:
 
 - You were given a description instead of an issue number, or a pull request that names no issue: [Without an issue](#without-an-issue).
 - Whoever you work for can't push to the project's own repository, or `git remote -v` shows a fork of it, as `origin` or under the name `fork`: [From a fork](#from-a-fork), before you rename a remote, push or open anything.
+- The project lacks any of these: tests, a type check, a lint, CI or GitHub: [What a project lacks](../working-rules/SKILL.md#what-a-project-lacks). Without GitHub, step 5 still has you write the body, since the reviewers read it, and [review-pr](../review-pr/SKILL.md#1-find-out-what-to-read) says how a review goes without `origin`.
 
 Follow the project's AGENTS.md throughout, if it has one, and the documents that it points at for each kind of change. `docs/` stands below for the folder that holds the project's documents, whatever its name. [Language](../working-rules/records.md#language) says which language each text is in.
 
@@ -100,7 +101,7 @@ If the change alters the UI, take the "before" screenshots now (see [Screenshots
 
 ## 4. Implement and test
 
-Implement the change and its tests. When it grows beyond what you weighed in [step 1](#1-read-the-record), here or through what the reviews of step 5 find, weigh it again. When it is no longer worth it, go back to the smaller change if that still solves the reported problem; otherwise it is a question, as in step 1.
+Implement the change and its tests, or where the project has none, check it as [What a project lacks](../working-rules/SKILL.md#what-a-project-lacks) says. When it grows beyond what you weighed in [step 1](#1-read-the-record), here or through what the reviews of step 5 find, weigh it again. When it is no longer worth it, go back to the smaller change if that still solves the reported problem; otherwise it is a question, as in step 1.
 
 - Before you build a way that nothing settles yet, also one that the issue or the plan proposes, follow [Choosing a way](../working-rules/SKILL.md#choosing-a-way).
 - When the change fixes a mistake, finish the search for the same one elsewhere ([step 1](#1-read-the-record)) before you answer the headings below: a further place can concern more of them.
@@ -191,7 +192,7 @@ Finish the body in the file that [step 5](#5-review) names, and run `node <skill
   - It first names each file that needs a reason for its [length](../criteria/refactoring.md#size) (C84), without stopping, also when the body already gives it.
   - Git refuses the push ("stale info") when the branch on GitHub holds commits that this clone hasn't fetched: someone else pushed there. Any fetch in this clone, another agent's too, lets the next push overwrite them without a word. So run `git fetch --prune origin`, read them (`git log HEAD..origin/<branch>`, which also lists your own as they were before a rebase: leave those out) and take them over before you run the script again, or end with the report when someone is still at work there.
   - When `origin/<branch>` is gone after that fetch, the branch was deleted on GitHub, and the script can push it anew, with `--make-public` in a clone that didn't make the branch.
-- It waits for CI, as far as the project [has one](../working-rules/SKILL.md#running-the-skills-scripts), and prints the URL and the checks. CI can take ten minutes, so give the command a long timeout. When the required checks pass, it unlocks the worktree (step 2). A pull request into another branch than `main` has no required checks, so there all of them count.
+- It waits for CI, as far as the project [has one](../working-rules/SKILL.md#what-a-project-lacks), and prints the URL and the checks. CI can take ten minutes, so give the command a long timeout. When the required checks pass, it unlocks the worktree (step 2). A pull request into another branch than `main` has no required checks, so there all of them count.
 - The title is the commit subject when there is one commit, else a summary in the same style.
 
 In a follow-up:
@@ -204,6 +205,7 @@ In a follow-up:
 Beyond what the template asks for, the body holds:
 
 - "Decisions": when the change adds a file, a state or a special case, what that costs from now on and why it is worth it, in a line.
+- "Decisions" also holds what you [recommend](../working-rules/SKILL.md#what-a-project-lacks) to a project that lacks tests, a type check, a lint or CI. It gets no issue of its own.
 - "Checked": the number of review rounds, those of earlier runs included, what they found in a line, and whether the last one found nothing; and, when the change touches what the page shows or loads, the warnings and errors that the browser then gives.
 - "Left": first, when the base isn't `main`, the pull request that has to be merged before this one. Then items from capped review rounds and follow-ups, each with its issue link (step 9). A [smoke test](../smoke-test/SKILL.md) that the change needs and you couldn't make, with the steps it should pass through.
 

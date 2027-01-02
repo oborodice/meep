@@ -1,6 +1,6 @@
 ---
 name: working-rules
-description: The rules that an agent's work follows whichever skill it uses, such as how to divide changes into commits and pull requests, and what goes in commit messages, pull requests, issues, comments and reports, in which language, when to look at guides and other projects before choosing a way, and which security findings stay out of all that is public. For agents and the other skills to read, not for a person to start. Use before fixing a mistake, before writing any of these, before choosing or proposing a way to do something that nothing settles yet, or before starting another agent, unless another skill has already led you to the page you need.
+description: The rules that an agent's work follows whichever skill it uses, such as how to divide changes into commits and pull requests, and what goes in commit messages, pull requests, issues, comments and reports, in which language, when to look at guides and other projects before choosing a way, what to do where a project lacks what a step needs, such as tests, CI or GitHub, and which security findings stay out of all that is public. For agents and the other skills to read, not for a person to start. Use before fixing a mistake, before writing any of these, before choosing or proposing a way to do something that nothing settles yet, or before starting another agent, unless another skill has already led you to the page you need.
 user-invocable: false
 ---
 
@@ -36,6 +36,16 @@ The skills, and what their scripts print, name a script as in `node <skills>/wor
     - `yaml`: `since-releases.ts` reads a description of the API in YAML with it.
   - Code without an error in it. The lists name a file that can't be read as left out: read it yourself. `breaks.ts` and `texts.ts` stop at it, so run them again on the others.
   - `package.json` and `tsconfig.json`: the other names under which its files are imported, such as `@/…`.
+
+## What a project lacks
+
+Steps of the skills use tests, a type check, a lint, CI or GitHub, and a project may have only some of these. Only what it doesn't have at all is lacking: where something is there but is slow, fails or has yet to be installed on this machine, the step holds as it is written. A tool among its packages that no command in `package.json` runs, such as TypeScript, is there too: run it by hand. For what is lacking, whoever writes, reviews or audits goes on with the rest of the step:
+
+- **Check it another way where there is one**, such as running the code with the values that matter and looking at what it does, for a change both before and after it. What you write for that, such as a small script, stays out of the project.
+- **Say what couldn't be checked**, in the pull request or the report, with what is missing and what you did instead. It never counts as passed, also where a script ends without an error because there was nothing to run.
+- **Recommend tests, a type check, a lint and CI**, each that is lacking, but bring none of them in unasked. Say briefly in the pull request or the report what fits the project's language, and what it would have caught or spared in this work. Say it once: leave out what the project's documents, an issue, or this or an earlier pull request already recommends, or gives a reason to go without.
+- **Don't blame a change for what was lacking before it.** In a review, that is no finding, and a change breaks no item of the criteria that only the missing thing could meet.
+- **Without GitHub**, which is the project's own choice and gets no recommendation, what would go in a pull request, an issue or a comment goes in your report, and the commits stay on their branch. Leave out each script that stops for want of GitHub or of a remote `origin`, and do by hand with git what it does besides, such as making a worktree or comparing with the default branch.
 
 ## What holds in one project only
 

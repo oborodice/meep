@@ -30,3 +30,4 @@ It isn't about these:
 
 - What was there before, and the change doesn't make worse: nobody asks about it for each change, since the audits find it.
 - A finding that breaks no item: it may stay unfixed, with the reason.
+- What the project lacks altogether, such as tests: [What a project lacks](../working-rules/SKILL.md#what-a-project-lacks) says what to do instead.

@@ -36,7 +36,7 @@ Leave out what the checks already stop: unused variables, imports and parameters
 
 An item that is broken is where to look closer, not yet a finding. Show the cost on the code, in one of these ways:
 
-- **A trial change**: take a change that is likely here, make it, and count what it takes. Likely means that the history has one like it (`git log -p -- <file>`) or that the item names it; a second user or another framework isn't. Write it the way the code around it suggests, then run the type check and the tests of the file. Report every place that had to change, and what happened when one was missed. [Take it back](../audit/common.md#taking-a-change-back) afterwards.
+- **A trial change**: take a change that is likely here, make it, and count what it takes. Likely means that the history has one like it (`git log -p -- <file>`) or that the item names it; a second user or another framework isn't. Write it the way the code around it suggests, then run the type check and the tests of the file, as far as the project [has them](../working-rules/SKILL.md#what-a-project-lacks). Where one fails without your change too, compare what it prints before and after. Report every place that had to change, and what happened when one was missed. [Take it back](../audit/common.md#taking-a-change-back) afterwards.
 - **A wrong reading**: quote the name, comment or type, and the lines that do otherwise. Say what someone who believed it would write, and what that would do.
 - **A rule of `docs/`, an item on how code is divided, ordered, named, typed, offered, commented or kept from repeating (C1 to C9, C18, C25 to C32, C36 to C38, C40, C42, C44, C45, C47, C49, C51, C52, C55, C56, C60, C76, C79 to C89, C93, C96), or C90 to C92**: name the rule and the lines that break it, and what that costs here.
   - For a file, class or store with several concerns (C2, C3), having to find one among the others is the cost.
@@ -74,7 +74,7 @@ The finding also names the commit that brought the case, the last one that `git 
 The levels are those of [common.md](../audit/common.md#severity). For code that works today they mean:
 
 - **High**: not used. Code that loses data now is a mistake, and goes to `audit-bugs`.
-- **Medium**: your trial change, written as the code suggests, did something wrong to the person using the app, the type check, the lint and the tests all passed, and the change's author wouldn't notice on first trying it.
+- **Medium**: your trial change, written as the code suggests, did something wrong to the person using the app, the type check, the lint and the tests, as far as the project has them, all passed, and the change's author wouldn't notice on first trying it.
 - **Low**: every other finding. A proposal of C77 is always low, since nothing goes wrong today, and comes after the other low ones. Among these proposals, the one that loses least for the most code comes first.
 
 Propose the smallest fix, by its name in [Fowler's catalog](https://refactoring.com/catalog/) where it has one, and say what moves where. A finding is nearly always public: a cost to whoever changes the code gives a stranger nothing.

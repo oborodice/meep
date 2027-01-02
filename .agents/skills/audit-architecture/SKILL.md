@@ -84,7 +84,7 @@ What has to hold stands in the criteria. This is how to look:
 
 ## Trying a change
 
-Whether a change goes wrong silently shows only when it is made. For the items under [A change, tried out](../criteria/architecture.md#a-change-tried-out), and for each finding of the second kind:
+Whether a change goes wrong silently shows only when it is made. For the items under [A change, tried out](../criteria/architecture.md#a-change-tried-out), and for each finding of the second kind, go through these steps, with the checks of steps 2 and 3 as far as the project [has them](../working-rules/SKILL.md#what-a-project-lacks):
 
 1. Make only the first step, the one its author would think of, such as adding the field to the type.
 2. Run the type check and the lint. Do what they ask, and only that, until they pass.

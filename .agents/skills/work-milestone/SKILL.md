@@ -118,7 +118,7 @@ Present each pull request, question or issue as soon as it is ready, without bei
 A pull request is ready for approval once it needs nothing else:
 
 - Someone who didn't write it has reviewed it, or its author checked it where [Handing work on](../working-rules/SKILL.md#handing-work-on) leaves that to them, and the body says so. Nothing that matters was left open.
-- CI is green, and it can be merged without a conflict.
+- CI is green, or where the project [has none](../working-rules/SKILL.md#what-a-project-lacks), the body says what was checked instead. It can be merged without a conflict.
 - You have read the diff, and it holds only its own change, by the right authors.
 - You have read its "Decisions", "Left" and comments, and the comments that the diff adds to the code, for each place where [the change breaks an item](../criteria/SKILL.md#a-change-that-breaks-an-item), also where the text names no item or the reason sounds good. Each is settled as that section says, or is already a question to the maintainer. Any other goes back to the work, which fixes it or asks.
 - No question to the maintainer is open in it, and what the project's own rules ask for before a merge is done.

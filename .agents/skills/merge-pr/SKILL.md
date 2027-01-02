@@ -25,7 +25,7 @@ An approval outlasts a reworded title, body or commit message, and a rebase that
 
    When you don't know the commit, ask the maintainer. When anything else changed, show them what, and ask for a new approval.
 
-3. Run `node <skills>/merge-pr/scripts/merge.ts --closes <issue> <pr> <approved commit>`, with one `--closes` for each issue that the title, the body or a commit message closes, and none when they close none. It waits for CI and must not be cut off: run it where no time limit ends it, such as in the background. [Running the skills' scripts](../working-rules/SKILL.md#running-the-skills-scripts) says what to write for `<skills>`, and `--help` names the rest.
+3. Run `node <skills>/merge-pr/scripts/merge.ts --closes <issue> <pr> <approved commit>`, with one `--closes` for each issue that the title, the body or a commit message closes, and none when they close none. It waits for CI, where the project [has one](../working-rules/SKILL.md#what-a-project-lacks), and must not be cut off: run it where no time limit ends it, such as in the background. [Running the skills' scripts](../working-rules/SKILL.md#running-the-skills-scripts) says what to write for `<skills>`, and `--help` names the rest.
 
    Merge in no other way, also when it stops: two changes can break each other without a conflict, and GitHub also accepts a CI result, or a rerun of it, from before the default branch moved. The script has CI pass together with the present one.
 
