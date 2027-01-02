@@ -1,6 +1,6 @@
 # Refactoring
 
-Each item names what is right. In a change, the items hold for the changed code, for code and commands in documents, and for the code right around it. The square brackets give the document that says more about a group.
+Each item names what is right. What the [public API](architecture.md) offers counts as used. In a change, the items hold for the changed code, for code and commands in documents, and for the code right around it. The square brackets give the document that says more about a group.
 
 ## Size
 
