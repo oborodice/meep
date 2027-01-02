@@ -39,6 +39,7 @@ The token is the one that a device gets by signing in.
 - **2.3.3**: What belongs together is written together: a failure halfway leaves no half-signed-in device, no count without its try.
 - **16.5.2, 16.5.3**: When the database or the file storage fails or a secret is missing, the answer is a refusal, never access.
 - **13.4.5**: What answers without signing in, such as a health check or a published API reference, is there on purpose and says nothing of use to a stranger.
+- **14.2.1**: No secret and no text of an entry is in a URL.
 
 ## Overuse
 
@@ -75,7 +76,6 @@ The token is the one that a device gets by signing in.
 - **13.3.1, 13.3.2**: The secrets are only where they are needed: not in the repository or its history, the built files, the logs, a command's arguments or CI.
 - **11.2.1, 11.4.1, 11.4.3**: Hashing, random values and comparing secrets use the platform's functions, with SHA-256 or stronger, and take the same time whatever is sent.
 - **11.4.2**: How the password is kept. The reference asks for a slow password hash. Say who can read it and what it would take to turn it into a sign-in.
-- **14.2.1**: No secret and no text of an entry is in a URL.
 
 ## Errors and logs
 
