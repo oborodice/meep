@@ -104,7 +104,7 @@ What has to hold stands in the criteria. What to read and how to try it:
 ## When something is missing
 
 - **The release tags**: `git fetch --tags`. Without them, rehearse with the last commit only, and list the items about older releases as unchecked.
-- **The network**: rehearsing needs the packages in npm's cache, and `limits.ts` the pages. Don't put a limit from memory in their place: take the last known ones that [audit-performance](../audit-performance/SKILL.md#when-something-is-missing) holds, with their date, and list under "For a person" to look whether they still hold.
+- **The network**: rehearsing needs the packages in the package manager's cache, and `limits.ts` the pages. Don't put a limit from memory in their place: take the last known ones that [audit-performance](../audit-performance/SKILL.md#when-something-is-missing) holds, with their date, and list under "For a person" to look whether they still hold.
   - For a limit that isn't there, name the page that couldn't be read, and list the items that rest on it as unproven, with the number you would need.
   - For a limit that a normal day on the large data may reach, put it under "For a person" as well, first in the list: the page to look at, how much the large data uses, and how severe it is if the limit is lower than that.
 - **`gh`, or a sign-in for it**: read the public page of the releases instead.
@@ -116,7 +116,7 @@ What only a deployed app shows goes under "For a person" in the report, with the
 
 1. A first deploy on an account that has nothing: the resources it makes, the questions it asks, and the startup time it prints.
 2. An update that is stopped at a question or by a lost connection, and run again.
-3. A failed request and a failed scheduled run in the dashboard and in `npx cf observability tail`: whether they show what the [local run](trying-out.md#what-is-logged) got, and whether the stack of a logged error names files of the source.
+3. A failed request and a failed scheduled run in the dashboard and in `cf observability tail`: whether they show what the [local run](trying-out.md#what-is-logged) got, and whether the stack of a logged error names files of the source.
 4. The CPU time of a sync and of a daily run in the dashboard, on the plan that the app is built for.
 5. D1 set back with Time Travel, with two devices signed in.
 

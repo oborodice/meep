@@ -129,7 +129,7 @@ What has to hold stands in the criteria. This is how to look:
 - **Unsteady and slow**:
   - For T11, `ci-history.ts` prints them. Look at whether the test or its code changed since (`git log -- <file>`). If not, make the failure happen, such as by slowing the CPU, and name what the test doesn't wait for. Compare the other failures, which are printed with the run and its branch, with what that branch touched.
   - For T13, take the fixed waits that `test-spots.ts` prints. For T93, take the fixes of unsteady tests among the last changes of the tests (`git log --oneline -- '*.test.ts'`), and see whether the test only waits longer or is tried again. For T14, make the thing happen a moment later than usual.
-  - For T15, run `npx vitest run --sequence.shuffle.tests --sequence.seed=<number>` with three seeds, for each project. For T17, look for a file or test that starts, loads or waits more than it needs: it is a finding when your change makes CI's job with the tests or that file at least five seconds shorter.
+  - For T15, run the tests in a random order with three seeds (Vitest: `--sequence.shuffle.tests --sequence.seed=<number>`), for each project. For T17, look for a file or test that starts, loads or waits more than it needs: it is a finding when your change makes CI's job with the tests or that file at least five seconds shorter.
   - For T18, break what a test waits for, for one test in each project: the message doesn't name only the time limit.
 - **Fakes**:
   - For T19, take the modules that `test-spots.ts` prints as replaced. For any that isn't a boundary, break the call to it in the code: a test fails.

@@ -62,7 +62,7 @@ Run these from the worktree's root before you start reading. The first four also
 What has to hold stands in the criteria. This is how to look:
 
 - **Which part depends on which**: `dependencies.ts` prints the imports. Leave out what lint already refuses.
-  - For A1, take each folder, package and scheduled job that exists now, and find the entry that covers it. `lint-gaps.ts` tries the imports out and prints which ones pass: judge which of them should have been refused. It doesn't try the entry points (`fetch`, `indexedDB`, `reload`) or, of Node.js, the globals and the modules without `node:` (`"fs"`). Take out the exceptions one at a time and run `npx oxlint`: an exception is needed when something is then reported, and should let through only that.
+  - For A1, take each folder, package and scheduled job that exists now, and find the entry that covers it. `lint-gaps.ts` tries the imports out and prints which ones pass: judge which of them should have been refused. It doesn't try the entry points (`fetch`, `indexedDB`, `reload`) or, of Node.js, the globals and the modules without `node:` (`"fs"`). Take out the exceptions one at a time and run the lint: an exception is needed when something is then reported, and should let through only that.
   - Go through each circle that the script prints (A4), and for each pair of A6, name what goes each way.
   - For A7, list what each file does when it is merely imported, and follow who imports it.
   - For A10, see whose tests import each helper of the tests, and search the other folders of helpers for what it does.

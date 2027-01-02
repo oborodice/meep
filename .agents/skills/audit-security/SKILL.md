@@ -45,7 +45,7 @@ Most items are settled by reading. When one depends on what really happens, use 
 
 - **The API, the database and the logs**: a temporary test of the server, written like the ones beside it, with test secrets, a database and a file storage of its own. To see what a failure logs, spy on `console` and make the real query fail, such as by renaming a table in the test's own database. Rename it back, or do this last. For the file storage, pass the server a broken one.
 - **What stays on a device, several tabs, the Service Worker**: a script on the built app, as [Drive it with a script](../audit/running-the-app.md#drive-it-with-a-script) describes.
-- **What installing packages does**: copy `package.json`, npm's configuration and `package-lock.json` to a throwaway folder inside yours, change them there and run `npm ci --ignore-scripts`. Never change the worktree's own lock file.
+- **What installing packages does**: copy the files that list and lock the packages, and the package manager's configuration, to a throwaway folder inside yours, change them there and install without running the packages' own scripts, such as with `npm ci --ignore-scripts` or, in a virtual environment made there, `pip install --only-binary :all: -r <file>`. Never change the worktree's own lock file.
 - **One request to the built app**: [the server alone](../audit/running-the-app.md#the-server-alone) and `curl -si`.
 
 ### The scripts
@@ -70,7 +70,7 @@ What has to hold stands in the criteria. What to run or try for it:
 - **Response headers**: `response-headers.ts` prints what both the files and the API send. For 3.4.3, compare each source that the policy allows with what the built app loads.
 - **What stays on a device**: for 14.3.2, look in a real browser. `fetch(url, { cache: "only-if-cached", mode: "same-origin" })` in the page is answered only from its HTTP cache. Playwright's `route`, which `intercept` and `answerWith` use, turns the cache off.
 - **Secrets and hashing**: for 13.3.1, `build-contents.ts` marks the built files that hold a secret, and `secret-file-names.ts` searches the history for file names, not contents.
-- **Packages and the build**: for 15.1.1, take `npm audit` and the open alerts that `github-settings.ts` prints, and say for each whether it ships, runs in the build or neither. For 13.4.1, `build-contents.ts` lists what a deploy would send. For M16, read what a deploy sends, and ask of each line what a stranger or a second Worker could do with it.
+- **Packages and the build**: for 15.1.1, take what a check of the packages for known flaws says, such as `npm audit`, `pip-audit` or `cargo audit`, and the open alerts that `github-settings.ts` prints, and say for each whether it ships, runs in the build or neither. For 13.4.1, `build-contents.ts` lists what a deploy would send. For M16, read what a deploy sends, and ask of each line what a stranger or a second Worker could do with it.
 - **What an install brings in**: [A77 of `architecture`](../criteria/architecture.md#packages-adding-raising-and-removing-them) is yours, and goes in the line for M7. How long a version waits (A72) belongs to `audit-architecture`. Look up what the package manager can do of A77 at the version that the project uses.
 - **GitHub**: `github-settings.ts` prints what M14 needs, and `action-pins.ts` most of what M12 does. For the rest of M12:
   - `gh api "advisories?ecosystem=actions&affects=<owner>/<name>"` prints an Action's published flaws: compare their versions with the pinned one.

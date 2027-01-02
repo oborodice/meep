@@ -13,7 +13,7 @@ Memos that are lost, come back or differ between devices belong to `audit-sync`.
 ## Trying things out
 
 - **The API, the database and the logs**: the test is `worker/audit-security.integration.test.ts`, which runs the Worker with a test passphrase and a D1 and R2 of its own: `npx vitest run --project worker --reporter=default worker/audit-security.integration.test.ts`. For a broken R2, pass the Worker a broken binding, as `worker/index.integration.test.ts` does for D1.
-- **What installing packages does**: npm's configuration is `.npmrc`.
+- **What installing packages does**: the files are `package.json`, `package-lock.json` and `.npmrc`.
 
 ### The scripts
 
