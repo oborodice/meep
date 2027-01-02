@@ -33,6 +33,7 @@ import {
 const USAGE = `usage: node <skills>/audit-refactoring/scripts/unused.ts
 Prints members of classes, objects and components that no other file uses, and parameters (those of
 constructors included) and props that no call gives, or that every call gives the same value.
+Of parameters and props with a single call, only those that it leaves out are listed, and with no call, none.
 Members are matched by name. Uses in tests don't count, but are named.`;
 
 // 名前と、それを決めている節
