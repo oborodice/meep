@@ -14,7 +14,7 @@ What holds here beyond the [audit-usability](../skills/audit-usability/SKILL.md)
 
 ### What the tour gives
 
-A picture `<state>-phone.png` holds 320 and 390px in the light theme, then both in the dark one; `<state>-wide.png` holds 768 and 1440px. Of the wide ones, these show what a phone doesn't: `sign-in`, `memos`, `composer-filled`, `card-selected`, `undo-notice`, `category-renaming`, `settings`, `deleting-forever` and `viewer`. It prints what the four functions of `look.ts` found, with the states and widths.
+A picture `<state>-phone.png` holds 320 and 390px in the light theme, then both in the dark one; `<state>-wide.png` holds 768 and 1440px. Of the wide ones, these show what a phone doesn't: `sign-in`, `memos`, `composer-filled`, `card-selected`, `undo-notice`, `category-renaming`, `settings`, `deleting-forever` and `viewer`. It prints what the four functions of `look.ts` found, each with the first three states and widths.
 
 The ways to the states that the tour doesn't reach are in [states.md](audit-accessibility/states.md): they work with `app.newDevice(browser, { serviceWorkers: "block" })` as well, except the one that needs the Service Worker. The app's policy refuses styles without `bypassCSP: true`.
 

@@ -79,7 +79,7 @@ The pictures of a phone are at 320 and 390px, in the light theme and in the dark
 
 Look at every picture of a phone. Where the page's viewport tag has no `initial-scale`, Chromium makes a page that is wider than the screen smaller to fit, so that its picture looks almost right: go by the printed line `The page is …px wider than the screen`. Of the wide ones, look at those that show what a phone doesn't, and at another only when the tour printed something at 768 or 1440px that the phone doesn't have.
 
-These, in [`look.ts`](scripts/look.ts), are each given a tab. Note the states and widths where each thing was found:
+These, in [`look.ts`](scripts/look.ts), are each given a tab. Note the states and widths where each thing was found. The tour names three of them and says how many more there are: for the rest, run it again with only the states that you suspect.
 
 - **Targets under 44px** (`smallTargets`): the area that takes the press, found by trying the points around the middle of each control, so an area wider than the drawing counts. Where something around the control takes the press for it, such as a card around its text, the printed size is too small. Links with the class `link` within a sentence are left out.
 - **Text under something else** (`coveredText`): text that is still covered after scrolling it to the middle of the screen, and what covers it.
@@ -93,7 +93,7 @@ Take screenshots at other sizes and in other states with a script of your own, a
 [`shifts.ts`](scripts/shifts.ts) watches what moves, and [`compare-pictures.ts`](scripts/compare-pictures.ts) compares what is seen:
 
 - `watchShifts(tab)` starts watching, and returns a function: each call gives what has changed its place since the last one, from where to where (x, y, width, height), and whether that was within half a second after a press or a key. Scrolling, and what is moved by `transform`, don't count.
-- `lookChange(target, act)` compares pictures of the target and the 6px around it before and after `act`: how many of the pixels changed, and the contrast between before and after at the one that changed most. "Nothing changed" settles an item; a small change needs your eyes.
+- `lookChange(target, act)` compares pictures of the target and the 6px around it before and after `act`: how many of the pixels changed, and the contrast between before and after at the one that changed most. "Nothing changed" settles an item; a small change needs your eyes. An icon that moves by half a pixel gives a high contrast too: take a picture before and after, and look at both, before you take it for the change.
 - `contrastBetween(tab, a, b)` gives the contrast between the colors at two points of the screen, such as a picture and what is around it (U29), or a button that can't be used and one that can (U31).
 
 ### Judging the list
@@ -117,7 +117,7 @@ What has to hold stands in the criteria. "The pictures" are those of the tour, a
 
 - **Words**: go through the list of texts, once for each item.
   - For U2, write down each noun and verb for what the app holds and does, with the texts that use it. For U4, find in the code every cause that leads to each message. For U6, cover each sentence in turn. For U8, press each button, and compare.
-- **Sizes and places**: the tour measures U15, U18, U19, U20 and U22; the pictures show whether what it printed is seen. For U21, measure the gap on both sides wherever a picture leaves a doubt. For U25, write 40 lines, committing a [conversion](../audit/running-the-app.md#typing-through-an-ime) in each, in the field for a new entry and in the last entry.
+- **Sizes and places**: the tour measures U15, U18, U19, U20 and U22; the pictures show whether what it printed is seen. For U19, also make two names that begin alike, and for U20 a long word without a place to break, unless the project's tour has them. For U21, measure the gap on both sides wherever a picture leaves a doubt. For U25, write 40 lines, committing a [conversion](../audit/running-the-app.md#typing-through-an-ime) in each, in the field for a new entry and in the last entry.
 - **Looks and states**:
   - For U30, use `lookChange` with the mouse held down on each kind of control, and with the mouse over it. Hold the mouse down on a phone too: a touch that a script holds down doesn't set `:active`, so nothing would seem to change. Move the mouse off the control before you let go, or it counts as a click. Drag slowly what can be dragged or swiped, with the mouse and with touch, and take a picture halfway. For U32, list each element that reacts to a press, then what looks as if it did and doesn't.
   - For U33, compare the computed styles. For U34, go through each use. For U35, search the app's code for colors written out. For U37, take screenshots during a slowed load.
