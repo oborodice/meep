@@ -58,5 +58,8 @@ Chromium on a computer doesn't show how a phone stops an app, or what Safari and
 
 ## The references
 
-- There is no outside standard for this app's sync: the table in the criteria is the reference, and `docs/ARCHITECTURE.md` says what should happen. [left-out.md](left-out.md) says which cells were left out and why; a way to move a memo to another category would change that.
-- What browsers do: [Page Lifecycle](https://developer.chrome.com/docs/web-platform/page-lifecycle-api) for tabs that are hidden, frozen or dropped, and [IndexedDB](https://developer.mozilla.org/en-US/docs/Web/API/IndexedDB_API/Using_IndexedDB) for storage.
+- There is no outside standard for an app's sync, so the table in the criteria is our own, and `docs/ARCHITECTURE.md` says what should happen. [Go et al.](https://www.usenix.org/conference/fast15/technical-sessions/presentation/go) tried popular apps in the same way, with a cut network, a crash and a power loss, and found lost and damaged data. [left-out.md](left-out.md) says which cells were left out and why; a way to move a memo to another category would change that.
+- What browsers do with tabs that are hidden, frozen or dropped (H1, H6): [Page Lifecycle](https://developer.chrome.com/docs/web-platform/page-lifecycle-api), chosen because it says which events are sure to come before a tab goes. It is by the makers of Chrome, who proposed the last two states.
+- What browsers do with storage, from MDN, chosen because it covers several browsers:
+  - [IndexedDB](https://developer.mozilla.org/en-US/docs/Web/API/IndexedDB_API/Using_IndexedDB): what becomes of a write when the browser closes, and how an old tab meets a newer version of the database (H1, H2, V4, S5)
+  - [Quotas and eviction](https://developer.mozilla.org/en-US/docs/Web/API/Storage_API/Storage_quotas_and_eviction_criteria): what a full storage does, and when a browser deletes what an app stored (S1, S4, S6)
