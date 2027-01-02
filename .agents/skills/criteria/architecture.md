@@ -13,7 +13,7 @@ Every change to an import, an export or a package, and every change that stops u
 - **A6**: [audit: shows only across all files] Two feature folders that import each other do so for different jobs. It is wrong when the same data or decision goes back and forth, so that neither side can be understood or changed alone.
 - **A7**: Loading a file starts nothing that its importers don't expect (opens the storage, reads `localStorage`, adds a listener, takes a lock, starts a timer): no import only for a type, a constant or a small function sets it off in a runtime or at a moment where it fails or does something twice.
 - **A8**: Each runtime uses only packages that run there and are meant for it: no build or test tool in any of them.
-- **A10**: No code outside the tests imports a test helper. Each helper and each test sits in the folder that the project gives it.
+- **A10**: No code outside the tests imports a test helper. Each helper and each test sits in the folder that the project gives it, and no two folders of helpers hold one for the same job.
 - **A64**: Each file and export that no other code imports is needed. A file is named by an HTML page, a configuration or a command. What only its own file uses isn't exported, nor is a function that only its test calls, and what nothing uses goes.
 
 ## Packages: adding, raising and removing them
@@ -38,11 +38,9 @@ Whether a package's license fits, by the license of the project and how the pack
 
 Every change that adds, moves or takes away a file or a folder, and every function or decision that is added to a file.
 
-- **A11**: Nothing is in the folder that the runtimes share that no second runtime needs. A constant may stay beside its fellows, such as one limit among several. What the only entry to some data or to the network offers may stay too, although one runtime uses it: elsewhere it would be a second way in.
-- **A12**: Nothing that two runtimes need is written in each of them, or imported from one runtime's folder by another.
-- **A13**: A file that only one other folder imports is in the wrong place when it holds nothing of its own folder's concern: whoever changes the importing feature wouldn't look there.
+- **A11**: What two runtimes need stands once, in the folder that they share: not in each of them, and not in one that the other imports from. Nothing is there that no second runtime needs. A constant may stay beside its fellows, such as one limit among several. What the only entry to some data or to the network offers may stay too, although one runtime uses it: elsewhere it would be a second way in.
 - **A65**: A function that reads several fields of what another file holds, or changes it step by step, and uses little of its own file belongs beside that data. One that brings together the data of several files, or only shows it, is right where it is.
-- **A14**: Each file sits where the document on the architecture puts it. Directly in a folder are the files of its own job, as its name or that document says. A group of files with another job has a subfolder when dividing makes the files easier to find and change. To tell the groups apart, say for each file, tests aside, what it is there for.
+- **A14**: Each file sits where the document on the architecture puts it. Directly in a folder are the files of its own job, as its name or that document says. A file that only one other folder imports, and that does nothing of this job, goes to that folder: whoever changes the importing feature wouldn't look here. A group of files with another job has a subfolder when dividing makes the files easier to find and change. To tell the groups apart, say for each file, tests aside, what it is there for.
 - **A67**: A group is files of a folder that do one job together: a few words name the job and tell which files belong to it and which don't. A file belongs to the group whose job it does, whoever else uses it. These alone don't make a group: the same kind (all components, all stores), a word that the names share, or one file that imports another. Nor do parts that each do a job of their own for whoever picks them (a button, an icon, a limit, a helper), also when one is built from another.
 - **A68**: When the folder's name, or what the document on the architecture says of the folder, fits a group too, who uses it decides: a group that several of the folder's other files use is part of the folder's own job and stays. Any other has a job of its own.
 - **A69**: Dividing helps when whoever changes how the group does its job finds the code and the state for it in its files, however much they call others, and whoever changes the folder's other jobs mostly doesn't need them. The code as it stands decides. A past commit speaks against dividing only when one change needed files of the group and others of the folder, not when it renamed or reworded them together.
@@ -50,7 +48,6 @@ Every change that adds, moves or takes away a file or a folder, and every functi
 - **A74**: A file that does no single group's job stays directly in the folder, unless the document on the architecture gives it a folder of its own. A subfolder that is there already stays when that document or a tool puts it there. Any other goes when only one file is left in it, or when A75 joins it with another. When it holds nothing but one other folder, the inner one goes.
 - **A75**: Two folders are one when they share one job: whoever changes it mostly needs the files of both. They stay two when the document on the architecture sets them apart.
 - **A15**: A decision that several features ask for is made in one file. Each question that code outside one feature asks, such as whether an entry is empty or the device is signed in, is answered by one function, which all of them call.
-- **A17**: No two folders of test helpers hold one for the same job.
 - **A18**: Files served as they are (`public/`) are each named by `index.html`, the manifest, the server's configuration or a rule of the browser, and the generated ones match the script that makes them.
 
 ## One way in: the network, the storage, the shared helpers
@@ -67,16 +64,15 @@ Every change that adds code, or a text or a number that the code, a setting, a w
 - **A27**: No two files hold the same block of code where a change to one has to be made in the other too.
 - **A28**: The parts that do the same for two things, such as two kinds of data or two APIs, are alike. Where they differ, the difference is meant; a rule that one has and the other lacks, with no reason given, has drifted.
 - **A29**: Each text and number that stands in several files has one meaning in one place, or means something else in each. A name that two sides have to agree on (a header, a path, a tag, a key) comes from one constant.
-- **A30**: Where a value has to be written twice because one side can't import it (CSS, HTML, YAML, JSON, SQL, a shell command), a comment on each side names the other, or a test compares them. Look for the width where the layout changes, the brand and theme colors, the paths of the APIs, sizes and durations that both CSS and code know, and versions.
+- **A30**: Where a value has to be written twice because one side can't import it (CSS, HTML, YAML, JSON, SQL, a shell command, a configuration file), a comment on each side names the other, or a test compares them. Look for the width where the layout changes, the brand and theme colors, the paths of the APIs, sizes and durations that both CSS and code know, versions, ports, folders of the output and mode names.
 - **A31**: Each limit that both the app and the server enforce (lengths, numbers, bytes, media types, days) is one constant in the folder that they share, and no text shows it as a digit of its own.
-- **A32**: Each body that the app and the server exchange has one type, and both sides are checked against it: what the app sends, what the server's schema accepts, what the server returns and what the app reads. Go route by route; one side without the type can change alone.
+- **A32**: Each body that the app and the server exchange has one type, and both sides are checked against it: what the app sends, what the server's schema accepts, what the server returns and what the app reads. Go route by route; one side without the type can change alone. To try it, take a field away from a type, or rename it: the type check stops on both sides, and at each list that names the fields.
 
 ## A change, tried out
 
 These ask whether a change that is likely to come tells its author every place it needs, by the type check, lint or a test.
 
 - **A33**: A new field on an entry: add it to the entry's type, then follow it from where it is typed through every place that stores it or passes it on. No place drops it without an error. Follow an entry from before the update as well, in each place that can still hold one. Each gets the field, or whoever reads it can do without.
-- **A34**: A field taken away from the app's API, or renamed in the types of its bodies: the type check stops on both sides.
 - **A35**: A new screen: the path, the name, the title, the menu, what is announced and what the screen shows each ask for it.
 - **A36**: A new route in the app's API: without its author doing anything, it refuses a device that isn't signed in, and its failures are logged and answered like the others'.
 - **A37**: A new operation in the public API: it asks for the same credentials as the others, it can't be left out of the API's description, and the tests notice when the two no longer match.
@@ -88,7 +84,6 @@ These ask whether a change that is likely to come tells its author every place i
 
 - **A41**: Each setting is used, and is one that belongs among the settings.
 - **A42**: What was set for a deployment is used everywhere: with another value than the default, no code, command or script still reaches for the default.
-- **A44**: A value that two configuration files need comes from one of them, or A30 holds: ports, folders of the output, the mode names.
 - **A47**: What differs between development, preview, test and production is only what must, and a comment at each place says why.
 - **A49**: The language level and the browsers that the build aims at are not above the versions that the project promises to support.
 - **A50**: One version of each tool is named, and whatever else names or needs one fits it. The packages that have to go together do. The tools that no bot raises are at the newest version that has been out as long as the project waits before it takes one.

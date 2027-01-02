@@ -6,13 +6,12 @@ The app's API is `/api/app` (`worker/app/`); the public one is `/api/v1` (`worke
 
 ## Which part depends on which
 
-From [Where code goes](../../../docs/ARCHITECTURE.md#where-code-goes). On every change, `.oxlintrc.json` already refuses the imports that ARCHITECTURE.md rules out (but not those of A5), `fetch` and `indexedDB` under their bare names, `reload` on any object, and Node.js's modules and globals in `worker/` outside its tests. It doesn't see `fetch` and `indexedDB` through an object, such as `window.fetch`: those are in A19. What it doesn't see of Node.js is in A8.
+From [Where code goes](../../../docs/ARCHITECTURE.md#where-code-goes). On every change, `.oxlintrc.json` already refuses the imports that ARCHITECTURE.md rules out (but not the rule on what belongs to no feature, A3), `fetch` and `indexedDB` under their bare names, `reload` on any object, and Node.js's modules and globals in `worker/` outside its tests. It doesn't see `fetch` and `indexedDB` through an object, such as `window.fetch`: those are in A19. What it doesn't see of Node.js is in A8.
 
-- **A1** (Meep): The rules in `.oxlintrc.json` cover what ARCHITECTURE.md says, apart from the rule of A5, and what [Conventions](../../../docs/CODE.md#conventions) says about Node.js in `worker/`.
-- **A3** (Meep): The server's entry is `worker/index.ts`. Folders that others build on are also `worker/` itself, whose files other than the entry and the daily jobs are the base of these jobs and the APIs, and `working-rules/scripts/` and `audit/scripts/`, for the skills. `src/lib/ui/`, `src/lib/focus/` and the files directly in `src/lib/` are A5's.
-- **A5** (Meep): [audit: Where code goes] What belongs to no feature (`src/lib/ui/`, `src/lib/focus/`, the files directly in `src/lib/`) keeps to the rule in ARCHITECTURE.md.
+- **A1** (Meep): The rules in `.oxlintrc.json` cover what ARCHITECTURE.md says, apart from the rule on what belongs to no feature (A3), and what [Conventions](../../../docs/CODE.md#conventions) says about Node.js in `worker/`.
+- **A3** (Meep): The server's entry is `worker/index.ts`. Folders that others build on are also `worker/` itself, whose files other than the entry and the daily jobs are the base of these jobs and the APIs, and `working-rules/scripts/` and `audit/scripts/`, for the skills. What belongs to no feature (`src/lib/ui/`, `src/lib/focus/`, the files directly in `src/lib/`) keeps to the rule in ARCHITECTURE.md, which lint doesn't check.
 - **A8** (Meep): In `worker/`, there is nothing of Node.js in a form that neither the type check nor lint sees, such as `globalThis.process` or `import.meta.dirname`. In the tests of `worker/` neither sees any: there, Node.js is taken as [Conventions](../../../docs/CODE.md#conventions) says.
-- **A10** (Meep): The helpers sit in the `test/` folders, and none stands outside one. "Where code goes" says where each test sits.
+- **A10** (Meep): The helpers sit in the `test/` folders, and none stands outside one. Whose tests import a helper decides its folder. "Where code goes" says where each test sits.
 - **A64** (Meep): A function of an audit skill may be named by that skill's documents instead. An export that only tests use is a value that they [may not copy](../../skills/criteria/tests.md#how-they-are-written) (`tests` T97), or a function of a [script](../../../docs/CODE.md#scripts) that decides something.
 
 ## Packages: adding, raising and removing them
@@ -23,12 +22,11 @@ From [Where code goes](../../../docs/ARCHITECTURE.md#where-code-goes). On every 
 
 From [Where code goes](../../../docs/ARCHITECTURE.md#where-code-goes).
 
-- **A11** (Meep): The rules are those of "Where code goes". `shared/` holds no validation beyond the limits and small checks.
+- **A11** (Meep): `shared/` holds no validation beyond the limits and small checks.
 - **A66** (Meep): [audit: Conventions] Files are named, and `shared/` is imported, as [Conventions](../../../docs/CODE.md#conventions) says.
 - **A74** (Meep): "Where code goes" gives each feature in `src/lib/` a folder of its own.
 - **A15** (Meep): Such questions are: is this memo empty, in this category, too long, unsent; is the device signed in, outdated, offline; is this the frontmost layer.
 - **A16** (Meep): Each file of the skills sits [where it goes](../../skills/working-rules/where-rules-go.md#where-the-files-of-the-skills-go). What anyone working on the project could use is in `scripts/`.
-- **A17** (Meep): For each helper in a `test/` folder, see whose tests import it: that decides its folder.
 
 ## One way in: the network, the storage, the shared helpers
 
@@ -52,8 +50,6 @@ From [Client data and sync](../../../docs/ARCHITECTURE.md#client-data-and-sync),
 
 - **A33** (Meep): The field goes from where it is typed to the device, the outbox, the Worker, D1 and another device. An entry from before the update is a row that the device holds, a change that waits in the outbox, a half-written memo, text kept right before closing, or a row in D1. What is lost when one lacks the field stands in [Client data and sync](../../../docs/ARCHITECTURE.md#client-data-and-sync).
 - **A35** (Meep): Take a screen beside 「ゴミ箱」, and add a kind to `Route`.
-- **A36** (Meep): The route refuses an old version too.
-- **A37** (Meep): Without the token it answers 401. The tests notice when `openapi.yml` isn't generated again.
 - **A40** (Meep): Take a third kind of synced data, beside memos and categories.
 
 ## Settings and configuration

@@ -21,7 +21,7 @@ These came up, but another viewpoint looks for them:
 ## The criteria on tests, code and documents
 
 - **Keyboard use, focus, screen readers, themes**: `audit-accessibility` (2.1.1, M1, 4.1.2, 4.1.3, 1.4.3) and `audit-usability` (U29).
-- **Whether a test exists for each branch, and the criteria on code and documents**: `audit-tests` (T41, T43 to T90, T99, T100), every item of `audit-refactoring`, with A12 to A15, A27 to A29, A64, A65 and A67 to A69 and A73 to A75 of `audit-architecture`, and W34, W35, W93, W95 to W100 and W41 to W56 of `audit-docs`.
+- **Whether a test exists for each branch, and the criteria on code and documents**: `audit-tests` (T41, T43 to T90, T99, T100), every item of `audit-refactoring`, with A11, A14, A15, A27 to A29, A64, A65 and A67 to A69 and A73 to A75 of `audit-architecture`, and W34, W35, W93, W95 to W100 and W41 to W56 of `audit-docs`.
 
 ## Svelte's best practices
 
