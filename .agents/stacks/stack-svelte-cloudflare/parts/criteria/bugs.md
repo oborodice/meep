@@ -7,7 +7,6 @@
 ## Timing
 
 - **B31** (JavaScript): Read what follows each `await` and `.then` that changes state, and ask what may have changed since. No line after a `.then` that isn't awaited counts on its callback having run.
-- **B34** (browsers): A removed element gets no `mouseleave` or `blur` that the state could count on.
 
 ## Svelte
 
@@ -19,11 +18,3 @@
 - **B42** (browsers, Svelte): Going through the whole app leaves the console clean: no exception, no unhandled rejection, no Svelte warning.
 - **B65** (Svelte): `bind:this` goes to an object or class property only when the property is `$state`: otherwise the dev build warns (`binding_property_non_reactive`). A class that only reads the element keeps it with `{@attach}` and forgets it when it is removed.
 - **B66** (Svelte): Removing a component also removes its `<svelte:window>` listeners: no other screen relies on them.
-
-## The server on its own
-
-- **B54** (SQL): The queries are right for `NULL` and for equal values in the order.
-
-## Browsers
-
-- **B64** (browsers): Code that relies on something browsers differ in says so and handles each: the order of `blur`, `click` and focus, events of removed elements, what IndexedDB and the clipboard accept, sharing files. List the places where Safari or Firefox could differ, for a person to try.

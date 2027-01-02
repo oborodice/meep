@@ -25,6 +25,7 @@ From [Core Web Vitals](https://web.dev/articles/vitals) (LCP and CLS).
 - **P8**: Every request before the entries show is needed for that. One that starts only after another ended, though it needs nothing from it, makes the wait longer by a round trip.
 - **P9**: What isn't needed to show the first entries (the image viewer, making images smaller, dialogs) doesn't hold up the start: neither its download nor its evaluation lies before the first entry. It may stay only where a measurement on a phone's connection (1.6 Mbit/s) shows that loading it later, together with all else that could wait, gains nothing: the medians of P1 and of P2 change by less than the runs of one version differ.
 - **P12**: An update: after a release that changed one component, a device downloads again only the files that hold the change and those that name them.
+- **P11** (Service Worker): The Service Worker's own work at the start: its installation begins after the first entries show or doesn't delay them, and opening from the cache reads no file that isn't used.
 
 ## Part 2: using it with many entries
 
@@ -43,6 +44,9 @@ From [Core Web Vitals](https://web.dev/articles/vitals) (INP) and [long tasks](h
 - **P31**: What is computed again from all the entries (filtering, sorting, counting) for one change: list each place, and what it costs large. One that runs for each letter or every few seconds is a finding when it passes the limit.
 - **P32**: No work per entry sits inside a loop over all the entries (a search by ID, an insertion that moves the rest), since it grows with the square, unless it costs little even with the large data.
 - **P38**: [audit: needs measuring on large data] The longest entry that the app accepts, once in a few long lines and once in as many short ones as fit: typing at its start and its end, opening it, and its links being marked, within the limit.
+- **P35** (browsers): No size is read (`scrollHeight`, `getBoundingClientRect`, `getComputedStyle`) after a write in the same task, in a loop over cards: the browser would lay out the page once for each.
+- **P36** (browsers): Listeners for `scroll`, `resize`, `pointermove` and `keydown`, and every `ResizeObserver` and `IntersectionObserver`, don't grow with the cards shown, or one event stays within the limit after many cards.
+- **P37** (CSS): Animations and transitions change only `transform` and `opacity`, or run on something small, so that scrolling stays smooth while they run.
 
 ## Part 3: images
 
@@ -55,6 +59,7 @@ From [images on web.dev](https://web.dev/learn/performance/image-performance).
 - **P46**: How many images are made smaller, sent and downloaded at the same time: a limit exists where memory or the connection needs one. A 12-megapixel image takes 48 MB while it is open.
 - **P47**: Opening the viewer and going to the next image: the image shows at once when the device has it, and the neighbor is there before the swipe ends, or the code says why not.
 - **P48**: Nothing that an image keeps in memory stays after it left the screen.
+  - (browsers): Object URLs, bitmaps and canvases are released.
 
 ## Part 4: staying open
 
@@ -112,3 +117,4 @@ Every change to what the browser loads: code, styles, packages and files served 
 - **P101**: A change that ships more code gives the reason for the growth in its pull request, with the size before and after.
 - **P98**: [audit: P101 asks it of each change] Each kB of growth since the last release has a change behind it whose pull request gave the reason.
 - **P99**: [audit: needs measuring again; C96 of refactoring asks a change for the comment] Measure again what the numbers in the code about speed rest on (how many cards at a time, how long to wait before saving, how often to ask, the sizes and quality of images): each still holds, and its comment names the measurement with its result, or the guideline.
+- **P96** (Service Worker): The Service Worker keeps what opening offline needs, and no more: compare its list with the files that the screens load. Name each large file that few people use.

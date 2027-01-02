@@ -15,8 +15,6 @@
 
 A24 comes in part from Cloudflare's [Workers best practices](https://developers.cloudflare.com/workers/best-practices/workers-best-practices/).
 
-- **A19** (browsers): Look for `fetch` or `indexedDB` through `window`, `self` or `globalThis`, `navigator.sendBeacon`, `EventSource`, `WebSocket`, the URL of an API in an attribute or the CSS, `location.href =`, `history.go()`, and the same in the Service Worker.
-- **A23** (browsers): Every access to `localStorage` catches what it may throw: the browser may block storage. One that can't throw at its place needs no `catch`.
 - **A24** (Workers, Drizzle): D1 is reached only through Drizzle, and R2 only through its binding. Look for `.prepare(` and a call to Cloudflare's own API.
 
 ## Written twice
@@ -40,7 +38,3 @@ A45 and A46, and A43 and A47 in part, come from Cloudflare's [Workers best pract
 A52 and A53 come from Cloudflare's [Workers best practices](https://developers.cloudflare.com/workers/best-practices/workers-best-practices/).
 
 - **A53** (Workers): Every promise in the Worker is awaited, returned or handed to `waitUntil`. This holds also in the middleware and in `scheduled`.
-
-## What was promised
-
-- **A63** (PWA, Service Worker): Look at the manifest's `id` and the address of the Service Worker.

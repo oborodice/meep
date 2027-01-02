@@ -61,6 +61,7 @@ Every change that adds code, a value or markup. Look for what does the same alre
 - **C25**: Code of the same shape stands once when a change to one place needs the same change to the other. Two that only look alike and change for different reasons are right.
 - **C26**: A small piece, such as an expression or a formula, that stands three times in a file is written once and has a name, when a change to one place needs the same change to the others. For a condition that several database queries share, two places are enough, also in different files.
 - **C28**: Nothing is written by hand that an existing helper, a package already installed or the platform does. Nor is a script, or a helper of more than a few lines, when a package that could be added does at least what is needed and meets A70 to A72 of `architecture`, which also say when one isn't worth adding. Whoever is about to write such code looks for a package first, by the steps of [Choosing a way](../working-rules/SKILL.md#choosing-a-way), and when none fits, the pull request says briefly what was looked at and why not.
+  - (browsers): The platform is only what all the browsers that the build supports can do.
 - **C29**: Two values that must stay the same in one file are written once.
 - **C30**: Code follows the patterns of the code around it. Operations of one kind in a file (add, rename and delete, or sending and receiving) are built alike: the same steps in the same order, the same kind of answer. A difference has a reason.
 

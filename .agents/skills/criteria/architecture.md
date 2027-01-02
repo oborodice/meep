@@ -54,9 +54,11 @@ Every change that adds, moves or takes away a file or a folder, and every functi
 ## One way in: the network, the storage, the shared helpers
 
 - **A19**: Nothing goes around an entry point, such as the one to the network or the storage, in a way that lint doesn't see.
+  - (browsers): Look for `fetch` or `indexedDB` through `window`, `self` or `globalThis`, `navigator.sendBeacon`, `EventSource`, `WebSocket`, the URL of an API in an attribute or the CSS, `location.href =`, `history.go()`, and the same in the Service Worker.
 - **A24**: The server reaches its database and its file storage in one way each.
 - **A25**: Every answer of the server that isn't a success comes from the shared place for its kind. This holds for every route and middleware, the ones from packages included. One status has one body, written in one place; a second body with the same status means something else.
 - **A26**: Where the project names one helper for a job, nothing does that job without it.
+- **A23** (browsers): Every access to `localStorage` catches what it may throw: the browser may block storage. One that can't throw at its place needs no `catch`.
 
 ## Written twice
 
@@ -108,3 +110,4 @@ A54 to A56 and A76 come from the chapter "Compatibility" of Zalando's [RESTful A
 - **A76**: The public API refuses a query parameter or a body field that it doesn't know, as it refuses a wrong value. Ignored, a mistyped name does something else than was meant, without a word, and the name can't get a meaning later without changing what old requests do. Where a release ignores it already and A55 forbids the change, it stays so until a new version, and is no finding.
 - **A61**: A lock or a channel has a new name exactly when its meaning or message format is new: compare what goes through each channel at the tag and now. Any other name on a device is unchanged.
 - **A63**: Other names that something already stored or installed relies on are the same since a release.
+  - (PWA, Service Worker): Look at the manifest's `id` and the address of the Service Worker.

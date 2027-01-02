@@ -475,9 +475,12 @@ it("基準の文は、どれも、題のすぐ下か、項目のある見出し�
       .flatMap(([heading, ...lines]) => {
         const first = lines.findIndex((line) => line.startsWith("- "));
         const after = first === -1 ? lines : lines.slice(first);
-        return after
-          .filter((line) => !line.startsWith("- "))
-          .map((line) => `${path}: ${heading}: ${line}`);
+        return (
+          after
+            // 「  - (browsers): …」は、すぐ上の項目の部分
+            .filter((line) => !/^(?: {2}- \(|- )/.test(line))
+            .map((line) => `${path}: ${heading}: ${line}`)
+        );
       }),
   );
   expect(criteriaFiles).toContain("tests.md");
@@ -496,6 +499,41 @@ it.each([
     .flatMap(itemsIn);
   expect(items).not.toEqual([]);
   expect(items.filter((item) => !named.test(item))).toEqual([]);
+});
+
+// 括弧の印は、その技術のある所だけで守ることを言う。多くのプロジェクトにある標準の技術と、スキルが要る GitHub だけで、製品や道具の名前は書かない
+it("どのプロジェクトにも入れる基準の印は、どれも、多くのプロジェクトにある技術の名前", () => {
+  const MARKS = [
+    "browsers",
+    "HTTP",
+    "HTML",
+    "CSS",
+    "PWA",
+    "Service Worker",
+    "IndexedDB",
+    "SQL",
+    "GitHub",
+    "GitHub Actions",
+  ];
+  const marked = generalFiles.flatMap((path) =>
+    [
+      ...readFileSync(urlOf(path), "utf8").matchAll(
+        /^(?: {2}- |- \*\*([^*]+)\*\* )\(([^)]+)\): .*$/gm,
+      ),
+    ]
+      // security の M の項目の括弧は、どこから取ったか
+      .filter(([, number]) => path !== "security.md" || !number?.startsWith("M"))
+      .map(([, number = "(part)", mark]) => `${path} ${number}: ${mark}`),
+  );
+  expect(marked).toContain("security.md 3.4.3: browsers");
+  const wrong = marked.filter(
+    (each) =>
+      !each
+        .split(": ")[1]!
+        .split(", ")
+        .every((name) => MARKS.includes(name)),
+  );
+  expect(wrong).toEqual([]);
 });
 
 // 番号の後のほかにある印は、効かない: 書く人とレビューする人も、その項目を読むことになる。分かれている項目では、初めの部分だけに付ける
@@ -536,8 +574,8 @@ describe.each(viewpoints)("基準 %s", (viewpoint) => {
     const text = whole.join("\n");
     // リンクは、つなぐときに書き換わる
     const parts = paths
-      .flatMap(itemsIn)
-      .flatMap((line) => line.replace(/^- \*\*.*?\*\*:? */, "").split(/\]\([^)]*\)/));
+      .flatMap((path) => readFileSync(urlOf(path), "utf8").match(/^ *- .*$/gm) ?? [])
+      .flatMap((line) => line.replace(/^(?: {2}- |- \*\*.*?\*\*:? *)/, "").split(/\]\([^)]*\)/));
     expect(parts.filter((part) => !text.includes(part))).toEqual([]);
   });
 

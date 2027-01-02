@@ -17,6 +17,7 @@ The workflows, the hook, the settings and the shared setup of the tests, and eve
 - **T7**: An error outside a test fails the run, wherever the tests run: an unhandled rejection, a throw in a timer, a throw in a hook. No setting and no helper swallows it.
 - **T8**: The tests give the same result on another machine: with `TZ=America/New_York` and `TZ=Asia/Kolkata`, with `LANG=en_US.UTF-8` and `LANG=ja_JP.UTF-8`, and with a local file of settings that sets every one to another value.
 - **T9**: Each time limit in CI fits the runs: the longest run that passed took at most two thirds of it, and a single test that hangs ends before the job does, with its name in the log. Every job has one.
+  - (GitHub Actions): The limits are the `timeout-minutes` in the workflows, set from measured run times. Without one, a hung job fails only after GitHub's default of 6 hours.
 - **T10**: What the tests and the dev server don't have, because it is only in the built app, is seen by something before a release.
 
 ## Unsteady and slow
@@ -31,18 +32,21 @@ Every test that waits or checks something about time, and every fix of an unstea
 - **T16**: No result depends on the date, on the time zone or on how fast the machine is: ask what the tests give at midnight, at the end of a month, on the day the clocks change and in another zone. A test of what is formatted for a time zone passes the zone.
 - **T17**: [audit: needs CI's records or many runs] The slowest files and tests take their time for what they check: none could be five seconds shorter and check the same.
 - **T18**: A test that waits for something fails within its time limit with a message that says what was missing, and the tests after it still pass. Where something tells that the wait is blocked, the test fails at once, not when its time is up.
+  - (IndexedDB): A connection that waits for another to close says so with `blocked`: the test rejects on it.
 
 ## Fakes
 
 Every test that replaces something, and the helpers that do.
 
 - **T19**: Each thing that a test replaces is a boundary to the outside: the network, the storage, files, the clock, the address, a feature of the platform. The test of a caller then checks only the wiring: what it hands to the fake, and what it does with the answer.
+  - (browsers): Layout, canvas, Service Workers and WebAssembly are features of the platform. A test may also replace a module that places elements in the page, and one that moves the focus or changes the screen in a part that the test doesn't render.
 - **T20**: Each stand-in for a store starts in a state that the real one can have, tells the screen about the same changes, and its functions return what the real ones do. Where a comment says that something isn't covered, the test it points at covers it.
 - **T21**: A stand-in follows the real thing when that changes: rename a member of each real store, and the type check stops at the stand-in, or a test fails.
 - **T24**: The answers that tests give in the server's place are answers that the server gives: for each route the same status, headers and body. For one that something else gives, such as a proxy in between, a comment says what.
 - **T25**: The helpers that make something fail do it as the real failure does: which error, at which moment, and what has been stored by then.
 - **T27**: What the tests of the scripts give as a command's output is what that command prints, at the version in use: with no results, several, an error, and the exit code.
 - **T110**: Where the code could ask a fake for the wrong thing, such as another address or command, the fake fails on what the test didn't prepare, or the test checks what was asked.
+- **T22** (browsers): The stand-in for the browser does what browsers do, for all that the code relies on: when each event comes, in which order, what isn't delivered to the tab that sent it, what may throw. For each difference, a test in a real browser covers the code that meets it.
 
 ## Passing for the wrong reason
 
@@ -82,6 +86,7 @@ Every test that is added or changed.
 - **T44**: Writing on the device: each change and its place in the outbox are one transaction, and a write that fails leaves neither.
 - **T45**: Storing what is received: a change that isn't sent yet is kept, field by field; what was deleted stays deleted.
 - **T46**: The device's database: rows and outbox entries as the last release stored them are read by a test.
+  - (IndexedDB): The connection: a new version, a blocked one, one that is closed.
 - **T47**: Requests: each status becomes the right kind of failure, each request carries what the server asks for, and gives up after its time.
 - **T48**: When a device syncs: each thing that starts sending and receiving, the wait after a failure, and what stops it: hidden, signed out, outdated.
 - **T49**: Versions and tabs: an old tab stops, says so and changes to the new version; other tabs are told only after a write.
@@ -90,6 +95,7 @@ Every test that is added or changed.
 - **T52**: Signing in and out: when signing in is asked for, what signing out sends, asks and deletes, and in which order.
 - **T54**: The names that devices already hold or that old and new versions share. When one changes, a test fails, or a comment at the name says what a change does.
 - **T55**: The entries and their groups: adding, the wait before saving, leaving, the trash, undoing, restoring, deleting for good, the order, and what arrives meanwhile.
+- **T53** (Service Worker): The Service Worker: the background sending, what it does when that fails, which requests it answers from its cache, and that a new version waits.
 
 ### The server
 

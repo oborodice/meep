@@ -11,7 +11,6 @@
 ## Repetition
 
 - **C27** (Svelte): C25 holds for markup too: elements that differ only in values come from an `{#each}` or a snippet, and a list of classes that several elements share has one place.
-- **C28** (browsers): The platform is only what all the browsers that the build supports can do.
 
 ## Comments
 

@@ -13,6 +13,7 @@ The numbers are success criteria of [WCAG 2.2](https://www.w3.org/TR/WCAG22/), l
 - **2.4.11**: The top bar, a notice, a menu or the end of the screen never hides all of what has the focus.
 - **3.2.1**: The focus arriving somewhere never submits anything, opens no dialog or window, and leads to no other screen. It may change what belongs to the place: a tooltip shows, an entry unfolds, a menu that was left closes.
 - **M1**: The focus never falls to the page itself. When the element that has the focus disappears, is hidden or stops working, the focus moves to the nearest meaningful place, else to the screen's heading. If the person already moved it, it is left where it is. This holds for each action that can do so: adding, deleting, undoing, restoring, renaming, closing, signing out, and a notice that goes away by itself.
+  - (HTML): The page itself is `body`, and the heading takes the focus with `tabindex="-1"`.
 - **M9**: A change from elsewhere can take away what had the focus: an entry, a notice, a button, a text field that stops working, or the whole screen when the server ends the sign-in or another tab signs in. On any device, the focus then goes to a place where typing changes nothing, not to a text field to write in: keys may still be coming. From a text field it doesn't go to a button either, since the next Space would press it.
 
 ## What a screen reader is given
@@ -30,12 +31,14 @@ The numbers are success criteria of [WCAG 2.2](https://www.w3.org/TR/WCAG22/), l
 
 - **4.1.3**: Each result, wait and failure that shows without taking the focus is announced, once, in words that make sense alone. Values that keep changing, such as a count of characters, stay outside the live regions.
 - **M4**: Each result that can't be told from where the focus is is announced. No live region is inside something `inert`, hidden, closed or behind a modal dialog at the moment it speaks: what changes there isn't read, not even once the region can be used again.
+- **M5** (HTML): A button that can't be used for a while and stays `disabled` can't have the focus at that moment.
 
 ## Forms and mistakes
 
 - **3.3.2**: Every field has a label that can be seen, also once something is typed. What a field takes, such as a limit, is said before or as soon as it matters.
 - **3.3.1, 3.3.3**: A mistake is described in words, at the field that has it, tied to it in the tree, and with what to do when that is known.
 - **3.2.2**: Typing or choosing changes nothing beyond the field without warning.
+- **1.3.5, 3.3.8** (browsers): The password field tells the browser what it is, so a password manager can fill it, and pasting works.
 
 ## Colors and contrast
 
