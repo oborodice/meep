@@ -134,7 +134,7 @@ export default defineConfig({
         },
       },
       {
-        // スキルのスクリプトのうち、画面で動く関数のテスト: Node.js で動かし、テストのファイルごとに、自分で Chromium を起動する
+        // エージェントが使うスクリプト(.agents/)のうち、画面で動く関数のテスト: Node.js で動かし、テストのファイルごとに、自分で Chromium を起動する
         test: {
           name: "scripts-browser",
           include: [`.agents/${IN_BROWSER}`],

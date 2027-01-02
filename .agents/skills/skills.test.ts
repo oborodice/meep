@@ -1,6 +1,6 @@
 import { execFileSync } from "node:child_process";
 import { existsSync, readdirSync, readFileSync, realpathSync } from "node:fs";
-import { basename, dirname, join, sep } from "node:path";
+import { basename, dirname, join, relative, sep } from "node:path";
 import { fileURLToPath } from "node:url";
 import { describe, expect, it } from "vitest";
 import { readSource } from "./audit/scripts/code/code-files.ts";
@@ -182,6 +182,7 @@ describe.each([
 
 // スクリプトも、プロジェクトのスクリプトと、import でも道のりでも互いに指さなくなったスキル。監査のものは、終えたらここに足す
 const FREED_SCRIPTS = [
+  "audit-accessibility",
   "audit-architecture",
   "audit-bugs",
   "audit-docs",
@@ -273,6 +274,30 @@ it("プロジェクトのコードと設定は、外し終えたスキルのス�
   expect(
     files.filter((path) => pointing(path).test(readFileSync(new URL(path, root), "utf8"))),
   ).toEqual([]);
+});
+
+// ほかのスキルは、ここの外に入ることがある。監査のうち、ここに残る audit-sync も、ここだけのスクリプトも、それなしで動くように
+it("ここに残るスクリプトは、ほかのスキルのものを、import でも道のりでも指さない", () => {
+  const staying = ["project", "skills/audit-sync"].flatMap((place) => {
+    const folder = fileURLToPath(new URL(`.agents/${place}/`, root));
+    return readdirSync(folder, { recursive: true, encoding: "utf8" })
+      .filter((path) => path.endsWith(".ts"))
+      .map((path) => join(folder, path));
+  });
+  const own = join(skillsFolder, "audit-sync/");
+  const pointing = staying.flatMap((file) => {
+    const code = readFileSync(file, "utf8");
+    // import も、文の中の相対の道のりも。文では、そのファイルのフォルダから
+    const relatives = (code.match(/\.\.?\/[\w./-]+\.ts\b/g) ?? [])
+      .map((target) => join(dirname(file), target))
+      .filter((path) => path.startsWith(skillsFolder) && !path.startsWith(own));
+    const named = code.match(/skills>?\/(?!audit-sync\/)[\w-]+\/[\w./-]*/g) ?? [];
+    return [...relatives, ...named].map((found) => `${relative(skillsFolder, file)}: ${found}`);
+  });
+  expect(staying.map((file) => basename(file))).toEqual(
+    expect.arrayContaining(["app.ts", "random-operations.ts"]),
+  );
+  expect(pointing).toEqual([]);
 });
 
 // スキルは、ここのファイルを名前で指せないので、ずれたら、ここで分かるようにする

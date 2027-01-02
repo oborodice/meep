@@ -2,13 +2,13 @@
 // 1つの関心や仕事だけを持つかを、特に見る場所を挙げる
 import { basename } from "node:path";
 import { failureText } from "../../working-rules/scripts/failure.ts";
+import { NoPackage } from "../../working-rules/scripts/project.ts";
 import {
   type CodeFile,
   type Folder,
   MAX_FOLDER_FILES,
 } from "../../audit/scripts/code/code-files.ts";
 import { functionsIn } from "../../audit/scripts/code/functions.ts";
-import { NoParser } from "../../audit/scripts/code/tree.ts";
 import { codeLines } from "../../audit/scripts/code/tokens.ts";
 
 // 長いとする行の数(コメントと空の行を除く)は、これより上。main(2026-12)では、テストを除いて14個ある
@@ -93,7 +93,7 @@ function madeLarger<T extends { path: string }>(
     try {
       return largeIn(item);
     } catch (error) {
-      if (error instanceof NoParser) throw error;
+      if (error instanceof NoPackage) throw error;
       // 大きさは、手がかりでしかない。壊れたファイルが1つあっても、レビューは止めない
       return `not measured, since it can't be parsed: ${failureText(error)}`;
     }

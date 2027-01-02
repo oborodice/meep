@@ -21,7 +21,7 @@ The ways to the states that the tour doesn't reach are in [states.md](audit-acce
 ### Measuring by hand
 
 ```ts
-import * as app from "./.agents/skills/audit/scripts/app/app.ts";
+import * as app from "./.agents/project/audit/scripts/app.ts";
 import {
   contrastBetween,
   lookChange,

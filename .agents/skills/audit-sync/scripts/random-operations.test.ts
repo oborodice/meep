@@ -1,7 +1,7 @@
 import { beforeEach, expect, it, vi } from "vitest";
-import { WRONG_ARGS } from "../../working-rules/scripts/args.ts";
-import { fakeShell } from "../../working-rules/scripts/test/fake-shell.ts";
-import { pretendNothingRuns } from "../../audit/scripts/test/nothing-runs.ts";
+import { WRONG_ARGS } from "../../../../scripts/args.ts";
+import { fakeShell } from "../../../../scripts/test/fake-shell.ts";
+import { pretendNothingRuns } from "../../../project/audit/scripts/test/nothing-runs.ts";
 import { main } from "./random-operations.ts";
 
 const result = { written: 3, deleted: 1, found: [] as string[] };

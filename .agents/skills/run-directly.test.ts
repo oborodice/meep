@@ -78,8 +78,8 @@ describe("スキルのスクリプトが勧めるコマンド", () => {
   const { scripts: named } = JSON.parse(readFileSync(join(root, "package.json"), "utf8"));
 
   it("失敗したときの言葉のコマンドも拾う", () => {
-    expect(commandsIn(codeOf("audit/scripts/app/sign-in-refusal.ts"))).toContain(
-      ".claude/skills/audit/scripts/app/prepare.ts",
+    expect(commandsIn(codeOf("review-pr/scripts/change.ts"))).toContain(
+      ".claude/skills/work-issue/scripts/squash.ts",
     );
   });
 

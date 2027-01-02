@@ -15,7 +15,7 @@ Each folder holds the code of one runtime or one job:
 - `vite/`: Node.js code that `vite.config.ts`, `cloudflare.config.ts` and `scripts/deploy.ts` run at build and deploy time, and `vitest.config.ts` before the tests.
 - `scripts/`: the commands anyone working on the project uses. It never imports from `.agents/`.
 - `tests/`: the tests of the root's files and of the repository as a whole, since none goes in the root, among the configuration that people look for there. One that needs another folder's runtime or type check goes in that folder, and every other test sits next to what it tests.
-- `.agents/`: what only coding agents read, such as their skills. The scripts of the skills and `scripts/` are complete without each other, so the small parts that both need are in both; those of the audits that use the running app still import a few other files of the project. The scripts in `.agents/project/` are Meep's own, and import from `scripts/`. Where its files go is in [Where rules go](../.agents/skills/working-rules/where-rules-go.md#where-the-files-of-the-skills-go).
+- `.agents/`: what only coding agents read, such as their skills. The scripts of the skills and `scripts/` are complete without each other, so the small parts that both need are in both; those of the audits that use the running app still import a few other files of the project. The scripts in `.agents/project/` are Meep's own, and may import from any part of it, but nothing of the skills. Where its files go is in [Where rules go](../.agents/skills/working-rules/where-rules-go.md#where-the-files-of-the-skills-go).
 - `migrations/`: the D1 migrations, generated from `worker/schema.ts` (see [Server](#server)).
 - `public/`: files served as they are, such as the icons and `_headers`.
 

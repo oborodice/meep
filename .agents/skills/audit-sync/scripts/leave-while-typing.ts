@@ -1,12 +1,12 @@
 // 打ってすぐに画面を離れると、何文字が失われるかを、打つ所と離れ方ごとに数える(.agents/project/criteria/sync.md の H1)。
 // どれだけなら失ってよいかは決めない
 import type { Locator, Page } from "playwright";
-import { readArgs, showUsage } from "../../working-rules/scripts/args.ts";
-import { printFailure } from "../../working-rules/scripts/failure.ts";
-import { realShell, type Shell } from "../../working-rules/scripts/shell.ts";
-import * as app from "../../audit/scripts/app/app.ts";
-import { typeAtEnd } from "../../audit/scripts/app/input.ts";
-import { prepareEmpty } from "../../audit/scripts/app/prepare.ts";
+import { readArgs, showUsage } from "../../../../scripts/args.ts";
+import { printFailure } from "../../../../scripts/failure.ts";
+import { realShell, type Shell } from "../../../../scripts/shell.ts";
+import * as app from "../../../project/audit/scripts/app.ts";
+import { typeAtEnd } from "../../../project/audit/scripts/input.ts";
+import { prepareEmpty } from "../../../project/audit/scripts/prepare.ts";
 import { lostLetters } from "./lost-letters.ts";
 import { crash, setVisibility } from "./sync-failures.ts";
 

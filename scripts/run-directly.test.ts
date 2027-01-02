@@ -42,10 +42,7 @@ const NO_COMMANDS = { PATH: "/nonexistent" };
 describe("スクリプトを直接動かす", () => {
   it("スクリプトを拾う", () => {
     expect(scripts).toEqual(
-      expect.arrayContaining([
-        "scripts/deploy.ts",
-        ".agents/project/audit-operations/scripts/rehearse.ts",
-      ]),
+      expect.arrayContaining(["scripts/deploy.ts", ".agents/project/audit/scripts/prepare.ts"]),
     );
   });
 

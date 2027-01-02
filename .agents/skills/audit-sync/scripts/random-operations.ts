@@ -2,15 +2,15 @@
 // 端末・タブ・サーバが同じになるかを見る。使い方は ../trying-out.md
 
 import type { BrowserContext, Locator, Page } from "playwright";
-import { readArgs, showUsage } from "../../working-rules/scripts/args.ts";
-import { failureText, printFailure } from "../../working-rules/scripts/failure.ts";
-import { realShell, type Shell } from "../../working-rules/scripts/shell.ts";
-import * as app from "../../audit/scripts/app/app.ts";
-import { onServer, stored } from "../../audit/scripts/app/contents.ts";
-import { attach } from "../../audit/scripts/app/files.ts";
-import { answerWith, failWrites, holdAnswers } from "../../audit/scripts/app/failures.ts";
-import { prepareEmpty } from "../../audit/scripts/app/prepare.ts";
-import { pick, randomFrom, type Random } from "../../audit/scripts/random.ts";
+import { readArgs, showUsage } from "../../../../scripts/args.ts";
+import { failureText, printFailure } from "../../../../scripts/failure.ts";
+import { realShell, type Shell } from "../../../../scripts/shell.ts";
+import * as app from "../../../project/audit/scripts/app.ts";
+import { onServer, stored } from "../../../project/audit/scripts/contents.ts";
+import { attach } from "../../../project/audit/scripts/files.ts";
+import { answerWith, failWrites, holdAnswers } from "../../../project/audit/scripts/failures.ts";
+import { prepareEmpty } from "../../../project/audit/scripts/prepare.ts";
+import { pick, randomFrom, type Random } from "../../../project/audit/scripts/random.ts";
 import { disagreements, tagOf } from "./agreement.ts";
 import { crash, loseAnswers, loseRequests, setVisibility, suspend } from "./sync-failures.ts";
 

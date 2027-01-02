@@ -8,7 +8,6 @@ import { buffer } from "node:stream/consumers";
 import { pipeline } from "node:stream/promises";
 import { setImmediate, setTimeout } from "node:timers/promises";
 import { createGzip } from "node:zlib";
-import type { Server } from "./app.ts";
 
 // Lighthouse の、遅い 4G の速さ
 // https://github.com/GoogleChrome/lighthouse/blob/main/docs/throttling.md
@@ -19,7 +18,9 @@ const PIECE_MS = 50;
 // https://developers.cloudflare.com/speed/optimization/content/compression/
 const COMPRESSED = /^(text\/|application\/(json|javascript|manifest\+json|wasm)|image\/svg)/;
 
-export type SlowConnection = Server & {
+export type SlowConnection = {
+  url: string;
+  stop: () => Promise<void>;
   // 今から bytes だけ(縮めた後の大きさ。どの応答も合わせて)届いた所で、つながりを全て1回切り、切れたら返る。その後は、またつながる
   cutAfter: (bytes: number) => Promise<void>;
 };

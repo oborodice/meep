@@ -21,18 +21,6 @@ export function openD1(state = STATE): DatabaseSync {
   return new DatabaseSync(join(folder, files[0]));
 }
 
-export function appliedMigrations(state = STATE): string[] {
-  const d1 = openD1(state);
-  try {
-    return d1
-      .prepare("SELECT name FROM d1_migrations ORDER BY id")
-      .all()
-      .map(({ name }) => String(name));
-  } finally {
-    d1.close();
-  }
-}
-
 // D1 だけを写しておく。後で restoreD1 に同じフォルダを渡すと、D1 だけがその時に戻り、R2 はそのまま残る
 // (本物の D1 を、Time Travel で前の時点に戻したときと同じ)
 export function saveD1(copy: string, state = STATE): void {

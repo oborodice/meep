@@ -3,7 +3,7 @@
 The examples for [the skill's page](../../skills/audit-bugs/trying-out.md), by its headings. [Running the app](../audit/running-the-app.md) says how to build Meep and drive it. The examples below go before the last two lines of this script:
 
 ```ts
-import * as app from "./.agents/skills/audit/scripts/app/app.ts";
+import * as app from "./.agents/project/audit/scripts/app.ts";
 import * as failures from "./.agents/skills/audit/scripts/app/failures.ts";
 import * as files from "./.agents/skills/audit/scripts/app/files.ts";
 import * as input from "./.agents/skills/audit/scripts/app/input.ts";
