@@ -14,7 +14,7 @@ You look for places where someone who does what a document says ends up somewher
 Read these next, and follow them:
 
 - [common.md](../audit/common.md): how to go through the criteria, what a finding needs, and the report
-- the items, which `node <skills>/review-pr/scripts/what-to-read.ts --viewpoint docs` prints from [criteria/docs.md](../criteria/docs.md), [stack/docs.md](../criteria/stack/docs.md) and the project's own criteria
+- the items, which `node <skills>/review-pr/scripts/what-to-read.ts --viewpoint docs` prints from [criteria/docs.md](../criteria/docs.md) and the project's own criteria
 - [Where rules go](../working-rules/where-rules-go.md): what W56 and W86 hold the criteria and `docs/` against
 
 ## Who reads
@@ -54,11 +54,11 @@ Take one document at a time, from its first line to its last, and settle every s
 
 The whole list is more than an agent's context holds. Go through it in these parts, and write the lines and findings of each to your report before you start the next, so that nothing hangs on what you remember. At the end, put the lines in the order of the criteria:
 
-1. the documents for people outside: W1, W7, and W21, W22
+1. the documents for people outside: W7, W55, and W21, W22
 2. the documents for those who change the code: W6, W8 to W11, and W23
 3. names and links: W12 to W15
-4. what the skills say, step by step, and the examples in all documents: W24, W25, W71 to W74, W81 to W89
-5. what compares documents or looks at all of them: W26, W27, W102, W31 to W33, W41 to W45, W51 to W56, W61 to W65, W94, W95, W99 and W100
+4. what the skills say, step by step, and the examples in all documents: W24, W25, W71, W73, W74, and W84 to W88
+5. what compares documents or looks at all of them: W26, W27, W102, W31 to W33, W41 to W45, W51 to W54, W56, W61, W63, W64, W94, W95, W99 and W100
 6. what is asked of a change: W90 to W92. When the scope is the whole codebase, W13, W14, W41 and W42 ask W90 of the text that stands, W31 to W33 ask W91, and W92 is asked by all the viewpoints together: say so in the line.
 
 In every part:
@@ -119,10 +119,10 @@ List these under "For a person", without those that the scope doesn't touch, and
 
 ## The references
 
-The rules and the numbers are the criteria's own. Each of these covers a part of them, and none is followed as a whole: [left-out.md](left-out.md) says what was left out, and why. No guide covers AGENTS.md: the items under that heading are the criteria's own.
+The rules and the numbers are the criteria's own. Each of these covers a part of them, and none is followed as a whole: [left-out.md](left-out.md) says what was left out, and why. An item that none of them names is the criteria's own, as all under "AGENTS.md" are apart from W63.
 
-- **Text in general**, from lists, tables and steps to commands, examples and the description of an API (W7, W15, W21, W23, W25, W34, W35, W43, W44, W54, W93, W96, W98, W102): [Google's developer documentation style guide](https://developers.google.com/style), chosen because it covers most kinds of text in one place and is kept up to date.
-- **Text that an AI wrote or changed**, in addition to Google's guide (W96 to W98): Supabase's skill [`review-the-docs`](https://github.com/supabase/supabase/blob/c30eed96/.agents/skills/review-the-docs/SKILL.md) and its [style guide](https://github.com/supabase/supabase/tree/6cf74b7e20/apps/docs/style-guide), chosen because, of 13 such skills compared, it asks most clearly what the reader loses. Google's guide decides how a sentence is written, Supabase's whether it is needed.
-- **Mistakes found in documents**, whose kinds were held against the criteria as a whole: the studies by Aghajani and others of [2019](https://emadpres.github.io/pdfs/icse2019.pdf) and [2020](https://emadpres.github.io/pdfs/icse2020.pdf), chosen because they start from what went wrong and are peer-reviewed. That of 2019 sorts 878 real cases into 162 kinds, and that of 2020 asks which of them matter. They give no rules for writing, so they contradict none of the others.
-- **Steps to follow**, such as installing and updating (W21, W26, W27, W35, W96): Sandia's [Technical Procedures Writer's Guide](https://www.osti.gov/servlets/purl/1761029) (SAND2021-0153), chosen because it is built on what makes people err, and its appendix C lists the traps. It decides what a step has to tell, and Google's guide how it is written. Where Sandia wants a text repeated, Google's guide holds: link to it instead (W42).
-- **Skills** (W43, W44, W74, W97, W99): [Anthropic's best practices](https://platform.claude.com/docs/en/agents-and-tools/agent-skills/best-practices), chosen because they come from the makers of the format and are kept up to date. For skills they hold over Google's guide: it explains what a reader may not know, while a skill leaves out what an agent knows already.
+- **Text in general**, from lists, tables and steps to commands, examples and the description of an API (W7, W15, W23, W25, W34, W35, W43, W44, W54, W93, W96, W98, W102): [Google's developer documentation style guide](https://developers.google.com/style), chosen because it covers most kinds of text in one place and is kept up to date.
+- **Text that an AI wrote or changed**, in addition to Google's guide (W14, W23, W32, W34, W41, W42, W52, W54, W71, W90, W96 to W98): Supabase's skill [`review-the-docs`](https://github.com/supabase/supabase/blob/c30eed96/.agents/skills/review-the-docs/SKILL.md) and its [style guide](https://github.com/supabase/supabase/tree/6cf74b7e20/apps/docs/style-guide), chosen because, of 13 such skills compared, it asks most clearly what the reader loses. Google's guide decides how a sentence is written, Supabase's whether it is needed.
+- **Mistakes found in documents**, whose kinds were held against all the criteria and are in W6 to W15, W23, W25, W31, W32, W41, W42, W52, W55, W63 and W90: the studies by Aghajani and others of [2019](https://emadpres.github.io/pdfs/icse2019.pdf) and [2020](https://emadpres.github.io/pdfs/icse2020.pdf), chosen because they start from what went wrong and are peer-reviewed. That of 2019 sorts 878 real cases into 162 kinds, and that of 2020 asks which of them matter. They give no rules for writing, so they contradict none of the others.
+- **Steps to follow**, such as installing and updating (W21, W26, W27, W35, W44, W73, W96): Sandia's [Technical Procedures Writer's Guide](https://www.osti.gov/servlets/purl/1761029) (SAND2021-0153), chosen because it is built on what makes people err, and its appendix C lists the traps. It decides what a step has to tell, and Google's guide how it is written. Where Sandia wants a text repeated, Google's guide holds: link to it instead (W42).
+- **Skills** (W24, W43, W44, W54, W71, W73, W74, W97, W99): [Anthropic's best practices](https://platform.claude.com/docs/en/agents-and-tools/agent-skills/best-practices), chosen because they come from the makers of the format and are kept up to date. For skills they hold over Google's guide: it explains what a reader may not know, while a skill leaves out what an agent knows already.

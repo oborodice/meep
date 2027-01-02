@@ -2,7 +2,7 @@
 
 First read `.agents/project/audit-docs/left-out.md` in the root of the project, if it exists: it says what was left out there beyond this page.
 
-What isn't asked of the text that stands, or isn't in the criteria ([general](../criteria/docs.md) and [stack](../criteria/stack/docs.md)), and why.
+What isn't asked of the text that stands, or isn't in the [criteria](../criteria/docs.md), and why.
 
 [Where rules go](../working-rules/where-rules-go.md#leaving-a-rule-out-of-an-audit) says which reasons count for the project's own rules. When a reader would miss, misread or look in vain for something without it, what another reference asks is in the criteria.
 
@@ -30,7 +30,7 @@ Its own pages, read on 2027-01-02, some of them in part, and without most of tho
 - **At most five or six sentences in a paragraph**: a number says nothing about whether a paragraph can be used. W96 asks for one subject.
 - **An optional step says so first**: W35, as for any condition.
 - **Whether a list is complete**: the text alone doesn't show it. Where a list leaves out what a reader needs, W31 to W33 ask for it.
-- **How a step or a list is introduced and worded** (an imperative, the place before the action, the goal before both, a whole sentence before it): taste, where it can be followed.
+- **How a step or a list is introduced and worded** (an imperative, the goal before the action, a whole sentence before it): taste, where it can be followed. The place where a command runs is W23.
 - **Link texts that differ, begin with the important words, give a reason to follow them or warn of a download**: a wrong click costs little. Whether the target holds what the text promises is W15. Generic texts and bare addresses are the linter's.
 - **No "above" or "below"**: the reader finds the place on the same page.
 - **When a table is right, where it may stand, and how its rows, cells and headings are made; no list of one item**: taste.
@@ -103,7 +103,7 @@ Read on 2027-01-02.
 - **Lines of 80 characters, explicit targets for headings, links from the root, reference links, a table of contents**: they help whoever edits the source, or a site without an outline of its own.
 - **Code blocks within lists**: W93 rules them out in ordered lists, where one that isn't indented right ends the list and starts the numbers anew.
 - **The same heading twice in one document**: fine where the heading above tells them apart.
-- **Tables only for data with two dimensions**: which form is better is mostly taste. That tables are alike is W34.
+- **Tables only for data with two dimensions**: which form is better is mostly taste.
 
 ### Lists
 
