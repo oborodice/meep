@@ -5,7 +5,7 @@ These rules apply to what the app shows and how it responds to the user. What ho
 ## Text
 
 - A notice that is a sentence (errors, sync notices, confirmations, empty screens) ends with 「。」. Buttons, accessible names, tooltips, headings and placeholders don't.
-- Use the established words: 「送信」「再送信」「削除」「移動」「確認」「再度」「拡大表示」「縮小」, 「サインイン」「サインアウト」, 「パスフレーズ」, 「未送信」, 「添付」, 「バージョン」, 「全て」.
+- Use the established words: 「送信」「再送信」「削除」「移動」「確認」「キャンセル」「再度」「拡大表示」「縮小」, 「サインイン」「サインアウト」, 「パスフレーズ」, 「未送信」, 「添付」, 「バージョン」, 「全て」.
 
 ## Look
 

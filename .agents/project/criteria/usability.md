@@ -8,7 +8,6 @@ From [Text](../../../docs/UI.md#text). Whether a text is true belongs to `audit-
 
 - **U1** (Meep): Each text ends with 「。」 or without it, as UI.md says.
 - **U2** (Meep): What has an established word in UI.md goes by that word.
-- **U7** (Meep): "Cancel" is 「キャンセル」.
 - **U9** (Meep): Sentences are in です・ます. The forms of a label are verb, noun, and noun with する.
 - **U10** (Meep): The unit is 件 for memos and 枚 for images, and digits are half-width.
 - **U12** (Meep): `(pointer: fine)` decides which device it is.
