@@ -11,17 +11,16 @@ The numbers are success criteria of [WCAG 2.2](https://www.w3.org/TR/WCAG22/), l
 - **2.4.3**: Tab follows the order in which things are seen and used, forwards and backwards. What opens gets the focus or comes next, and what is closed, hidden or behind a dialog is skipped.
 - **2.4.7**: The focus can be seen on everything that takes it, in both themes, also on what takes it only from code (a heading, a card's row).
 - **2.4.11**: The top bar, a notice, a menu or the end of the screen never hides all of what has the focus.
-- **3.2.1**: Nothing opens, closes, sends or moves to another screen only because the focus arrived.
+- **3.2.1**: The focus arriving somewhere never submits anything, opens no dialog or window, and leads to no other screen. It may change what belongs to the place: a tooltip shows, an entry unfolds, a menu that was left closes.
 - **M1**: The focus never falls to the page itself. When the element that has the focus disappears, is hidden or stops working, the focus moves to the nearest meaningful place, else to the screen's heading. If the person already moved it, it is left where it is. This holds for each action that can do so: adding, deleting, undoing, restoring, renaming, closing, signing out, and a notice that goes away by itself.
-- **M8**: When a text field stops working by itself, the focus doesn't go to a button: the next Space of someone still typing would press it.
-- **M9**: A change from elsewhere can take away what had the focus: an entry, a notice, a button, or the whole screen when the server ends the sign-in or another tab signs in. On any device, the focus then goes to a place where typing changes nothing, not to a text field to write in: keys may still be coming.
+- **M9**: A change from elsewhere can take away what had the focus: an entry, a notice, a button, a text field that stops working, or the whole screen when the server ends the sign-in or another tab signs in. On any device, the focus then goes to a place where typing changes nothing, not to a text field to write in: keys may still be coming. From a text field it doesn't go to a button either, since the next Space would press it.
 
 ## What a screen reader is given
 
 - **4.1.2**: Every control has a name, the role that fits what it does, and its state: open or closed, chosen, current, not available, busy, wrong. The state changes when the control does. Look for a control inside another, one with a name but no role, and one that is hidden from the tree but takes the focus.
 - **1.1.1**: Every icon, image and mark that says something says it in words too, and only once; decoration stays silent. Text only for screen readers spells out symbols: "image 2 of 5", not "2/5".
 - **1.3.1**: What the look says is in the tree: headings, lists, groups with their names, a label with its field, a hint or an error with what it explains, times.
-- **1.3.2**: Read from top to bottom, the tree makes sense in the order it has. Look at what is drawn over the page.
+- **1.3.2**: Read from top to bottom, the tree makes sense in the order it has. Look at what is drawn over the page, and at what CSS puts in another place than it has in the tree.
 - **2.4.4, 2.4.6**: A name says what it is for without the rest of the screen: which entry, which image, a new tab. Headings and labels too. Names stay useful when the entry is empty or the same as another.
 - **2.5.3**: The name of every control starts with the visible text on it, so that voice control can use it.
 - **3.1.1, 3.1.2**: The page says which language it is in, and no part of the app's own text is in another language without saying so.
@@ -60,7 +59,7 @@ Both themes, and what changes in each: chosen, focused, hovered, pressed, disabl
 - **2.5.8**: Every target is at least 24 × 24px, or stands far enough from the next one, as the criterion counts it. A control may take presses outside its box.
 - **2.5.1, 2.5.7**: Whatever a swipe, a pinch or a drag does, a button in view does too.
 - **2.5.2**: Nothing happens on pressing down, only on letting go, and moving away first cancels it.
-- **1.4.13**: What shows on hover or focus (tooltips, a row's buttons, the link bubble) can be closed with Esc without moving, stays while the mouse is on it, and doesn't go away by itself.
+- **1.4.13**: What shows on hover or focus (tooltips, a row's buttons, the link bubble) can be closed with Esc without moving, stays while the mouse is on it, and doesn't go away by itself. What the browser alone draws, such as the tooltip of a `title`, is exempt.
 
 ## Time and motion
 

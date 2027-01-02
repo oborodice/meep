@@ -32,10 +32,10 @@ Build the app and drive it with a script, as [running-the-app.md](../audit/runni
 - `press(tab, key)` presses a key and says what has the focus after it: its line in the tree, its box, and how many of nine points in it can be seen. `focused(tab)` says the same without a key.
 - `tree(tab)` prints what Chromium gives a screen reader. It leaves out `aria-current`, which Chromium doesn't hand over here: look for that in the page. A disabled button reads `disabled=true` whether it is `disabled` or `aria-disabled`.
 - `announced(tab)` returns what the live regions were given since the last call. It marks what a screen reader may not read: a region that arrived with its text, and one that was inert at that moment.
-- `contrast(tab, selector, property)` measures the `color` of icons and of elements with text of their own, or with `property` a `placeholder` that is showing or an edge (`borderTopColor`, `outlineColor`). It compares with the background colors behind the middle of each element, and leaves out what is hidden or fully transparent.
+- `contrast(tab, selector, property)` measures the `color` of icons and of elements with text of their own, or with `property` a `placeholder` that is showing or an edge (`borderTopColor`, `outlineColor`). With an edge, it also lists elements that draw none: look at their border or outline first. It names a field only by its placeholder: to tell fields apart, measure each with a selector of its own. It compares with the background colors behind the middle of each element, and leaves out what is hidden or fully transparent.
 - `contrastOnPicture(target)` is for text over what `contrast` doesn't see: images, blur and shadows. It returns the worst ratio in the box of one text or icon. Pass the text or icon itself, not a round button around it.
 - `contrastBetween(tab, a, b)`, in [`compare-pictures.ts`](../audit-usability/scripts/compare-pictures.ts) of `audit-usability`, returns the ratio between two points of the screen, such as `[100, 40]`. Take it for what the other two miss: a mark that is a fill, for which `contrast` gives only the ratio of the text on it, and what a CSS mask makes fainter, which both measure as if there were no mask. Put one point in the fill, the other beside it. Letters are too thin for a point: to measure a mask over text, write `█` in their place.
-- `coveredControls(tab)` scrolls to each control and lists those that are cut off or covered at one of nine points, also when they have the focus. What lets presses through covers a control too, when it draws a surface or a picture.
+- `coveredControls(tab)` scrolls to each control and lists those that are cut off or covered at one of nine points, also when they have the focus. A field without an `aria-label` is listed without a name. What lets presses through covers a control too, when it draws a surface or a picture.
 
 Further ways:
 
@@ -53,14 +53,14 @@ What has to hold stands in the criteria. This is how to look:
   - For 2.1.1, list every handler for `click`, `pointer…`, `mouse…`, `drag…`, `drop`, `touch…` and `selectionchange` in the app's code, and every control that shows only on hover, and find the way to each with keys. For 2.1.4, read every `keydown` handler.
   - For 2.4.7, compare a screenshot with the focus and one without, and get there by keys: after a mouse click, focus set by a script draws no ring.
   - For 2.4.11, `press` counts what is seen. Go through a list longer than the screen, with a notice showing, in both directions and at both widths.
-  - For M1, M8 and M9, try each of the actions and each change from elsewhere, and see where the focus goes.
-- **What a screen reader is given**: read `tree` in every state, and the markup where the tree leaves something out. For 2.5.3, compare every visible text on a control with its name.
+  - For M1 and M9, try each of the actions and each change from elsewhere, and see where the focus goes.
+- **What a screen reader is given**: read `tree` in every state, and the markup where the tree leaves something out. Chromium's tree calls each `<ul>` a list, also one without bullets, which Safari's doesn't: for 1.3.1, read each list in the code. For 2.5.3, compare every visible text on a control with its name.
 - **What is announced**: do each action with `announced`.
   - For 4.1.3, go through every message in the app: search for the components and functions that announce one, then for texts that appear without any of them.
   - For M4, do each action whose result can't be told from where the focus is. For M5, press each such button again while it waits.
 - **Colors and contrast**: use `contrast` for text in every state, `contrastOnPicture` for text over an image or a blurred page, and `contrastBetween` for the marks for chosen and focused (1.4.11). For M6, take screenshots with `forcedColors`.
 - **Zoom, text size and turning the device**: look at a screenshot, compare the page's `scrollWidth` with the window's width, and use `coveredControls`. For 1.4.4, take a size in between as well, such as 150%.
-- **Mouse and touch**: for 2.5.8, find the edge of a target with `elementFromPoint`. For 2.5.2, read every `pointerdown` and `mousedown` handler.
+- **Mouse and touch**: for 2.5.8, find the edge of a target with `elementFromPoint`, which gives the area that the criterion counts. On a phone, Chromium gives a tap to a control up to about 16px away too, so a tap that works proves nothing here. For 2.5.2, read every `pointerdown` and `mousedown` handler.
 - **Time and motion**: for 2.2.1, measure how long it takes to get there with keys, and with a screen reader that first reads the message. For M7, read every `transition`, `animate-`, `@keyframes` and scroll, and list what still runs.
 
 ## For a person
@@ -69,7 +69,7 @@ Chromium's tree is not a screen reader, and other browsers build another tree. L
 
 1. Sign in with a wrong password, then the right one. The mistake is read, and then where one has landed.
 2. Add an entry, edit it, attach an image, delete the entry and undo it. Each result is read once, and the undo button can be reached before it goes.
-3. Swipe through a list of entries from the first to the last. Nothing is read twice, skipped or out of order.
+3. Swipe through a list of entries from the first to the last. Nothing is read twice, skipped or out of order. With VoiceOver, it is said to be a list, and how many entries it has.
 4. Open an image, go to the next one and close it. The position is read, the page behind stays silent, and one is back at the image.
 5. Open the menu, add a group and delete it, and change the theme.
 6. Go offline, add an entry, and come back online. The notice is read without taking the place one is at.
@@ -83,5 +83,6 @@ Without a screen reader:
 
 ## The references
 
-- [WCAG 2.2](https://www.w3.org/TR/WCAG22/), levels A and AA, gives the numbers. The criteria put them in plain words; when an item is unclear, read the success criterion and its "Understanding" page. [left-out.md](left-out.md) says which ones were left out and why.
-- The [ARIA Authoring Practices](https://www.w3.org/WAI/ARIA/apg/patterns/) show how a dialog, a menu or a disclosure usually behaves. Differing from them is no finding by itself.
+- [WCAG 2.2](https://www.w3.org/TR/WCAG22/), levels A and AA, gives the numbers. It was chosen as the international standard, whose success criteria are written to be tested. The criteria put them in plain words; when an item is unclear, read the success criterion and its "Understanding" page. [left-out.md](left-out.md) says which ones were left out and why.
+- The [ARIA Authoring Practices](https://www.w3.org/WAI/ARIA/apg/patterns/) show how a dialog, a menu or a disclosure usually behaves. They come from the W3C group that writes ARIA itself. Differing from them is no finding by itself.
+- **Some items ask for more than levels A and AA.** What comes from level AAA stands in [left-out.md](left-out.md). 2.5.3 takes from its Understanding page that the name starts with the visible text, and M1 follows the Authoring Practices on [keyboard interfaces](https://www.w3.org/WAI/ARIA/apg/practices/keyboard-interface/). The rest is the criteria's own, such as M4, M5, M6 and M9, the link that comes first (2.4.1), larger text without zoom (1.4.4), the label that stays (3.3.2) and that nothing fades (M7).
