@@ -17,14 +17,13 @@ Seven parts. "Large" means as much data as someone gathers in years of use, "few
 From [Core Web Vitals](https://web.dev/articles/vitals) (LCP and CLS).
 
 - **P1**: First visit, few and large: the first screen shows within the limit. When it needs no data, it doesn't wait for a request to the API or for the device's database to be read.
-- **P2**: Opened again, large: the first entries show within the limit. When the device has them, nothing before them waits for the network.
+- **P2**: Opened again, large: the first entries show within the limit. When the device has them, nothing before them waits for the network: they show just as early when each answer takes seconds.
 - **P3**: Opened offline, large: what the device has shows as fast as online. Nothing waits for a request to fail.
-- **P4**: [audit: needs measuring on large data] Opened on a connection that answers slowly: what the device has shows as early as without it.
 - **P5**: [audit: needs measuring on large data] From the first entry shown until the page is free, a tap or a letter waits no longer than the limit for an answer.
 - **P6**: [audit: needs measuring on large data] How the time to open grows from few to large. Name the step that grows: reading the device's database, making the lists, or drawing. What is drawn at the start doesn't depend on the number of entries.
 - **P7**: While the app opens, nothing moves by more than the limit: on a first visit, again and offline, and on a phone's screen with images in the first cards.
 - **P8**: Every request before the entries show is needed for that. One that starts only after another ended, though it needs nothing from it, makes the wait longer by a round trip.
-- **P9**: What isn't needed to show the first entries (the image viewer, making images smaller, dialogs) doesn't hold up the start: neither its download nor its evaluation lies before the first entry.
+- **P9**: What isn't needed to show the first entries (the image viewer, making images smaller, dialogs) doesn't hold up the start: neither its download nor its evaluation lies before the first entry. It may stay only where a measurement on a phone's connection (1.6 Mbit/s) shows that loading it later, together with all else that could wait, gains nothing: the medians of P1 and of P2 change by less than the runs of one version differ.
 - **P12**: An update: after a release that changed one component, a device downloads again only the files that hold the change and those that name them.
 
 ## Part 2: using it with many entries
@@ -43,7 +42,7 @@ From [Core Web Vitals](https://web.dev/articles/vitals) (INP) and [long tasks](h
 - **P30**: [audit: needs measuring on large data] Deleting a large group of entries, on the device that does it and on another that receives it: within the limit for something done once. The same later, when the server has deleted those entries for good and a device receives that.
 - **P31**: What is computed again from all the entries (filtering, sorting, counting) for one change: list each place, and what it costs large. One that runs for each letter or every few seconds is a finding when it passes the limit.
 - **P32**: No work per entry sits inside a loop over all the entries (a search by ID, an insertion that moves the rest), since it grows with the square, unless it costs little even with the large data.
-- **P38**: [audit: needs measuring on large data] The longest entry that the app accepts: typing at its start and its end, opening it, and its links being marked, within the limit.
+- **P38**: [audit: needs measuring on large data] The longest entry that the app accepts, once in a few long lines and once in as many short ones as fit: typing at its start and its end, opening it, and its links being marked, within the limit.
 
 ## Part 3: images
 
@@ -61,22 +60,21 @@ From [images on web.dev](https://web.dev/learn/performance/image-performance).
 
 From how an app is used: a tab that stays open for days on a computer, and a phone that runs on its battery.
 
-- **P51**: Left alone and visible: each request, timer and drawing that repeats has a reason in the code, and the interval that this reason gives.
+- **P51**: Left alone and visible: each request, timer and drawing that repeats has a reason in the code, and the interval that this reason gives. An animation without an end, such as a spinner, exists only while something is really going on.
 - **P52**: Hidden: no request, timer or animation goes on, apart from what sends the outbox.
 - **P53**: Several tabs of one device: together they ask the server as often as one tab.
 - **P54**: Offline, or while the server fails: the attempts become rarer, up to a limit that the code sets, and one success doesn't start all the waiting ones at once.
 - **P55**: [audit: needs measuring on large data] Memory after going through every screen a second time is that after the first time. Nodes that still grow by the same number in the last rounds are never given back.
 - **P56**: [audit: needs measuring on large data] The same for what is opened and closed: the viewer, dialogs, menus, the undo message, a card added and deleted.
 - **P57**: No list or map in the stores only grows (IDs that were seen, failed images, edit histories), or what a tab open for a month holds stays small.
-- **P58**: [audit: needs measuring on large data] Memory with the large data open: what each entry costs, and whether anything is held twice, such as a copy per screen or the text in an edit history.
-- **P59**: Animations that run without an end (spinners, pulses) exist only while something is really going on.
+- **P58**: [audit: needs measuring on large data] Memory with the large data open: nothing, such as a copy per screen or the text in an edit history, is held twice without a reason in the code. Say what each entry costs.
 
 ## Part 5: the data on the device and on its way
 
 - **P61**: [audit: needs measuring on large data] The first sync, large: the page stops no longer than the limit, the first entries show within it, and the screen says that the rest is on its way.
 - **P62**: [audit: needs measuring on large data] The same on a phone's connection (1.6 Mbit/s): it is said that something is on its way, and a connection that is cut doesn't start it all over.
-- **P63**: Bytes that a device receives and never uses: fields it drops, entries that were deleted before it signed in, changes that it sent itself.
-- **P64**: One edit: how many transactions and rows the device's database writes, and how many requests follow.
+- **P63**: A device receives nothing that it never uses, unless the code gives a reason: fields it drops, entries that were deleted before it signed in, changes that it sent itself.
+- **P64**: One edit causes no more than it needs: where it writes to the device's database in several transactions, writes more than the entry and its place in the outbox, or sends more than one request, the code gives a reason.
 - **P65**: An edit of an entry with a long text or the most images that it can hold sends what changed. What it sends besides has a reason in the code.
 - **P66**: No table on the device is read whole where one row or a count would do, and no transaction stays open longer than it needs.
 - **P67**: The outbox with many changes, after a week offline: sending the next one doesn't read them all each time, or that costs less than the request itself. Say how long emptying it takes.
@@ -85,18 +83,20 @@ From how an app is used: a tab that stays open for days on a computer, and a pho
 
 ## Part 6: the server
 
+Every change to what the server runs: a request, a query, a table, an index or a scheduled job. Whether one run of a job stays within the limits is asked only here (P74).
+
 - **P71**: Each request's rows read, few and large: they grow only where the answer grows. A request that reads rows it doesn't return needs a reason in the code.
 - **P72**: The requests that repeat (nothing new to receive): the fewest queries and rows that can answer them. What all the devices send in a day stays within the day's limits.
 - **P73**: [audit: needs measuring on large data] Each request's CPU time, large, within the limit for one request.
-- **P74**: The scheduled jobs, large: queries, rows, operations on stored files and CPU time, few and large. Name what grows, and up to how many entries and images it stays within the limits.
-- **P75**: Queries inside a loop, and queries one after another that could share a batch: list each with the number of round trips, and what they depend on.
+- **P74**: The scheduled jobs: on the large data, one run stays within the platform's limits for a run, also when a large group of entries expires at once. Compare few and large in queries, rows, operations on stored files, CPU time and memory. Name what grows, and up to how many entries and images the run stays within the limits.
+- **P75**: No query runs inside a loop, or after another whose answer it doesn't need, where one query or a batch would do. For each that is left, name the number of round trips and what it depends on.
 - **P76**: Every query uses the index that it was meant to. Reading the whole of a table that grows is right only where every row is needed.
 - **P77**: Every index is used by a query, since each costs a written row for each change.
-- **P78**: Rows that stay for good (those of deleted entries, of sign-ins): what they cost each request and a new device after ten years.
+- **P78**: Rows that stay for good (those of deleted entries, of sign-ins), as many as ten years leave: a request that repeats doesn't read them each time, and they don't take the first sync of a new device past its limit.
 - **P79**: Each write: rows written, few and large the same. Compare them with the rows that have to change and their indexes.
 - **P80**: Operations on stored files for each image: attaching, showing and deleting one. The expensive ones happen only where they can't be avoided.
 - **P81**: An image goes through the server as a stream or is small enough that holding it costs neither the memory nor the CPU limit: what the largest one accepted takes.
-- **P82**: What signing in and checking the cookie cost: queries, rows written and CPU time, for each request that needs them.
+- **P82**: Checking the cookie, for each request that needs it, takes the fewest queries and rows that can do it, and writes a row only where the code gives a reason. It and signing in leave most of a request's CPU time.
 - **P83**: [audit: needs measuring on large data] The API for other tools, large: the time, rows and size of a list, with and without a filter. A tool that asks every minute stays within the day's limits.
 
 ## Part 7: the app's size
@@ -104,7 +104,6 @@ From how an app is used: a tab that stays open for days on a computer, and a pho
 Every change to what the browser loads: code, styles, packages and files served as they are.
 
 - **P91**: Each package in the largest files is used by the app, and in the part that is loaded.
-- **P92**: [audit: shows only when the built app is measured] What is large and doesn't run until the first entries show is loaded later. It is a finding only when leaving it for later saves the time of P1 or P2 on the slow connection of P62.
 - **P93**: The same code twice in the output: two versions of a package, a helper in two chunks, a polyfill for a browser that the app doesn't support.
 - **P94**: Code that no client runs: the server's packages, development checks, messages and data for tests.
 - **P95**: CSS: no rules of the app's own that no element uses.

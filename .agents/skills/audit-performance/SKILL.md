@@ -39,14 +39,19 @@ They stand at the top of the [criteria](../criteria/performance.md). Which of Cl
 
 ## When something is a finding
 
-Apart from P52, P55, P56 and P100, it names the number of entries, what the user did, and how long they waited, or the limit of the platform's plan that is reached and how soon. Code that merely could be faster is none, and neither is a number that grows but stays far below the limit with the large data: write it in the item's line, so that the next audit can compare. For P52, what goes on and how often is enough, for P55 and P56 the growth in each round and what holds it. For P100, the lines that break it and what they cost whoever changes them are enough, as a low finding.
+Apart from the items below, it names the number of entries, what the user did, and how long they waited, or the limit of the platform's plan that is reached and how soon. Code that merely could be faster is none, and neither is a number that grows but stays far below the limit with the large data: write it in the item's line, so that the next audit can compare. For these, less is enough:
 
-The proposal is measured too: change the code, measure in the same way, give both numbers, and undo the change. The factor by which the CPU is slowed can differ from run to run: set the one that the first run printed (`fixSlowdown`) in every run that you compare, and take turns with and without the change.
+- For P52, what goes on and how often.
+- For P55 and P56, the growth in each round and what holds it.
+- For P100, the lines that break it and what they cost whoever changes them, as a low finding.
+- For P9, P25, P43, P47, P51, P58, P63 to P65, P71, P75 and P82, the lines that break the item, also where only the reason that it wants in the code is missing, and what they cost, such as time, requests, rows or bytes. The finding is low, unless the levels below put that cost higher. All places that break the same item in the same way are one finding.
+
+The proposal is measured too, unless it only adds a reason to the code: change the code, measure in the same way, give both numbers, and undo the change. The factor by which the CPU is slowed can differ from run to run: set the one that the first run printed (`fixSlowdown`) in every run that you compare, and take turns with and without the change.
 
 The [levels](../audit/common.md#severity), for this viewpoint:
 
 - **High**: with the large data, something done every day (opening, typing, adding, switching, receiving) takes more than five times its limit on each try, or the app or a request stops working because of the size: a crash, or a limit of Cloudflare's that a normal day passes.
-- **Medium**: something done every day passes its limit, or something rare takes more than five times its limit.
+- **Medium**: something done every day passes its limit, something rare takes more than five times its limit, or a run of the scheduled jobs passes a limit for one run (P74), by however much and however often. [What the numbers mean](#what-the-numbers-mean) says when a limit on CPU time counts as passed.
 - **Low**: something rare passes its limit; something is slow only above the large data; or bytes, rows or requests are spent for nothing that a user notices, and at least a tenth of a day's limit or of the first visit's download goes to them.
 - **Memory that keeps growing** (P55, P56, and P57 where it isn't met) is low by itself. It is higher only when what a month in an open tab adds, reckoned from the growth of one round, makes the app stop or something pass its limit, as above.
 
@@ -54,7 +59,7 @@ The [levels](../audit/common.md#severity), for this viewpoint:
 
 Each of these gets one line under "Outside the viewpoint":
 
-- what happens once a limit of Cloudflare's is reached, and whether the owner is told: `audit-operations`. What each request uses, and how to use less, is yours.
+- what happens once a limit of Cloudflare's is reached, and whether the owner is told: `audit-operations`. What each request and each run of the jobs uses, whether that run stays within the limits for one (P74), and how to use less, is yours.
 - a loop or a retry that never ends: `audit-bugs` on one device, and the project's own viewpoint, if it has one, when a failed request, a second tab or a second device starts it. How often something repeats on purpose is yours.
 - code that is only hard to read: `audit-refactoring`
 - what someone else could use up, or make slow for the owner: `audit-security`
@@ -93,22 +98,26 @@ What to measure for each part. The scripts are in [`scripts/page/`](scripts/page
 What has to hold stands in the criteria. An item that names a time is judged by the median that a script prints, and one that names a count by the count.
 
 - **Part 1**: read the page's HTML, what starts the app, the Service Worker and the configuration of the build. Measure opening.
-  - For P3, compare opening offline with opening again: a difference beyond the spread means that something waits for a request to fail. For P4, hold the API's answers as in [A slow connection](trying-out.md#a-slow-connection).
+  - For P3, compare opening offline with opening again: a difference beyond the spread means that something waits for a request to fail. For P2, also hold the API's answers as in [A slow connection](trying-out.md#a-slow-connection).
   - For P5, take `free` and `longest stop`; for P7, `shift`. For P8, list the requests in order with what each waits for.
-  - For P10, read where the headers are set, and look at those that the built app sends. For P12, build twice with a small change between, and compare the file names that the Service Worker lists.
+  - For P9, take the share of each file that ran, and name what didn't run and is large. Then load that later, and compare opening through [a slow connection](trying-out.md#a-slow-connection).
+  - For P10, read where the headers are set, and look at those that the built app sends, also for a file that is missing. For P12, build twice with a small change between, and compare the file names that the Service Worker lists.
 - **Part 2**: read the code that holds the entries, the list and the components of a card. Measure using the app.
   - For P36, count them after many cards, and measure one event.
   - For P23 and P35, `layouts` shows how often the page is laid out, and [a profile](trying-out.md#where-the-time-goes) how much that takes.
   - For P29, try old entries too, as in [Many changes at once](trying-out.md#many-changes-at-once). For P32, try a tenth of the large data and all of it, and compare the times.
+  - For P38, put the entries that the large data lacks into the device's database: typing or pasting tens of thousands of lines can take minutes. What is done with such an entry counts as rare.
 - **Part 3**: read the code for images, on the device and on the server. Try it as in [Images](trying-out.md#images). For P41, scroll the large data to many cards; for P48, count the object URLs before and after that.
 - **Part 4**: read the timers (`setInterval`, `setTimeout`) in the app's code, and what syncs. Measure staying open.
   - For P51, multiply the requests by the hours of the large data's devices. For P52, see [A hidden tab](trying-out.md#a-hidden-tab). For P56, repeat each 50 times, in five rounds of ten, as in [Memory](trying-out.md#memory).
-- **Part 5**: read the code of the device's database and the code that sends. Measure the first sync, and the size of each answer. For P66, list each place, with the time it takes large. For P62, use [a slow connection](trying-out.md#a-slow-connection) of 1.6 Mbit/s, which is [Lighthouse's slow 4G](https://github.com/GoogleChrome/lighthouse/blob/main/docs/throttling.md), and say how long nothing shows.
+- **Part 5**: read the code of the device's database and the code that sends. Measure the first sync, and the size of each answer. For P66, list each place, with the time it takes large: in IndexedDB, look for `getAll`. For P62, use [a slow connection](trying-out.md#a-slow-connection) of 1.6 Mbit/s, which is [Lighthouse's slow 4G](https://github.com/GoogleChrome/lighthouse/blob/main/docs/throttling.md), and say how long nothing shows.
 - **Part 6**: read the tables and every query. Measure the server's CPU time, the queries and the rows, and run `limits.ts`.
   - For P72, multiply by how often the large data's devices send them in a day. For P73, the machine isn't Cloudflare's: see [What the numbers mean](#what-the-numbers-mean).
+  - For P74, no script lets a large group expire or measures the memory: add the group to the filled database, and reckon the memory from what a job holds at once.
   - For P76, run `EXPLAIN QUERY PLAN` as in [How a query is answered](trying-out.md#how-a-query-is-answered). For P84, only a deploy measures the startup time: list it for a person, with the size of the Worker's bundle.
+  - For P78, add the rows that ten years leave to the filled database.
 - **Part 7**: take the files from the measurement of opening.
-  - For P91, look at what the files hold. For P92, take the share of each file that ran, and name what didn't run and is large. For P95, use the browser's [coverage over every screen](trying-out.md#what-no-screen-uses), and count what Tailwind's word matching adds.
+  - For P91, look at what the files hold. For P95, use the browser's [coverage over every screen](trying-out.md#what-no-screen-uses), and count what Tailwind's word matching adds.
   - For P98, compare the sizes at the last release with now, and name the change behind each kB; that answers P101 too. Its reason stands in its pull request, which [Bounds](../audit/common.md#bounds) lets you read.
 
 ## When something is missing
@@ -117,8 +126,10 @@ What has to hold stands in the criteria. An item that names a time is judged by 
   - Read on 2026-12-25: 10 ms of CPU time for a request and for a run of the daily jobs, 100,000 requests a day, and 5 million rows read in D1 a day.
   - For K52 of `audit-operations`, read on 2027-01-01: 100,000 rows written in D1 a day.
   - For P75, read on 2027-01-01: 1,000 queries in D1 each time the Worker runs. A `batch()` counts as one.
+  - For P74, read on 2027-01-02, for one run: 15 minutes, 128 MB of memory, 50 subrequests and 1,000 to Cloudflare's own services. In D1, 30 seconds for a query or a whole batch, and 100 KB for a statement.
   - For P80, read on 2027-01-01: 1 million operations of class A and 10 million of class B in R2 a month. Writing (`PutObject`), listing (`ListObjects`), copying and the steps of a multipart upload are class A, `GetObject` and `HeadObject` are class B, and `DeleteObject` is free.
-- **Chromium, or a way to run the app**: install Chromium as the project's setup says. When neither that nor [another build](../audit/running-the-app.md#drive-it-with-a-script) helps, or the app can't be run, do parts 6 and 7, which need no browser, apart from the share that ran and the CSS that nothing uses, and list the others as unchecked.
+  - For P84, read on 2027-01-02: 1 second for the startup.
+- **Chromium, or a way to run the app**: install Chromium as the project's setup says. When neither that nor [another build](../audit/running-the-app.md#drive-it-with-a-script) helps, or the app can't be run, do parts 6 and 7, which need no browser, apart from the CSS that nothing uses, and list the others as unchecked.
 - **The Worker's profiler** (`Found no profiler of the Worker`): the script reads its address from the server's `/__debug` page, which is missing while `VSCODE_INSPECTOR_OPTIONS` is set: unset it and run the script again. When it stays, an update of Cloudflare's Vite plugin may have changed the page: list P73 for a person.
 - **A real phone and a deployed app**: always missing. See the next section.
 

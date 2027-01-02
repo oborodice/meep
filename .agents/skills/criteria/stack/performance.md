@@ -4,12 +4,12 @@ Where the platform is Cloudflare, the limit for a request is Workers' CPU time, 
 
 ## Part 1: opening the app
 
-- **P10** (Vite): The files with a hash in their name are cached for good by the browser, and `index.html` isn't.
+- **P10** (Vite): A file with a hash in its name isn't downloaded again once the device has it: the browser or the Service Worker keeps it. `index.html` isn't kept like this: after a release, the device gets the new one. Where such files are cached for a long time, the answer for a missing one isn't: rules for headers can go by the address alone, and a page kept in place of a script leaves the app blank.
 - **P11** (Service Worker): The Service Worker's own work at the start: its installation begins after the first entries show or doesn't delay them, and opening from the cache reads no file that isn't used.
 
 ## Part 2: using it with many entries
 
-From Svelte's [`$state.raw`](https://svelte.dev/docs/svelte/$state).
+From Svelte's [best practices](https://svelte.dev/docs/svelte/best-practices).
 
 - **P33** (Svelte): Values that are always replaced as a whole and are large (a list from the server, an image) are `$state.raw`, or making them deeply reactive costs nothing that can be measured.
 - **P34** (Svelte): `$effect`, `$derived` and `{#key}`: none runs or draws again for a change that it doesn't use. Look at those in components that exist once per card first.
@@ -21,17 +21,13 @@ From Svelte's [`$state.raw`](https://svelte.dev/docs/svelte/$state).
 
 - **P48** (browsers): Object URLs, bitmaps and canvases are released.
 
-## Part 5: the data on the device and on its way
-
-- **P66** (IndexedDB): The tables are its stores. Look for `getAll`.
-
 ## Part 6: the server
 
 From D1's [limits](https://developers.cloudflare.com/d1/platform/limits/) and [use of indexes](https://developers.cloudflare.com/d1/best-practices/use-indexes/), and Workers' [limits](https://developers.cloudflare.com/workers/platform/limits/).
 
-- **P76** (D1): The query plan says `SCAN` where a whole table is read.
+- **P74** (Cloudflare): The limits for a run are Workers' on CPU time, time in all, subrequests and memory, and D1's on queries, on the size of one statement and on the time of a batch.
 - **P80** (R2): The expensive ones are those of class A on Cloudflare's [pricing page](https://developers.cloudflare.com/r2/pricing/).
-- **P84** (Workers): [audit: shows only once deployed] What runs before the first request in a new isolate (building the schemas, the routes): the startup time is within Workers' limit.
+- **P84** (Workers): [audit: shows only once deployed] What runs before the first request in a new isolate (building the schemas, the routes): the startup time is within Workers' limit, with room for growth, since a deploy beyond it is refused.
 
 ## Part 7: the app's size
 
