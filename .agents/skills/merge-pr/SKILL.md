@@ -36,7 +36,6 @@ An approval outlasts a reworded title, body or commit message, and a rebase that
      - No test failed, but the network or the runner did: run `gh run rerun <run-id> --failed`, then the same merge command again. While that keeps failing, tell the maintainer and try again later.
      - A test failed that passes when you run it locally on that commit, so it is flaky: open or comment on an issue for it, then do the same, but rerun it only once. When it fails again on that commit, the branch needs a repair, as the next point says.
      - Any other failure: that branch needs a repair first. Tell the maintainer, whose word starts that work. The pull request that repairs it is merged with `--skip-base-ci`.
-   - CI never started on the newest commit of the default branch, as after an automatic merge: add `--skip-base-ci`.
    - The head isn't the approved content: go back to step 2.
    - A conflict, content that the rebase changes, or failed CI of the pull request: have it fixed, as a follow-up by [`work-issue`](../work-issue/SKILL.md). Then go back to step 2 with the new head: what it changed may need a new approval.
    - Anything else: settle the reason and run the same command again. It goes on where it stopped.

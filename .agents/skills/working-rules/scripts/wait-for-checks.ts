@@ -74,10 +74,17 @@ function readChecks(shell: Shell, commit: string): Check[] {
   return [...new Map(runs.map((run) => [run.name, run])).values()];
 }
 
+// CI の checks が、読めたのに1つも出ないまま、待つのをやめた。読めなかったときと、一部だけが出たときは、ただの Error
+export class CiNotStarted extends Error {}
+
 const namesIn = (ci: Ci): string[] => (Array.isArray(ci) ? ci : []);
 
 const hasStarted = (ci: Ci, checks: Check[]) =>
   checks.length > 0 && namesIn(ci).every((name) => checks.some((check) => check.name === name));
+
+// CI のものが、1つも出ていないか。一部だけが出ている間は、これも hasStarted も false
+const hasNone = (ci: Ci, checks: Check[]) =>
+  !checks.some(({ name }) => !Array.isArray(ci) || ci.includes(name));
 
 // 待つ checks のうち、通らずに終わったもの。まだ終わっていなければ undefined。
 // 待つのは必須の checks だけ。GitHub の設定で必須の checks があるのは既定のブランチに入る PR だけなので、ほかの base では全部を待つ
@@ -127,13 +134,15 @@ const NO_CI =
   `no check ran: the project has no workflow in ${WORKFLOWS}/. ` +
   `If its CI runs elsewhere, name its checks as ${REQUIRED}`;
 
-// 結果を決める checks が終わるのを待ち、待たなかったものも入れて全部を出す。待つもののないプロジェクトでは、通ったとする
+// 結果を決める checks が終わるのを待ち、待たなかったものも入れて全部を出す。待つもののないプロジェクトでは、通ったとする。
+// startTries は、CI の checks が1つも出ないとき、始まっていないとするまでの回数。SETTLED_TRIES 以下なら、CI のないプロジェクトでもそうする
 export async function waitForChecks(
   shell: Shell,
   ci: Ci,
   base: string,
   commit: string,
   pause: () => Promise<void>,
+  startTries = CHECKS_START_TRIES,
 ): Promise<Checks> {
   if (ci.length === 0)
     return {
@@ -172,14 +181,16 @@ export async function waitForChecks(
       };
     }
     missing = hasStarted(ci, checks) ? 0 : missing + 1;
-    if (missing === CHECKS_START_TRIES) {
+    // 前の回までが読めなかったのでも、その間に時間はたっているので、今の回に読めて何もなければ、始まっていないとする
+    const isSeenEmpty = seen !== undefined && hasNone(ci, checks);
+    if (missing >= (isSeenEmpty ? startTries : CHECKS_START_TRIES)) {
       const names = Array.isArray(ci) ? `the checks ${ci.join(" and ")}` : "any checks";
       // 名前のあるプロジェクトには勧めない: そこでは、CI が動かなかったか、名前が違う
       const hint =
         seen && ci === "all"
           ? `. If no CI ever runs on such commits, set ${REQUIRED} to []: no check is awaited then`
           : "";
-      throw new Error(
+      throw new (isSeenEmpty ? CiNotStarted : Error)(
         `${names} on ${commit} weren't seen in ${missing} tries in a row: ` +
           `CI didn't start, or they couldn't be read (the reasons are above)${hint}`,
       );
