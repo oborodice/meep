@@ -94,10 +94,10 @@ It is in the language that [Language](../working-rules/records.md#language) give
 
 Then these, each under a heading of its name (`## Items`):
 
-- **Items**: one line for each, in the order of the criteria: `- **<number>**: <what you looked at and what it showed>`. For one you couldn't check, why. When the scope is what changed or only some of the items, those it doesn't touch may share a line: `- **<number>, <number>**: <why not>`.
+- **Items**: one line for each, in the order of the criteria: `- **<number>**: <what you looked at and what it showed>`. For one you couldn't check, why. When the scope is what changed or only some of the items, those it doesn't touch may share a line: `- **<number>, <number>**: <why not>`. Write out every number: `missing-items.ts`, below, doesn't read a range such as `A1–A9`.
 - **Unproven**: what you suspect, and what would settle it.
 - **For a person**: what needs a real phone, a screen reader or a deployed copy of the app, with the steps.
 - **Outside the viewpoint**: one line for each thing you came across, with enough for someone else to check it: `- **<viewpoint>**: <what is wrong, for whom, and how often>. <file:line>. <the evidence>. <the smallest fix>. Severity: <high, medium or low>. Private: <yes, no or in doubt>.`
 - **The skill**: items or steps that were unclear, wrong or didn't run.
 
-When the report is a file, run `node <skills>/audit/scripts/missing-items.ts <viewpoint> <file>` on it before you hand it over, and add the items it lists.
+When the report is a file, run `node <skills>/audit/scripts/missing-items.ts <viewpoint> <file>` on it before you hand it over, and add the items it lists. When you were asked only for single items, add only those of them that it lists.
