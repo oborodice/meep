@@ -16,12 +16,22 @@ What the references of the criteria ([general](../criteria/architecture.md) and 
 
 As of 2026-12-17.
 
-- **Workers Logs**: `audit-operations` (K75, K77). **Source maps**: `audit-security` (13.4.1).
+- **Workers Logs**: `audit-operations` (K75, K77).
+- **Source maps**: Cloudflare's Vite plugin makes them for the Worker by default since 1.64.0 (at 2.2.3 only while `observability` is on, which K75 of `audit-operations` asks for), and the deploy uploads them. That none is served is 13.4.1 of `audit-security`.
 - **Secrets, Web Crypto and capped bodies**: `audit-security` (13.3.1, 7.2.1, 11.2.1, 5.2.1). **Streaming**: `audit-performance` (P81).
 - **Static assets, bindings instead of REST APIs**: A24 and A51 look at how they are used.
 - **`waitUntil` for work after the response**: A53 looks at promises that nobody waits for.
 - **Testing in the Workers runtime**: `audit-tests`.
 
+## Zalando's chapter on compatibility
+
+As of 2027-01-02.
+
+- **Clients accept extensions**: for those who write clients of the API.
+- **An error that names the unknown field**: A76 asks only that it is refused. What an answer says is the project's choice.
+- **All limits are described**: A58 asks that every answer is described, and B55 of `audit-bugs` that the API does what its description says.
+- **Open lists of values**: A55 stops whoever adds a value to a closed one.
+
 ## General advice on architecture
 
-Layers, ports and adapters, SOLID and measures such as coupling and instability were not used as a reference: they say how code could be arranged, not what goes wrong when it isn't. The one that is, one entry point for each thing outside, is what [One way in](../criteria/architecture.md#one-way-in-the-network-the-storage-the-shared-helpers) asks.
+Layers, ports and adapters, SOLID and measures such as coupling and instability were not used as a reference: two readers judge the same code differently by them, and no limit says what to do with a measure. The one that is, one entry point for each thing outside, is what [One way in](../criteria/architecture.md#one-way-in-the-network-the-storage-the-shared-helpers) asks.

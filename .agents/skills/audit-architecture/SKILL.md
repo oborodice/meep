@@ -79,6 +79,7 @@ What has to hold stands in the criteria. This is how to look:
 - **What was promised**: `since-releases.ts` compares each released version with the last commit.
   - For A56, read `git diff <tag> HEAD -- <path>…` of all the code that decides what the public API accepts and returns, and for each change in it ask what a tool would see.
   - For A57, list every import of the public API's code that decides what it accepts or returns, and change one of each kind that you find.
+  - For A76, send each operation a query parameter that it doesn't know and, where it takes a body, such a field.
   - For A63, compare the configuration of the build and of the deploy, the code that names what is stored, and the migrations at the tag and now.
 
 ## Trying a change
@@ -94,7 +95,7 @@ Whether a change goes wrong silently shows only when it is made. For the items u
 
 Which files to touch differs for each change, so there is no script for this.
 
-What the server answers (A25, A36, A58) shows in a temporary test of it, written like the ones beside it.
+What the server answers (A25, A36, A58, A76) shows in a temporary test of it, written like the ones beside it.
 
 For what a device holds from before a change (A33), run the app of an earlier release first and then the new one on the same device, or write a row of the old shape into the device's database.
 
@@ -105,5 +106,7 @@ Nothing here needs a real phone or a deployed copy of the app as a rule. When a 
 ## The references
 
 - The project's documents on its architecture, and its AGENTS.md. The rules on folders in any project, and the numbers, are the criteria's own.
-- [Workers best practices](https://developers.cloudflare.com/workers/best-practices/workers-best-practices/), for what the documents above don't cover.
+- [Workers best practices](https://developers.cloudflare.com/workers/best-practices/workers-best-practices/), for the server and its configuration, where the documents above don't cover them: Cloudflare's own advice on its platform.
+- Zalando's [RESTful API guidelines](https://opensource.zalando.com/restful-api-guidelines/), the chapter "Compatibility", for the public API: it says, rule by rule, which changes break the tools that use one. Google's [AIP-180](https://google.aip.dev/180) and [AIP-158](https://google.aip.dev/158) add what it lacks on a parameter that is left out (A56).
+- No guide from outside for what depends on what and where code sits: the project's document decides that, and two readers judge differently by [general advice](left-out.md#general-advice-on-architecture).
 - [left-out.md](left-out.md) says what was left out of these and why.

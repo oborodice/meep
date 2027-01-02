@@ -97,10 +97,13 @@ These ask whether a change that is likely to come tells its author every place i
 
 "Since a release" means since each of them, not only the last.
 
+A54 to A56 and A76 come from the chapter "Compatibility" of Zalando's [RESTful API guidelines](https://opensource.zalando.com/restful-api-guidelines/). What A56 says of a parameter left out comes from Google's [AIP-180](https://google.aip.dev/180) and [AIP-158](https://google.aip.dev/158).
+
 - **A54**: Each version of the public API: no operation, parameter, status, field, type or `required` entry is gone since a release, narrower for what is sent, or wider for what comes back.
 - **A55**: What was added is safe for a tool written before: no new parameter is required, a list that comes back gains no value in a field that had a closed set, and no answer that was a success is now an error.
-- **A56**: What the API's description can't say is unchanged too: the order, the units, when a time changes, what a repeated request does.
+- **A56**: What the API's description can't say is unchanged too: the order, the units, the form of a value, when a time changes, what a repeated request does, and what a request gets that leaves a parameter out: the same default, and as many entries.
 - **A57**: What the public API shares with the app's API can't change its promise unnoticed. When what decides what it accepts or returns changes as the app might need (a limit, a type, a field that comes back, an answer to an error), the API's description or a test of the public API stops it.
 - **A58**: The API's description names every answer that the public API can give, also those from the middleware and from the server's entry: for each path and method, the malformed, the unauthorized, the missing and the failing request.
+- **A76**: The public API refuses a query parameter or a body field that it doesn't know, as it refuses a wrong value. Ignored, a mistyped name does something else than was meant, without a word, and the name can't get a meaning later without changing what old requests do. Where a release ignores it already and A55 forbids the change, it stays so until a new version, and is no finding.
 - **A61**: A lock or a channel has a new name exactly when its meaning or message format is new: compare what goes through each channel at the tag and now. Any other name on a device is unchanged.
 - **A63**: Other names that something already stored or installed relies on are the same since a release.

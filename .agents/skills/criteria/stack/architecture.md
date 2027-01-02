@@ -12,6 +12,8 @@
 
 ## One way in: the network, the storage, the shared helpers
 
+A24 comes in part from Cloudflare's [Workers best practices](https://developers.cloudflare.com/workers/best-practices/workers-best-practices/).
+
 - **A19** (browsers): Look for `fetch` or `indexedDB` through `window`, `self` or `globalThis`, `navigator.sendBeacon`, `EventSource`, `WebSocket`, the URL of an API in an attribute or the CSS, `location.href =`, `history.go()`, and the same in the Service Worker.
 - **A23** (browsers): Every access to `localStorage` catches what it may throw: the browser may block storage. One that can't throw at its place needs no `catch`.
 - **A24** (Workers, Drizzle): D1 is reached only through Drizzle, and R2 only through its binding. Look for `.prepare(` and a call to Cloudflare's own API.
@@ -22,7 +24,7 @@
 
 ## Settings and configuration
 
-A45 and A46, and A47 in part, come from Cloudflare's [Workers best practices](https://developers.cloudflare.com/workers/best-practices/workers-best-practices/).
+A45 and A46, and A43 and A47 in part, come from Cloudflare's [Workers best practices](https://developers.cloudflare.com/workers/best-practices/workers-best-practices/).
 
 - **A43** (Workers, Vitest): Each binding and secret has the same name in `cloudflare.config.ts`, the code, `.dev.vars.example` and `vitest.config.ts`; none is missing or unused.
 - **A45** (Workers): The Worker's `Env` is generated from `cloudflare.config.ts` and written by hand nowhere, apart from the bindings that only the tests have.
@@ -34,7 +36,7 @@ A45 and A46, and A47 in part, come from Cloudflare's [Workers best practices](ht
 
 ## The Worker
 
-From Cloudflare's [Workers best practices](https://developers.cloudflare.com/workers/best-practices/workers-best-practices/).
+A52 and A53 come from Cloudflare's [Workers best practices](https://developers.cloudflare.com/workers/best-practices/workers-best-practices/).
 
 - **A53** (Workers): Every promise in the Worker is awaited, returned or handed to `waitUntil`. This holds also in the middleware and in `scheduled`.
 

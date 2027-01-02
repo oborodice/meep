@@ -20,6 +20,13 @@ This is ARCHITECTURE.md.
 - **Static assets, bindings instead of REST APIs**: used already.
 - **`waitUntil` for work after the response**: no route has such work.
 
+## Zalando's chapter on compatibility
+
+- **Descriptions are open for extension**: nothing in `openapi.yml` forbids more fields.
+- **Avoid versioning, and media types instead of a version in the address**: the project chose `/api/v1`, and the [hard rules](../../../AGENTS.md#hard-rules) say when a new version comes.
+- **An object at the top of each answer**: the lists and the errors are objects already.
+- **Open lists of values**: one place falls short, the `type` of an image, closed to `image/webp`. A55 stops whoever adds a second format.
+
 ## General advice on architecture
 
 One entry point for each thing outside is A19 to A26.
