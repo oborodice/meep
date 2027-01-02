@@ -29,7 +29,7 @@ The composer, the cards and the category names: `src/lib/memos/`, `src/lib/categ
 - **B23** (Meep): Look also at the category on screen.
 - **B25** (Meep): What Esc closes is what [UI.md](../../../docs/UI.md#interaction-and-accessibility) says, with its exceptions.
 - **B26** (Meep): The deleted entry is a category.
-- **B27** (Meep): The width is 768px.
+- **B27** (Meep): The width is the one at which [UI.md](../../../docs/UI.md#look) moves the menu beside the memos. Try it also with the browser's text size at 200%.
 
 ## Timing
 

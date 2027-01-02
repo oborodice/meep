@@ -15,7 +15,7 @@ Each item names a kind of mistake that an app can make, and what is right.
 
 ## Typing through an IME
 
-Every listener for `keydown`, `beforeinput`, `input` and `blur` in `src/`. Try both orders of events: the Enter that ends a conversion comes during it in Chrome (`isComposing` is true), and after it in Safari (`isComposing` is false).
+Every listener for `keydown`, `beforeinput`, `input` and `blur` in the app's code. Try both orders of events: the Enter that ends a conversion comes during it in Chrome (`isComposing` is true), and after it in Safari (`isComposing` is false).
 
 - **B9**: The Enter, Esc, arrows and shortcuts that belong to a conversion do nothing else: they don't add, confirm, cancel, close or move. Look for a handler that doesn't check for a conversion.
 - **B10**: Nothing rewrites a field during a conversion: a save, a pull, a limit on the length, a change of height, a redraw. Text is neither doubled nor cut.
@@ -23,7 +23,7 @@ Every listener for `keydown`, `beforeinput`, `input` and `blur` in `src/`. Try b
 
 ## Values at the edges
 
-- **B12**: Text at its extremes goes through every place that takes text: one letter, the limit, 100,000 letters in one line, thousands of short lines, right-to-left text, only a line break.
+- **B12**: Text at its extremes goes through every place that takes text, and never freezes the page: one letter, the limit, 100,000 letters in one line, thousands of short lines, a long run of one sign such as thousands of `)` or spaces, right-to-left text, only a line break.
 - **B13**: Code that cuts, counts or compares text treats what a person sees as one letter as one: an emoji with a skin tone or made of several, a flag, が as two code points, a rare kanji outside the basic plane. No half letter is shown, stored or sent.
 - **B14**: Names are trimmed, checked and limited the same way in the field, the store and the server. Two equal names, or one that the app uses itself, still lead to the right place.
 - **B15**: A link in a text is found from its first to its last letter and opens what is underlined: next to Japanese text and punctuation, in brackets, with brackets inside, several in a line, at the very start and end, very long, in capitals.
@@ -80,10 +80,11 @@ Every listener for `keydown`, `beforeinput`, `input` and `blur` in `src/`. Try b
 
 ## The scripts
 
-- **B57**: Arguments: none, too many, an unknown flag, an empty one, one that starts with `-`, one with a space, quotes or Japanese. The script does the right thing or says what is wrong.
+- **B57**: Arguments: none, too many, an unknown flag, an empty one, one that starts with `-`, one with a space, a slash, quotes or Japanese, a number that is out of range. The script does the right thing or says what is wrong.
 - **B58**: It works from another folder, from a worktree, through `.claude/skills/`, and in a path with a space or Japanese in it.
 - **B59**: It never reports success for what didn't happen. Follow each command it runs: when it fails, is canceled, or ends well after doing nothing, the script stops, says so and exits with an error.
+- **B67**: A script that waits or tries again comes to an end and says why: at once for what never passes by itself, such as a refused sign-in or a port that can't be used, else after a limit. A request that never gets an answer counts as a failed try. Whoever started it takes its silence for "nothing has happened yet".
 - **B60**: A failure or Ctrl-C at any step leaves no temporary folder, lock, worktree or changed file behind, and running the script again works.
-- **B61**: What it reads from other tools is understood in every form they give: colored, empty, several lines or entries, a name that only partly matches, another order, another version or system. Compare each flag with the oldest version the docs allow.
-- **B62**: What it assumes about the repository is checked or holds: uncommitted changes, `origin/main` that moved, a branch that exists already, no network.
+- **B61**: What it reads from other tools is understood in every form they give: colored, empty, several lines or entries, a name that only partly matches, another order, another version or system. Where something is missing, such as the entries after a tool's default limit, or the history that a shallow clone lacks, the script gets it or says so. Compare each flag with the oldest version the docs allow.
+- **B62**: What it assumes about the repository and the machine is checked or holds: uncommitted changes, `origin/main` that moved, a branch that exists already, no network, another script at work at the same moment, which may hold a ref, a port or a file of the same name.
 - **B63**: The build puts every setting in place whole: characters that HTML, JSON or a script would read differently, a missing file of settings, one that sets only part or sets something to `undefined`.
