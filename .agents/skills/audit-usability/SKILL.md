@@ -77,14 +77,14 @@ Run these from the worktree's root. Each prints what it finds and judges nothing
 
 The pictures of a phone are at 320 and 390px, in the light theme and in the dark one; the wide ones are at 768 and 1440px, in the light theme. They show the top of the page, or the place that the state is about.
 
-Look at every picture of a phone. Of the wide ones, look at those that show what a phone doesn't, and at another only when the tour printed something at 768 or 1440px that the phone doesn't have.
+Look at every picture of a phone. Where the page's viewport tag has no `initial-scale`, Chromium makes a page that is wider than the screen smaller to fit, so that its picture looks almost right: go by the printed line `The page is …px wider than the screen`. Of the wide ones, look at those that show what a phone doesn't, and at another only when the tour printed something at 768 or 1440px that the phone doesn't have.
 
 These, in [`look.ts`](scripts/look.ts), are each given a tab. Note the states and widths where each thing was found:
 
-- **Targets under 44px** (`smallTargets`): the area that takes the press, found by trying the points around the middle of each control, so an area wider than the drawing counts.
+- **Targets under 44px** (`smallTargets`): the area that takes the press, found by trying the points around the middle of each control, so an area wider than the drawing counts. Where something around the control takes the press for it, such as a card around its text, the printed size is too small. Links with the class `link` within a sentence are left out.
 - **Text under something else** (`coveredText`): text that is still covered after scrolling it to the middle of the screen, and what covers it.
 - **Text cut off** (`cutText`): text beyond the edge of what holds it, with … or without a mark, and fields too small for what they hold. It doesn't see a fade: look at the picture. Text that the app folds on purpose is listed as well.
-- **Neighbors out of line** (`nearlyAligned`): two parts beside or below each other whose edges and middles all miss by up to 4px (one step of Tailwind's spacing; more is taken for a space left on purpose). Most of these can't be seen; look before you report one.
+- **Neighbors out of line** (`nearlyAligned`): two parts beside or below each other in one flex box or grid whose edges and middles all miss by up to 4px (one step of Tailwind's spacing; more is taken for a space left on purpose). Most of these can't be seen; look before you report one. It compares the boxes, not the text or icon drawn in them, and nothing that is placed in another way or lies in two such boxes: look at the pictures.
 
 Take screenshots at other sizes and in other states with a script of your own, as [running-the-app.md](../audit/running-the-app.md#drive-it-with-a-script) describes. Give `newDevice` the option `bypassCSP: true` to change styles with `addStyleTag`: an app's policy may refuse them otherwise.
 
@@ -119,7 +119,7 @@ What has to hold stands in the criteria. "The pictures" are those of the tour, a
   - For U2, write down each noun and verb for what the app holds and does, with the texts that use it. For U4, find in the code every cause that leads to each message. For U6, cover each sentence in turn. For U8, press each button, and compare.
 - **Sizes and places**: the tour measures U15, U18, U19, U20 and U22; the pictures show whether what it printed is seen. For U21, measure the gap on both sides wherever a picture leaves a doubt. For U25, write 40 lines, committing a [conversion](../audit/running-the-app.md#typing-through-an-ime) in each, in the field for a new entry and in the last entry.
 - **Looks and states**:
-  - For U30, use `lookChange` with the mouse held down on each kind of control, and with the mouse over it. For U32, list each element that reacts to a press, then what looks as if it did and doesn't.
+  - For U30, use `lookChange` with the mouse held down on each kind of control, and with the mouse over it. Hold the mouse down on a phone too: a touch that a script holds down doesn't set `:active`, so nothing would seem to change. Move the mouse off the control before you let go, or it counts as a click. For U32, list each element that reacts to a press, then what looks as if it did and doesn't.
   - For U33, compare the computed styles. For U34, go through each use. For U35, search the app's code for colors written out. For U37, take screenshots during a slowed load.
 - **Waiting, and what comes by itself**: use `holdAnswers`, `slowDown` and a large photo to make each wait last. For U43 and U44, `watchShifts` names what moved by itself.
 - **Nothing there, and failures**: for U46, use `failReads`. For U47, cause each failure from each of those places.
