@@ -3,7 +3,7 @@ import { existsSync, readdirSync, readFileSync, realpathSync } from "node:fs";
 import { basename, dirname, join, relative, sep } from "node:path";
 import { fileURLToPath } from "node:url";
 import { describe, expect, it } from "vitest";
-import { readSource } from "./audit/scripts/code/code-files.ts";
+import { readSource } from "./working-rules/scripts/files.ts";
 import { readImports } from "./audit/scripts/code/imports.ts";
 import { allViewpoints, readCriteria } from "./audit/scripts/criteria.ts";
 import { numbersOf } from "./audit/scripts/item-numbers.ts";

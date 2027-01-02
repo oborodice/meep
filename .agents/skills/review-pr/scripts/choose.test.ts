@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { readSource } from "../../audit/scripts/code/code-files.ts";
+import { readSource } from "../../working-rules/scripts/files.ts";
 import { allViewpoints } from "../../audit/scripts/criteria.ts";
 import {
   chosenBy,

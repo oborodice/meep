@@ -4,13 +4,8 @@ import { STATUS_CODES } from "node:http";
 import { readArgs, showUsage } from "../../working-rules/scripts/args.ts";
 import { printFailure } from "../../working-rules/scripts/failure.ts";
 import { realShell, type Shell } from "../../working-rules/scripts/shell.ts";
-import {
-  isTest,
-  lineAt,
-  readCode,
-  readSource,
-  type CodeFile,
-} from "../../audit/scripts/code/code-files.ts";
+import { lineAt, readCode, type CodeFile } from "../../audit/scripts/code/code-files.ts";
+import { isTest, readSource } from "../../working-rules/scripts/files.ts";
 import { printList } from "../../audit/scripts/print-list.ts";
 import { needParser } from "../../audit/scripts/code/parser.ts";
 import {

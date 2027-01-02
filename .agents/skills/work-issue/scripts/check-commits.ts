@@ -2,7 +2,7 @@
 // ファイルの長さ(基準 refactoring の C84)。どちらも、決まりのうち、読まなくても分かる部分。
 // base の上に載せ直した後に呼ぶ
 import type { Shell } from "../../working-rules/scripts/shell.ts";
-import { isCode, isTestFile } from "../../audit/scripts/code/code-files.ts";
+import { isCode, isTestFile } from "../../working-rules/scripts/files.ts";
 
 // 道具が付ける署名の行(Co-Authored-By: や Claude-Session:)。道具ごとに名前が違うので、形で見分ける。
 // - の入らない名前は、説明の書き出し(Note: など)と区別できないので、署名とみなさない

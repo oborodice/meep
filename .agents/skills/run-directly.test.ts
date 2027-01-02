@@ -11,7 +11,7 @@ import {
 import { tmpdir } from "node:os";
 import { dirname, join } from "node:path";
 import { describe, expect, it, onTestFinished } from "vitest";
-import { readSource } from "./audit/scripts/code/code-files.ts";
+import { readSource } from "./working-rules/scripts/files.ts";
 import { readImports } from "./audit/scripts/code/imports.ts";
 import { WRONG_ARGS } from "./working-rules/scripts/args.ts";
 

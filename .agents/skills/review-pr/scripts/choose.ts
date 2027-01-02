@@ -1,6 +1,6 @@
 // 変更に当てる、基準(スキル criteria)の項目を決め、項目が多ければ、いくつかに分ける。
 // どの見出しが変更に関わるかは、読む人が見出しごとに答える。答えていない見出しを、黙って飛ばさせない
-import type { ReadFile } from "../../audit/scripts/code/code-files.ts";
+import type { ReadFile } from "../../working-rules/scripts/files.ts";
 import { allViewpoints, readCriteria, type Section } from "../../audit/scripts/criteria.ts";
 
 // 答えを聞かずに、どの変更にも当てる見出し。文書でないものだけの変更でも、文書が、変わったものの名前を挙げていることがあり、

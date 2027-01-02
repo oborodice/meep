@@ -2,7 +2,8 @@
 import { readArgs, showUsage } from "../../working-rules/scripts/args.ts";
 import { printFailure } from "../../working-rules/scripts/failure.ts";
 import { realShell, type Shell } from "../../working-rules/scripts/shell.ts";
-import { codeFiles, isTest, readSource } from "../../audit/scripts/code/code-files.ts";
+import { codeFiles } from "../../audit/scripts/code/code-files.ts";
+import { isTest, readSource } from "../../working-rules/scripts/files.ts";
 import { ownTests, testsFor } from "./tests-of.ts";
 
 const USAGE = `usage: node <skills>/audit-tests/scripts/untested-files.ts

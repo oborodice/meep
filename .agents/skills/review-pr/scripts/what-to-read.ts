@@ -5,11 +5,8 @@ import { type Parsed, readArgs, showUsage } from "../../working-rules/scripts/ar
 import { printFailure } from "../../working-rules/scripts/failure.ts";
 import { NoPackage } from "../../working-rules/scripts/project.ts";
 import { realShell, type Shell } from "../../working-rules/scripts/shell.ts";
-import {
-  MAX_FOLDER_FILES,
-  type ReadFile,
-  readSource,
-} from "../../audit/scripts/code/code-files.ts";
+import { MAX_FOLDER_FILES } from "../../audit/scripts/code/code-files.ts";
+import { type ReadFile, readSource } from "../../working-rules/scripts/files.ts";
 import { readCriteria } from "../../audit/scripts/criteria.ts";
 import {
   changedCode,

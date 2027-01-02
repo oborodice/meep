@@ -1,6 +1,6 @@
 // コードのファイルを確かめるテストを見つける
 import { posix } from "node:path";
-import { isTestFile, type ReadFile } from "../../audit/scripts/code/code-files.ts";
+import { isTestFile, type ReadFile } from "../../working-rules/scripts/files.ts";
 import { importedPathIn } from "../../audit/scripts/code/import-paths.ts";
 
 // path(拡張子なし)のファイルのテストを置く所。隣か、その __tests__/ か、一番上の tests/・test/ の、同じ道のりの所

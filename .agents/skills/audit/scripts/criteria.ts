@@ -3,7 +3,7 @@
 import { existsSync, readdirSync } from "node:fs";
 import { join, posix, relative, sep } from "node:path";
 import { inProject, projectRoot } from "../../working-rules/scripts/project.ts";
-import { type ReadFile, readIfThere } from "./code/code-files.ts";
+import { type ReadFile, readIfThere } from "../../working-rules/scripts/files.ts";
 import { numbersOf } from "./item-numbers.ts";
 
 const CRITERIA = join(import.meta.dirname, "../../criteria");

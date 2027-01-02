@@ -4,12 +4,8 @@ import { failureText, printFailure } from "../../working-rules/scripts/failure.t
 import { commandOf } from "../../working-rules/scripts/project.ts";
 import { readSettings, type Settings } from "../../working-rules/scripts/settings.ts";
 import { realShell, type Shell } from "../../working-rules/scripts/shell.ts";
-import {
-  isTest,
-  readCode,
-  readSource,
-  type CodeFile,
-} from "../../audit/scripts/code/code-files.ts";
+import { readCode, type CodeFile } from "../../audit/scripts/code/code-files.ts";
+import { isTest, readSource } from "../../working-rules/scripts/files.ts";
 import { type ImportedPath, importedPathIn } from "../../audit/scripts/code/import-paths.ts";
 
 const USAGE = `usage: node <skills>/audit-tests/scripts/test-spots.ts

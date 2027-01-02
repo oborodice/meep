@@ -1,27 +1,14 @@
 // 監査のスクリプトが読むコード: リポジトリの JavaScript・TypeScript・Svelte。テストも入る
-import { readFileSync } from "node:fs";
 import { posix } from "node:path";
+import {
+  ENDINGS,
+  isCode,
+  isTest,
+  type ReadFile,
+  readIfThere,
+} from "../../../working-rules/scripts/files.ts";
 import { packagesIn } from "../../../working-rules/scripts/project.ts";
 import type { Shell } from "../../../working-rules/scripts/shell.ts";
-
-export type ReadFile = (path: string) => string;
-export const readSource: ReadFile = (path) => readFileSync(path, "utf8");
-
-// ファイルがなければ undefined
-export function readIfThere(readFile: ReadFile, path: string): string | undefined {
-  try {
-    return readFile(path);
-  } catch (error) {
-    if (error instanceof Error && "code" in error && error.code === "ENOENT") return undefined;
-    throw error;
-  }
-}
-
-const ENDINGS = ["ts", "tsx", "mts", "cts", "js", "jsx", "mjs", "cjs", "svelte"];
-
-// コードのファイルか。大きさを測れるもの(JavaScript・TypeScript・Svelte)だけで、型だけのもの(.d.ts)は入らない
-export const isCode = (path: string): boolean =>
-  ENDINGS.some((ending) => path.endsWith(`.${ending}`)) && !/\.d\.[cm]?ts$/.test(path);
 
 // リポジトリの一番上からの道のり。まだコミットしていないものも入る
 export function codeFiles(shell: Shell): string[] {
@@ -32,13 +19,6 @@ export function codeFiles(shell: Shell): string[] {
   if (code.length === 0) throw new Error("git lists no JavaScript, TypeScript or Svelte here");
   return code;
 }
-
-// テストのファイル(a.test.ts、a.spec.js 等)
-export const isTestFile = (path: string): boolean => /\.(?:test|spec)\.[cm]?[jt]sx?$/.test(path);
-
-// テストと、テストだけが使うファイル(test/ 等の下)
-export const isTest = (path: string): boolean =>
-  isTestFile(path) || /(^|\/)(?:tests?|__tests__)\//.test(path);
 
 export interface Folder {
   path: string;

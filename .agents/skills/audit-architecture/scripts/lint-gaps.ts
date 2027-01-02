@@ -11,14 +11,13 @@ import {
   SETTINGS_FILE,
 } from "../../working-rules/scripts/settings.ts";
 import { realShell, type Shell } from "../../working-rules/scripts/shell.ts";
+import { codeFiles, listedPackages } from "../../audit/scripts/code/code-files.ts";
 import {
-  codeFiles,
   isTest,
-  listedPackages,
   readIfThere,
   readSource,
   type ReadFile,
-} from "../../audit/scripts/code/code-files.ts";
+} from "../../working-rules/scripts/files.ts";
 
 const USAGE = `usage: node <skills>/audit-architecture/scripts/lint-gaps.ts
 Prints which imports .oxlintrc.json lets through: it writes files that import, for each code file that isn't a test

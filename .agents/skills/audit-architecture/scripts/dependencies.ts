@@ -8,14 +8,8 @@ import {
   SETTINGS_FILE,
 } from "../../working-rules/scripts/settings.ts";
 import { realShell, type Shell } from "../../working-rules/scripts/shell.ts";
-import {
-  commonJsNote,
-  isTest,
-  listedPackages,
-  readCode,
-  readSource,
-  type ReadFile,
-} from "../../audit/scripts/code/code-files.ts";
+import { commonJsNote, listedPackages, readCode } from "../../audit/scripts/code/code-files.ts";
+import { isTest, readSource, type ReadFile } from "../../working-rules/scripts/files.ts";
 import { needParser } from "../../audit/scripts/code/parser.ts";
 import { exportsOf, readImports, type Import } from "../../audit/scripts/code/imports.ts";
 import { readable } from "../../audit/scripts/code/tree.ts";
