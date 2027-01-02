@@ -3,6 +3,9 @@
 [global]
 # 全部を調べても1秒かからないため、リポジトリにフォルダ(.rumdl_cache)を作らせない
 cache = false
+# .git/ には、スキル work-issue が PR の本文の下書きを置く(git rev-parse --git-path)。リポジトリの文書ではないのに、
+# .gitignore に載るものではないため、除かなければ読んでしまう
+exclude = [".git"]
 # 箇条書きが2つ続くと、Oxfmt が2つ目の印を * に変え、印を1つにそろえるこの決まりとぶつかる
 disable = ["MD004"]
 
