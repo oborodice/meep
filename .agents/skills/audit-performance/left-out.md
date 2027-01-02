@@ -12,3 +12,6 @@ What web.dev, Lighthouse, Svelte's and Cloudflare's guides ask for and these cri
 - **How fast the tests, the build and CI are**: it hurts nobody who uses the app. Slow tests belong to `audit-tests`.
 - **Server rendering, `preconnect`, CDNs, third-party scripts, web fonts, video, audio, searching**: the criteria are about an app whose data is on the device and whose files come from one origin. One that has any of these needs items of its own among the project's criteria.
 - **Battery as a number**: a script can't measure it. What uses it, requests and timers, is counted in part 4.
+- **Long tasks over 50 ms**: web.dev's number shows where to look. What someone notices is the wait for an answer, so the limit is that of INP, 200 ms.
+- **`srcset` and several formats of one image**: the criteria are about an app that makes its images itself, in the sizes that it shows (P43). Which format is the project's choice.
+- **`PRAGMA optimize` after a new index**, which D1's page on indexes asks for: P76 looks at the plan of each query instead. An app with many indexes, among which the database has to choose, needs it.

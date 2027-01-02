@@ -148,10 +148,12 @@ Never fill the copy that someone uses to try this: a separate one is set up as [
 
 Read them anew in each run, since they change.
 
-- [Core Web Vitals](https://web.dev/articles/vitals), and how to [make long tasks shorter](https://web.dev/articles/optimize-long-tasks)
-- Workers: [limits](https://developers.cloudflare.com/workers/platform/limits/) and [measuring CPU time](https://developers.cloudflare.com/workers/observability/dev-tools/cpu-usage/)
-- D1: [limits](https://developers.cloudflare.com/d1/platform/limits/), [pricing](https://developers.cloudflare.com/d1/platform/pricing/), which says what a row read is, and [indexes](https://developers.cloudflare.com/d1/best-practices/use-indexes/)
-- R2: [pricing](https://developers.cloudflare.com/r2/pricing/)
-- Svelte: [`$state.raw` and `$state`](https://svelte.dev/docs/svelte/$state)
+- **What a person waits for** (parts 1 to 3): [Core Web Vitals](https://web.dev/articles/vitals), chosen because anyone can measure its three numbers, and because their limits [rest on what people notice and on what sites reach](https://web.dev/articles/defining-core-web-vitals-thresholds). From the same site, how to keep each limit ([LCP](https://web.dev/articles/optimize-lcp), [INP](https://web.dev/articles/optimize-inp), [CLS](https://web.dev/articles/optimize-cls)), [long tasks](https://web.dev/articles/optimize-long-tasks) and [images](https://web.dev/learn/performance/image-performance).
+- **Drawing the page** (P33, P34): Svelte's [best practices](https://svelte.dev/docs/svelte/best-practices), chosen because they come from Svelte's authors.
+- **The server** (part 6): Cloudflare's own pages, chosen because Cloudflare sets the limits and prices:
+  - Workers: [limits](https://developers.cloudflare.com/workers/platform/limits/) and [measuring CPU time](https://developers.cloudflare.com/workers/observability/dev-tools/cpu-usage/)
+  - D1: [limits](https://developers.cloudflare.com/d1/platform/limits/), [pricing](https://developers.cloudflare.com/d1/platform/pricing/), which says what a row read is, and [indexes](https://developers.cloudflare.com/d1/best-practices/use-indexes/)
+  - R2: [pricing](https://developers.cloudflare.com/r2/pricing/)
+- **The criteria's own**, since no guide covers them: years of data, a tab that stays open, the data on the device, the Service Worker and the reason for growth.
 
 [left-out.md](left-out.md) says what the criteria leave out and why.
