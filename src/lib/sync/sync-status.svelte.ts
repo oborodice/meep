@@ -3,7 +3,7 @@ import { DAY_MS, MINUTE_MS } from "#shared/time";
 import { ShownFor } from "../shown-for.svelte";
 import { STALE_AFTER_DAYS } from "./stale";
 
-// 同期の状態。画面に「送れていないメモがあるか」・「まだ受け取れていないか」を出すために使う(SyncStatus.svelte)。
+// 同期の状態。画面に「送れていない変更があるか」・「まだ受け取れていないか」を出すために使う(SyncStatus.svelte)。
 // 数え直す・失敗を記録するのは、送る・受け取る処理(sync.ts)が、待った長さを知らせるのは、ロックを取る処理(send-lock.ts)が行う
 
 const STALE_AFTER_MS = STALE_AFTER_DAYS * DAY_MS;

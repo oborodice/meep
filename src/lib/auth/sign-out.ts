@@ -78,7 +78,7 @@ async function sendAndCountUnsent(): Promise<Unsent | undefined> {
   // 空にして離れたメモの印だけ(空にしたことは、もう保存した)なら数えない(空のメモが残るだけで、失うものがないため)
   const unsavedIds = unsaved.filter(({ text }) => text !== undefined).map(({ id }) => id);
   const stored = new Set([...outbox, ...drafts].map(({ id }) => id));
-  // 一度も書けていない書きかけも、ここに入る(メモと見分けられず、送れていないメモとして数える)
+  // 一度も書けていない書きかけも、ここに入る(メモと見分けられず、送れていない変更として数える)
   const unstored = [...new Set([...failedWrites, ...unsavedIds])].filter((id) => !stored.has(id));
   if (stored.size === 0 && unstored.length === 0) return undefined;
   // 数え方(画像は数えない)は、同期の知らせと同じにする

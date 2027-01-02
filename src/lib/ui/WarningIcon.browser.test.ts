@@ -13,7 +13,7 @@ async function showWithText(rowClass: string) {
   container.style.width = "140px";
   const text = document.createElement("span");
   text.textContent =
-    "未送信のメモが2件あります。1日以上残っているものがあるため、通信の状態とサーバを確認してください。";
+    "未送信の変更が2件あります。1日以上残っているものがあるため、通信の状態とサーバを確認してください。";
   container.append(text);
   return { icon: container.querySelector("svg")!, text };
 }

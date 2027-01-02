@@ -47,7 +47,7 @@ beforeEach(() => {
 });
 
 // 上限を超えた分を付けなかったときの知らせ(n: 付けなかった枚数)
-function overLimit(n: number): string {
+function overLimit(n: number | string): string {
   return `画像は1つのメモに${MAX_IMAGES}枚が上限です。超えた${n}枚は添付できませんでした。`;
 }
 
@@ -369,6 +369,12 @@ describe(`上限(${MAX_IMAGES}枚)`, () => {
     expect(attachments.errors).toEqual([]);
     attachments.leftOut(3);
     expect(attachments.errors).toEqual([overLimit(3)]);
+  });
+
+  it("超えた枚数は、桁区切りを付けて伝える", () => {
+    const attachments = new Attachments();
+    attachments.leftOut(1234);
+    expect(attachments.errors).toEqual([overLimit("1,234")]);
   });
 
   it("上限ちょうどなら、伝えない", async () => {

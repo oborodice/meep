@@ -1,5 +1,6 @@
 import type { AttachedImage } from "#shared/db";
 import { MAX_IMAGES } from "#shared/image";
+import { formatNumber } from "../../locale";
 import { setAttaching } from "../../storage/edit-locks";
 import { letters } from "../../memos/card/memo-name";
 import {
@@ -169,7 +170,7 @@ export class Attachments {
   // 取り出した後に分かった分(縮めている間に、ほかの端末で画像が付いた等)は、メモに付けた側が呼ぶ
   leftOut(count: number): void {
     if (count <= 0) return;
-    this.#tell(`${LIMIT_MESSAGE}超えた${count}枚は添付できませんでした。`);
+    this.#tell(`${LIMIT_MESSAGE}超えた${formatNumber(count)}枚は添付できませんでした。`);
   }
 
   // 上限に達していて選べないことを伝える(押せない見た目の「画像を添付」を押したとき)。上限の知らせがもう出ていれば、重ねない

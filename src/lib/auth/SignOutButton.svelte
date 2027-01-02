@@ -1,5 +1,6 @@
 <script lang="ts">
   import { APP_NAME } from "../app-name";
+  import { formatNumber } from "../locale";
   import ConfirmDialog from "../ui/ConfirmDialog.svelte";
   import { signOut, type SignOutResult, type Unsent } from "./sign-out";
   import UpdateButton from "../sync/UpdateButton.svelte";
@@ -38,12 +39,12 @@
     }
   }
 
-  // 消してよいかを確かめる文。残っているものを並べる(画像は数えない。メモも送れていなければ、メモだけを伝える)
+  // 消してよいかを確かめる文。残っているものを並べる(画像は数えない。メモ・カテゴリの変更も送れていなければ、その数だけを伝える)
   function unsentMessage({ count, images, drafts }: Unsent): string {
     const left = [];
-    if (count > 0) left.push(`未送信のメモが${count}件`);
+    if (count > 0) left.push(`未送信の変更が${formatNumber(count)}件`);
     else if (images) left.push(drafts > 0 ? "未送信の画像と" : "未送信の画像が");
-    if (drafts > 0) left.push(`書きかけのメモが${drafts}件`);
+    if (drafts > 0) left.push(`書きかけのメモが${formatNumber(drafts)}件`);
     return `${left.join("、")}あります。サインアウトすると削除され、元に戻せません。`;
   }
 

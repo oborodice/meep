@@ -90,6 +90,14 @@ describe("削除", () => {
     await expect.element(question("中のメモ2件はゴミ箱に移動します。")).toBeVisible();
   });
 
+  it("中のメモの数は、桁区切りを付けて伝える", async () => {
+    fakeMemos.list = Array.from({ length: 1234 }, (_, i) =>
+      memo(`m${i}`, "a", { categoryId: "c1" }),
+    );
+    await askRemoveButton.click();
+    await expect.element(question("中のメモ1,234件はゴミ箱に移動します。")).toBeVisible();
+  });
+
   it("中にメモがなければ、ないことと、カテゴリは元に戻せないことを伝える", async () => {
     await askRemoveButton.click();
     await expect.element(question("中のメモはありません。")).toBeVisible();

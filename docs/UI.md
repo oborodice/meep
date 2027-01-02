@@ -39,5 +39,5 @@ These rules apply to what the app shows and how it responds to the user. What ho
 - Tell mouse-first devices apart only by `(pointer: fine)` (`hasFinePointer` in code, `pointer-fine:` and `not-pointer-fine:` in CSS), not by `(hover)`, width or user agent.
 - On touch devices, small rows and buttons (not underlined text inside a sentence, such as 「更新する」) take the touch size (`min-h-touch`, `size-touch`), so every touch target matches. 「リンクを開く」, which floats over the text, extends only the area that takes the tap.
   - There are two exceptions: the buttons on an image's thumbnail stay smaller, since larger ones would take the space that opens the image, and those beside a category's name grow with the text only up to 48px in width, to leave room for the name.
-- Format dates with `Intl.DateTimeFormat` and `LOCALE` from `src/lib/locale.ts`, not the device's language.
+- Format dates with `Intl.DateTimeFormat` and `LOCALE`, and numbers that can pass 999 with `formatNumber`, both from `src/lib/locale.ts`, not by the device's language.
 - Leave `maxlength` off fields: the browser would silently cut pasted text. When a memo or a category's name is too long, say so with `TooLongAlert`, and don't add or save it until it is shortened. The composer's draft is still kept on the device.
