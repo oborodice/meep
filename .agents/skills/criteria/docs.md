@@ -98,13 +98,13 @@ Every change to AGENTS.md or to the files of the tools, and every change that ad
 - **W64**: It names nothing that only one tool has, and the files of the tools (`CLAUDE.md`, `.claude/`) only point at the shared ones. Look at what in the skills works with one tool only, and whether another tool's agent is told what to do instead.
 - **W65**: An agent that follows it with a skill meets no contradiction: who may commit, push, merge, open issues, start other agents, and what stays unread. Read it next to each skill's own bounds.
 
-## The work-issue, review-pr and merge-pr skills
+## The skills
 
-`<skills>/work-issue/`, `<skills>/review-pr/` and `<skills>/merge-pr/`. Every change to one of them or its scripts. Look at all three for each of these.
+The folders in `<skills>/`, apart from `criteria/`. Every change to a skill or its scripts. Look at all of them for each of these.
 
-- **W71**: Each statement about its scripts is what they do: when they stop, what they print, what they lock and leave behind. Read each script next to every sentence that names it.
-- **W72**: It states how the work proceeds, and links to working-rules' `records.md` for the rules for commits, pull requests, issues and the language of what agents write, and for the others to the project's documents, itself or through `.agents/project/<skill>.md`. Each link's section still holds what the step needs.
-- **W73**: Every way through it reaches an end: new work, a follow-up, no change to the UI, a stop before building, a conflict, red CI. For review-pr: one part, all parts, no agents to start, a pull request from outside. For merge-pr: no approval, a pull request that was merged another way, and each result of its script. In each, no step needs what this way skipped, and what was set up is taken down.
+- **W71**: Each statement about a script holds: when it stops, what it prints, what it locks and leaves behind. Read each script next to every sentence that names it.
+- **W72**: work-issue, review-pr and merge-pr: each states how the work proceeds, and links to working-rules' `records.md` for the rules for commits, pull requests, issues and the language of what agents write, and for the others to the project's documents, itself or through `.agents/project/<skill>.md`. Each link's section still holds what the step needs.
+- **W73**: Every way through a skill reaches an end. For work-issue: new work, a follow-up, no change to the UI, a stop before building, a conflict, red CI. For review-pr: one part, all parts, no agents to start, a pull request from outside. For merge-pr: no approval, a pull request that was merged another way, and each result of its script. For any other: each case that its text or its scripts tell apart. In each, no step needs what this way skipped, and what was set up is taken down.
 
 ## The audit skills
 
