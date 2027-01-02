@@ -16,7 +16,7 @@ only some requests of gh api, refuses the rest, as where GraphQL is refused, and
 
 // 実在しないホスト。答えの中のアドレスを誰かが使っても、本物には届かない
 const ADDRESS = "https://github.invalid/made-up/repository";
-// 履歴の文にある本物の番号(#402 等)と、取り違えない大きさ
+// 履歴の文にある本物の番号と、取り違えない大きさ
 const FIRST_NUMBER = 9001;
 const USER = { login: "maintainer", type: "User" };
 const REPOSITORY = { id: 1 };
