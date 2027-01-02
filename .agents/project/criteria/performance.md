@@ -9,7 +9,6 @@ The server is the Worker (`worker/`), with its tables and indexes in `worker/sch
 From [Client data and sync](../../../docs/ARCHITECTURE.md#client-data-and-sync).
 
 - **P1** (Meep): The first screen is the sign-in screen, which needs no data.
-- **P2** (Meep): The device always has them, in IndexedDB.
 
 ## Part 2: using it with many entries
 

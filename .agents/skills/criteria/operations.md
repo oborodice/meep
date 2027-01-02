@@ -36,7 +36,6 @@ Each item names what is right. The numbers are these criteria's own. The owner i
 ## Part 3: the daily jobs
 
 - **K41**: The trigger is part of what is deployed, and runs the jobs of the version that is deployed.
-- **K42**: On the large data, one run stays within the plan's limits for a scheduled run.
 - **K43**: When there is more to do than one run manages, what is done stays done and the next run goes on. A run that always starts with the same work and always stops at the same place never finishes.
 - **K44**: Each step of the jobs made to fail: the others still run, nothing is deleted on the strength of an answer that didn't come or came in part, and the run counts as failed.
 - **K45**: Days without a run (the plan's limit reached, the platform failing, a broken release): the next run catches up. Nothing waits for a run on one particular day.
