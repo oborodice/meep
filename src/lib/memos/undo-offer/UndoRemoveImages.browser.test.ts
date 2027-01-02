@@ -3,6 +3,7 @@ import { page, userEvent } from "vitest/browser";
 import { render } from "vitest-browser-svelte";
 import { memo, memoImage } from "#shared/test/memo";
 import { expectAnnounced } from "../../../test/announced";
+import { expectCollected } from "../../../test/chromium";
 import { fakeMemos, resetMemos } from "../../../test/fake-memos.svelte";
 import { focusedOutsideInput } from "../../../test/outside-input";
 import { focusStandIn } from "../../../test/stand-in";
@@ -133,6 +134,20 @@ it("Esc で離れたら、選ぶ前にいた隣の「×」等に戻す(続けて
   gone.remove();
   await userEvent.keyboard("{Escape}");
   expect(focusCardRow).toHaveBeenCalledExactlyOnceWith("a");
+});
+
+it("選ぶ前にいた所が消えたら、メモリに残さない", async () => {
+  await render(UndoRemoveImages);
+  // 消えた所を持つものを、テストの側に残さない(focusStandIn は、片付けるために持ち続ける)
+  const gone = (() => {
+    const button = document.body.appendChild(document.createElement("button"));
+    button.focus();
+    return new WeakRef(button);
+  })();
+  removed("i1");
+  await focusUndoRemove();
+  gone.deref()!.remove();
+  await expectCollected(gone);
 });
 
 it("変換(IME)のための Esc では、「元に戻す」から離れない", async () => {
