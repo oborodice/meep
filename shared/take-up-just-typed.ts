@@ -1,4 +1,4 @@
-import { takeUpUnsaved, type Unsaved } from "./db";
+import { getUnsaved, takeUpUnsaved, type Unsaved } from "./db";
 import { MINUTE_MS } from "./time";
 
 // これより前に打った文字は、受け取った後に重ねる(takeUpJustTyped)。読み込み直した・落ちてすぐ開き直したときは、
@@ -14,12 +14,19 @@ export const JUST_TYPED_MS = MINUTE_MS;
 // 見分けられないため(使っている途中のものなら、打ちかけの本文を1度余分に送るだけで、失うものはない)。
 // オフラインなら、受け取るのを待てないため、全て重ねる(オフラインで直したときと同じく、後から送った方が勝つ)
 // except は、重ねずに残すものの ID
-export function takeUpJustTyped(
+export async function takeUpJustTyped(
   store: Unsaved["store"],
   except?: ReadonlySet<string>,
 ): Promise<string[]> {
+  if (!navigator.onLine) return takeUpUnsaved(store, { except });
+  const now = Date.now();
+  // 時計が進んでいた間に打った文字は、いつのものか分からないため、古いものと同じく残しておく。
+  // 少し先なだけなら、時計が少し戻っただけと見て、打ったばかりのものとして重ねる
+  const ahead = (await getUnsaved())
+    .filter(({ updatedAt }) => updatedAt >= now + JUST_TYPED_MS)
+    .map(({ id }) => id);
   return takeUpUnsaved(store, {
-    typedAfter: navigator.onLine ? Date.now() - JUST_TYPED_MS : 0,
-    except,
+    typedAfter: now - JUST_TYPED_MS,
+    except: new Set([...(except ?? []), ...ahead]),
   });
 }
