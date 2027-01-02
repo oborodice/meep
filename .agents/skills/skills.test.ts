@@ -134,10 +134,17 @@ const markdownIn = (folder: URL) =>
     .filter((path) => path.endsWith(".md"))
     .map((path) => path.split(sep).join("/"));
 const generalFiles = markdownIn(general).filter((path) => path !== "SKILL.md");
-// 基準のファイル。project/ で始まるのは own のもの、ほかは general のもの
-const criteriaFiles = [...generalFiles, ...markdownIn(own).map((path) => `project/${path}`)];
+const stackFiles = filesIn("stacks").filter((path) => /\/parts\/criteria\/.*\.md$/.test(path));
+// 基準のファイル。project/ で始まるのは own のもの、stacks/ で始まるのは決まった技術のもの、ほかは general のもの
+const criteriaFiles = [
+  ...generalFiles,
+  ...stackFiles,
+  ...markdownIn(own).map((path) => `project/${path}`),
+];
 const urlOf = (path: string) =>
-  path.startsWith("project/") ? new URL(path.replace("project/", ""), own) : new URL(path, general);
+  /^(?:project|stacks)\//.test(path)
+    ? new URL(path.replace(/^project\//, "project/criteria/"), new URL(".agents/", root))
+    : new URL(path, general);
 const itemsIn = (path: string) =>
   readFileSync(urlOf(path), "utf8")
     .split("\n")
@@ -154,9 +161,10 @@ it("基準は、専門家ごとに1つずつあり、分けたファイルも、
 });
 
 // ほかのフォルダに置いたファイルは、つながれず、誰にも届かない
-it("基準は、スキルのすぐ下と stack/、.agents/project/criteria/ のすぐ下だけにある", () => {
+it("基準は、スキルと、決まった技術のスキルの parts/criteria/ と、.agents/project/criteria/ の、すぐ下だけにある", () => {
   const wrong = [
-    ...generalFiles.filter((path) => !/^(?:stack\/)?[a-z]+\.md$/.test(path)),
+    ...generalFiles.filter((path) => !/^[a-z]+\.md$/.test(path)),
+    ...stackFiles.filter((path) => !/^stacks\/[^/]+\/parts\/criteria\/[a-z]+\.md$/.test(path)),
     ...markdownIn(own).filter((path) => !/^[a-z]+\.md$/.test(path)),
   ];
   expect(wrong).toEqual([]);
@@ -177,19 +185,19 @@ function boundToMeep(page: URL): string[] {
 }
 
 it("スキルにある基準は、Meep の名前も、ここに残るものへのリンクも持たない", () => {
-  const wrong = [...generalFiles, "SKILL.md"].flatMap((path) =>
+  const wrong = [...generalFiles, ...stackFiles, "SKILL.md"].flatMap((path) =>
     boundToMeep(urlOf(path)).map((found) => `${path}: ${found}`),
   );
-  expect(generalFiles).toContain("stack/tests.md");
+  expect(stackFiles).not.toEqual([]);
   expect(wrong).toEqual([]);
 });
 
-// ほかのプロジェクトにも入れるスキル。足したスキルも、ここだけのものと決めるまで、入る。基準(criteria)は上で見た
+// ほかのプロジェクトにも入れるスキル。足したスキルも、ここだけのものと決めるまで、入る。基準(criteria と parts/criteria/)は上で見た
 const moving = skills.filter((skill) => !["audit-sync", "criteria"].includes(skill));
 
 describe.each(moving)("ほかのプロジェクトにも入れるスキル %s", (skill) => {
   const folder = new URL(`.agents/${placeOf(skill)}/`, root);
-  const pages = markdownIn(folder);
+  const pages = markdownIn(folder).filter((path) => !path.startsWith("parts/criteria/"));
 
   it("Meep の名前も、ここに残るものへのリンクも、ここのファイルや issue の名前も持たない", () => {
     // どのプロジェクトにもありうる名前。後の4つは、GitHub が決めているもの
@@ -416,8 +424,8 @@ it.each([
 
 it.each(viewpoints)("監査の専門家 %s は、その基準を読む", (viewpoint) => {
   for (const path of filesOf(viewpoint)) {
-    // ほかのプロジェクトにも入れるスキルからは、ここだけの部分につなげない。下のコマンドが、つないで出す
-    if (path.startsWith("project/") && filesOf(viewpoint).length > 1) continue;
+    // ほかのプロジェクトにも入れるスキルからは、ここだけの部分にも、ほかのスキルの部分にもつなげない。下のコマンドが、つないで出す
+    if (/^(?:project|stacks)\//.test(path) && filesOf(viewpoint).length > 1) continue;
     expect(read(`audit-${viewpoint}`)).toContain(
       path.startsWith("project/")
         ? `](../../project/criteria/${viewpoint}.md)`
@@ -478,7 +486,7 @@ it("基準の文は、どれも、題のすぐ下か、項目のある見出し�
 
 // つないだものでは、名前のない部分が、何についての決まりか分からず、読み違えられる。ほかの部分のない、ここだけの観点には要らない
 it.each([
-  ["stack", "道具", /^- \*\*[^*]+\*\* \((?![^()]*\bMeep\b)[^()]+\): /],
+  ["stacks", "道具", /^- \*\*[^*]+\*\* \((?![^()]*\bMeep\b)[^()]+\): /],
   ["project", "Meep", /^- \*\*[^*]+\*\* \(Meep\): /],
 ])("基準の %s/ の項目は、どれも、番号の後の括弧に、%s の名前がある", (folder, _, named) => {
   const items = criteriaFiles
@@ -536,10 +544,10 @@ describe.each(viewpoints)("基準 %s", (viewpoint) => {
   it("基準と、その専門家の文書が挙げる項目は、どれも基準にある", () => {
     const own = new Set(numbersIn(whole).filter((number) => /^[A-Z]/.test(number)));
     const letters = new Set([...own].map((number) => number[0]));
-    const pages = [".agents/skills/", ".agents/project/"].flatMap((place) => {
+    const pages = [".agents/skills/", ".agents/stacks/", ".agents/project/"].flatMap((place) => {
       const folder = new URL(place, root);
       return markdownIn(folder)
-        .filter((path) => new RegExp(`^audit-${viewpoint}(?:/|\\.md$)`).test(path))
+        .filter((path) => new RegExp(`(?:^|/parts/)audit-${viewpoint}(?:/|\\.md$)`).test(path))
         .map((path) => new URL(path, folder));
     });
     const mentioned = [...paths.map(urlOf), ...pages]

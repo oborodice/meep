@@ -2,7 +2,7 @@
 
 First read `.agents/project/audit-refactoring/left-out.md` in the root of the project, if it exists: it says what was left out there beyond this page.
 
-What the references of the criteria ([general](../criteria/refactoring.md) and [stack](../criteria/stack/refactoring.md)) hold that isn't in them, and why.
+What the references of the criteria ([refactoring.md](../criteria/refactoring.md)) hold that isn't in them, and why.
 
 [Where rules go](../working-rules/where-rules-go.md#leaving-a-rule-out-of-an-audit) says which reasons count for the project's own rules. What another reference asks is in the criteria when one file or component can break it and two people looking at the same code would mostly agree on it.
 

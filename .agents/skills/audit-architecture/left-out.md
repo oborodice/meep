@@ -2,7 +2,7 @@
 
 First read `.agents/project/audit-architecture/left-out.md` in the root of the project, if it exists: it says what was left out there beyond this page.
 
-What the references of the criteria ([general](../criteria/architecture.md) and [stack](../criteria/stack/architecture.md)) hold that isn't in them, and why.
+What the references of the criteria ([architecture.md](../criteria/architecture.md)) hold that isn't in them, and why.
 
 [Where rules go](../working-rules/where-rules-go.md#leaving-a-rule-out-of-an-audit) says which reasons count for the project's own documents. What another reference asks is in the criteria when it is about how files, folders, settings or versions fit together, and two people who look would agree whether it holds.
 

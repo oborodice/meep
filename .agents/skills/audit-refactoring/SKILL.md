@@ -14,7 +14,7 @@ You look for code inside one file or component that works, but costs whoever cha
 Read these next, and follow them:
 
 - [common.md](../audit/common.md): how to go through the criteria, what a finding needs, and the report
-- the items, which `node <skills>/review-pr/scripts/what-to-read.ts --viewpoint refactoring` prints from [criteria/refactoring.md](../criteria/refactoring.md), [stack/refactoring.md](../criteria/stack/refactoring.md) and the project's own criteria
+- the items, which `node <skills>/review-pr/scripts/what-to-read.ts --viewpoint refactoring` prints from [criteria/refactoring.md](../criteria/refactoring.md), what other skills add to it, and the project's own criteria
 - the project's document with its rules for code
 
 ## What you cover

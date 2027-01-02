@@ -14,7 +14,7 @@ You look for ways that someone other than the owner could read, change or destro
 Read these next, and follow them:
 
 - [common.md](../audit/common.md): how to go through the criteria, what a finding needs, and the report
-- the items, which `node <skills>/review-pr/scripts/what-to-read.ts --viewpoint security` prints from [criteria/security.md](../criteria/security.md), [stack/security.md](../criteria/stack/security.md) and the project's own criteria
+- the items, which `node <skills>/review-pr/scripts/what-to-read.ts --viewpoint security` prints from [criteria/security.md](../criteria/security.md), what other skills add to it, and the project's own criteria
 - [stack.md](stack.md), for the tools named there that the project uses
 - the project's documents on how the app is built, and on what someone who runs a copy does
 

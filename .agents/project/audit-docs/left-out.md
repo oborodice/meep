@@ -11,7 +11,7 @@ What was left out here beyond [the skill's page](../../skills/audit-docs/left-ou
 - **The form of Markdown, such as a heading that skips a level or a paragraph that is too long**: `npm run lint`. Whether the text reads well is in the items.
 - **Skills and criteria**: what `.agents/skills/skills.test.ts` checks:
   - **Skills**: the name, the link from `.claude/skills/`, that a command names a skill's script from `<skills>`, that only a person starts an audit, the list of specialists, and that no other skill holds numbered rules of its own.
-  - **Criteria**: the numbers of items, that those in `stack/` and `project/` name their tools or Meep, that no text stands where nothing prints it or after the items of its heading, and that a mark for the audits stands where it counts and has a reason. Whether that reason holds, and whether a skill holds a rule without a number, is W56.
+  - **Criteria**: the numbers of items, that those of the stack's skill and of `project/` name their tools or Meep, that no text stands where nothing prints it or after the items of its heading, and that a mark for the audits stands where it counts and has a reason. Whether that reason holds, and whether a skill holds a rule without a number, is W56.
 
 ## Not in use
 

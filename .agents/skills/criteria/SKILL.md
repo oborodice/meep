@@ -8,11 +8,11 @@ user-invocable: false
 
 Only agents and the other skills read this page: a person starts [work-issue](../work-issue/SKILL.md) to have a change written, [review-pr](../review-pr/SKILL.md) to have one reviewed, or [audit](../audit/SKILL.md) to have the whole codebase checked.
 
-The rules that whoever writes a change, reviews it or audits the codebase reads, as numbered items. Each viewpoint, such as security or tests, has up to three files of the same name:
+The rules that whoever writes a change, reviews it or audits the codebase reads, as numbered items. Each viewpoint, such as security or tests, has a file of its name in up to three places:
 
 - in this folder: what holds in any project
-- in [stack/](stack/): what holds in a project that uses the tools named there
-- in the project's own `.agents/project/criteria/`, when it has one: what holds only there, which can be a whole viewpoint that the other two folders lack
+- in `parts/criteria/` of another skill, when one that adds to these is installed: what holds in a project that uses the tools that the skill is about
+- in the project's own `.agents/project/criteria/`, when it has one: what holds only there, which can be a whole viewpoint that the other two lack
 
 An item can have a part in each of them, so don't read one file alone: a script puts them together.
 

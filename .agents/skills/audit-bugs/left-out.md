@@ -2,7 +2,7 @@
 
 First read `.agents/project/audit-bugs/left-out.md` in the root of the project, if it exists: it says what was left out there beyond this page.
 
-What the references of the criteria ([general](../criteria/bugs.md) and [stack](../criteria/stack/bugs.md)) hold that isn't in them, and why.
+What the references of the criteria ([bugs.md](../criteria/bugs.md)) hold that isn't in them, and why.
 
 [Where rules go](../working-rules/where-rules-go.md#leaving-a-rule-out-of-an-audit) says which reasons count for the project's own rules. Otherwise an item is in the criteria when the kind of mistake can happen on one device with a working connection, or in a script, and looking for it can find one that isn't known yet.
 

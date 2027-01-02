@@ -8,7 +8,7 @@ const NPM =
 // npm を使ってよいもの: 決まった技術の側にあるか、そちらへ移すもの(isUnmoved)と、ここに残る audit-sync
 const mayUseNpm = (path: string) =>
   isUnmoved(`skills/${path}`) ||
-  /^(?:audit-sync|criteria\/stack)\//.test(path) ||
+  path.startsWith("audit-sync/") ||
   path === "audit-security/stack.md";
 
 // ほかに npm を書いてよい所と、その言葉

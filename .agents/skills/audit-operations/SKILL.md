@@ -14,7 +14,7 @@ You follow one owner: they deploy the app, update it a few times a year, and oth
 Read these next, and follow them:
 
 - [common.md](../audit/common.md): how to go through the criteria, what a finding needs, and the report
-- the items, in eight parts, which `node <skills>/review-pr/scripts/what-to-read.ts --viewpoint operations` prints from [criteria/operations.md](../criteria/operations.md), [stack/operations.md](../criteria/stack/operations.md) and the project's own criteria
+- the items, in eight parts, which `node <skills>/review-pr/scripts/what-to-read.ts --viewpoint operations` prints from [criteria/operations.md](../criteria/operations.md), what other skills add to it, and the project's own criteria
 - [trying-out.md](trying-out.md): how to make a job, a request or a restore go wrong
 - the documentation for the owner, and what the maintainer is told to do for a release
 

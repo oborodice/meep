@@ -24,7 +24,7 @@ When a bug turns up that a rule would have prevented, add the rule where all thr
 - Its number is one that no item has had, since old records name those that are gone.
 - Each viewpoint has a file of its name. Where a viewpoint is divided into up to three, an item goes in the first of these that fits, with the name in round brackets after its number:
   - `<viewpoint>.md`, without a name: it would be right word for word in any project.
-  - `stack/<viewpoint>.md`, with the tool's name: it would be right in a project with the same tools. What needs components goes with their framework.
+  - `parts/criteria/<viewpoint>.md` in the skill of a [stack](#the-two-sides), with the tool's name: it would be right in a project with the same tools. What needs components goes with their framework.
   - `.agents/project/criteria/<viewpoint>.md`, with the project's name: the rest, such as what asks to keep to a choice that `docs/` states.
 - A viewpoint that only the project has isn't divided: all its items stand in its file in `.agents/project/criteria/`, without the name.
 - An item with parts of several kinds stands in each file with its own part, under the same number and heading. What stands only in this project, such as a link to one of its documents, goes in the project's file even when it only gives a source or says what a word means. The name of a skill that other projects get too, a path that the tools' templates use, and a single word of a tool among examples make no part.
@@ -44,8 +44,9 @@ That breaking a rule costs little is no such reason: it makes the finding a low 
 
 ## Where the files of the skills go
 
-- `<skills>` holds the skills. One of them, `criteria/`, holds the detailed rules, a file for each viewpoint, divided as [Writing an item](#writing-an-item) says.
-  - The general files, those in `stack/` and the pages of `audit/`, `audit-accessibility/`, `audit-architecture/`, `audit-bugs/`, `audit-docs/`, `audit-operations/`, `audit-performance/`, `audit-refactoring/`, `audit-security/`, `audit-tests/`, `audit-usability/`, `work-issue/`, `review-pr/`, `merge-pr/`, `work-milestone/`, `smoke-test/` and `working-rules/` name nothing of one project and link to nothing that stays in it, since the skills are to work in other projects too.
+- `<skills>` holds the skills that are for any project. One of them, `criteria/`, holds the detailed rules, a file for each viewpoint, divided as [Writing an item](#writing-an-item) says.
+  - They name nothing of one project and link to nothing that stays in it, and neither does the skill of a stack. A skill that only one project can use is the exception.
+- The folder `stacks/` beside it holds the skill of a [stack](#the-two-sides).
 - `.agents/project/` holds what the skills read that holds in this project alone: its criteria in `criteria/`, and beside them, under the name of a skill, [what that skill reads](SKILL.md#what-holds-in-one-project-only).
   - What a reader needs only with one page of the skill goes in `<skill>/<page>.md` there instead, so that nobody else reads it. A page of which nothing holds elsewhere stands only there, and `<skill>.md` links to it. So does a script that only this project can use, in `<skill>/scripts/`: it works without the skills.
   - A file that a skill's own script reads stands directly in `<skill>/`, where that script looks for it.
@@ -61,6 +62,16 @@ That breaking a rule costs little is no such reason: it makes the finding a low 
   - The `package.json` in a folder `scripts/` makes Node.js read the files as modules, whatever the project's own says.
 - `audit/scripts/` holds what the audit skills share, with each other or with review-pr and work-issue, including what scripts of two or more skills do in the running app or read from it.
 
+### The two sides
+
+A skill for any project and the skill of a stack, which is for projects with the same few tools, don't depend on each other, in neither direction: each works where only its own side is installed.
+
+- **Nothing points across**: no file imports, runs, links to or names one of the other side. Skills of the same side may rely on each other.
+- **A script and the text on it stand on the same side.**
+- **What both need and is small is held by both**, equal but for the folders that it imports from. Its test stands on the general side.
+- **What the skill of a stack adds stands in its folder `parts/`**, which has the form of `.agents/project/`: the items in `parts/criteria/<viewpoint>.md`, and in `parts/<skill>.md` and `parts/<skill>/<page>.md` what is read with that skill or its page. `find-parts.ts` looks for such a folder wherever skills are installed, and `what-to-read.ts` puts the items in with the others and names the pages. So the general side works with any stack, or with none.
+- **A general page names no product as what a project has**, only as one example among several.
+
 ## What each skill holds
 
 - **working-rules**: the rules that several skills share, apart from the criteria and those in `audit/`, and in `templates/` what a pull request, an issue and the draft of an advisory look like where the project has no template. Its `SKILL.md` says what to look at before choosing a way, what to do where a project lacks what a step needs, and who does the work that a skill hands on, and [Private findings](private-findings.md) which findings stay out of public places, and where they go.
@@ -71,4 +82,4 @@ That breaking a rule costs little is no such reason: it makes the finding a low 
 - **smoke-test**: which changes to how agents work are tried out before their merge, and how. That they have to be stands in AGENTS.md.
 - **The audit skills**: how to look for what breaks the criteria, what counts as a finding and how it is checked. For what the project decided, they go by `docs/`, and state no rule of their own.
   - `audit/common.md`: what every specialist needs, and review-pr with them.
-  - A specialist's own folder: what only that one needs. Its `left-out.md` accounts for what the audit doesn't ask, which nobody needs who writes or reviews a change. Its `stack.md`, where it has one, holds what is so only with the tools named there.
+  - A specialist's own folder: what only that one needs. Its `left-out.md` accounts for what the audit doesn't ask, which nobody needs who writes or reviews a change.

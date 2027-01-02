@@ -55,7 +55,7 @@ Make one pass for the headings that it says hold for every change, if it printed
   - The proposal says where the change's own part goes, and leaves the rest to a pull request of its own. For that rest, an open issue that the decisions name ([step 3](#3-compare-with-the-decisions)) is answer enough.
 - Write its findings and its lines for the report down before the next pass begins.
 
-An item is written for the whole codebase. Apply it to what this change can affect, not to everything it names. What its words mean, such as "every state", stands in the first lines of each viewpoint's files, which the script prints before its items. The links in what it prints start from `<skills>/criteria/`. How to look for what breaks it stands in the skill of its viewpoint, `audit-<viewpoint>/SKILL.md`.
+An item is written for the whole codebase. Apply it to what this change can affect, not to everything it names. What its words mean, such as "every state", stands in the first lines of each viewpoint's files, which the script prints before its items. The links in what it prints start from `<skills>/criteria/`. How to look for what breaks it stands in the skill of its viewpoint, `audit-<viewpoint>/SKILL.md`, and in the page that `what-to-read.ts --viewpoint <viewpoint>` names at its top, if it names one.
 
 Reading alone misses much. At the places that matter most, such as those where a mistake would go unnoticed, try the change, with commands that take seconds rather than minutes, and where the project has no tests or another check is missing, as [What a project lacks](../working-rules/SKILL.md#what-a-project-lacks) says:
 

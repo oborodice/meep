@@ -1,6 +1,6 @@
 # Security: with the tools in round brackets
 
-What holds of the audit in a project that uses one of these tools, beyond [the skill's page](SKILL.md). The items are in [stack/security.md](../criteria/stack/security.md).
+What holds of the audit in a project that uses one of these tools, beyond [the skill's page](SKILL.md).
 
 ## Under each heading
 

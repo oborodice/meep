@@ -14,7 +14,7 @@ You go through every screen and state of the app as the person who uses it, and 
 Read these next, and follow them:
 
 - [common.md](../audit/common.md): how to go through the criteria, what a finding needs, and the report
-- the items, which `node <skills>/review-pr/scripts/what-to-read.ts --viewpoint usability` prints from [criteria/usability.md](../criteria/usability.md), [stack/usability.md](../criteria/stack/usability.md) and the project's own criteria
+- the items, which `node <skills>/review-pr/scripts/what-to-read.ts --viewpoint usability` prints from [criteria/usability.md](../criteria/usability.md), what other skills add to it, and the project's own criteria
 - the project's document on the UI, if it has one ("the UI document" below): what the project decided. It wins over the other references where they differ.
 
 ## When something is a finding

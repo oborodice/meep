@@ -1,8 +1,9 @@
-// 基準(スキル criteria と、プロジェクトの .agents/project/criteria/)の、1つの観点の決まりを、分けてあるファイルの全部から読む。
+// 基準(スキル criteria と、ほかのスキルが足すもの、プロジェクトの .agents/project/criteria/)の、1つの観点の決まりを、分けてあるファイルの全部から読む。
 // 1つの項目が、同じ番号で、いくつかのファイルに分かれていることがある。読む人が一部だけを見ないように、ここで1つにする
 import { existsSync, readdirSync } from "node:fs";
 import { join, posix, relative, sep } from "node:path";
-import { inProject, projectRoot } from "../../working-rules/scripts/project.ts";
+import { findParts } from "../../working-rules/scripts/find-parts.ts";
+import { projectRoot } from "../../working-rules/scripts/project.ts";
 import { type ReadFile, readIfThere } from "../../working-rules/scripts/files.ts";
 import { numbersOf } from "./item-numbers.ts";
 
@@ -10,20 +11,22 @@ const CRITERIA = join(import.meta.dirname, "../../criteria");
 // 動かしたプロジェクトだけの決まり。スキルと一緒に配られないので、criteria/ の外にあり、ないこともある
 const PROJECT = ".agents/project/criteria";
 
+const fromCriteria = (folder: string): string => relative(CRITERIA, folder).split(sep).join("/");
+
 // 分けてある観点の、ファイルのあるフォルダ。criteria/ からの道のりで、この順につなぐ: どのプロジェクトでも正しい決まり、
-// 同じ道具を使うプロジェクトで正しいもの、そのプロジェクトだけのもの。
+// ほかのスキルが足すもの(parts のそれぞれ)、そのプロジェクトだけのもの。
 // 最後のものを一番上からたどるのは、スキルが .agents/skills/ にも .claude/skills/ にも入るため
-const partFolders = (): string[] => [
+const partFolders = (parts: string[]): string[] => [
   ".",
-  "stack",
-  `${relative(CRITERIA, projectRoot()).split(sep).join("/")}/${PROJECT}`,
+  ...parts.map((folder) => fromCriteria(join(folder, "criteria"))),
+  `${fromCriteria(projectRoot())}/${PROJECT}`,
 ];
 
-// 観点の名前の全部。criteria/ のすぐ下か、プロジェクトのフォルダにファイルを持つ。SKILL.md は観点ではない
-export function allViewpoints(): string[] {
-  // ないプロジェクトもある
-  const own = inProject(PROJECT);
-  const names = [CRITERIA, ...(existsSync(own) ? [own] : [])]
+// 観点の名前の全部。つなぐフォルダのどれかにファイルを持つ。SKILL.md は観点ではない
+export function allViewpoints(parts = findParts()): string[] {
+  const names = partFolders(parts)
+    .map((folder) => join(CRITERIA, folder))
+    .filter((folder) => existsSync(folder))
     .flatMap((folder) => readdirSync(folder))
     .filter((name) => name.endsWith(".md") && name !== "SKILL.md")
     .map((name) => name.replace(".md", ""));
@@ -79,11 +82,11 @@ function joinSections(whole: Section, part: Section): Section {
   return { intro: [...whole.intro, ...part.intro], items };
 }
 
-export function readCriteria(viewpoint: string, readFile: ReadFile): Criteria {
-  // 分けたファイルの道のり(stack/…)を渡して、一部だけを読まないように、名前だけを受け取る
+export function readCriteria(viewpoint: string, readFile: ReadFile, added = findParts()): Criteria {
+  // 分けたファイルの道のりを渡して、一部だけを読まないように、名前だけを受け取る
   if (!/^[a-z]+$/.test(viewpoint)) throw new Error(`not the name of a viewpoint: ${viewpoint}`);
   const file = `${viewpoint}.md`;
-  const parts = partFolders().flatMap((folder) => {
+  const parts = partFolders(added).flatMap((folder) => {
     const text = readIfThere(readFile, join(CRITERIA, folder, file));
     return text === undefined ? [] : [parseCriteria(linksFrom(folder, text))];
   });
