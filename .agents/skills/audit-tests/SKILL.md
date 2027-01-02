@@ -87,12 +87,12 @@ The list and everything it asks you to read are more than an agent's context hol
 
 1. What runs: T1 to T10, and T92
 2. Unsteady and slow tests: T11 to T18, and T93
-3. Fakes: T19 to T27
+3. Fakes: T19 to T27, and T110
 4. Breaks in what a device keeps and sends: T43 to T55
 5. Breaks in the Worker: T56 to T66
 6. Breaks in what the app shows: T67 to T81
 7. Breaks in the build and the scripts, and those that cut across the files: T82 to T90, T99 and T100
-8. Tests that pass for the wrong reason, and how they are written: T28 to T42, T91, T94 to T98, and T101 to T108. For these, use `test-spots.ts`, and what you noted about the tests you read in parts 4 to 7.
+8. Tests that pass for the wrong reason, and how they are written: T28 to T42, T91, T94 to T98, and T101 to T109. For these, use `test-spots.ts`, and what you noted about the tests you read in parts 4 to 7.
    - Of these, T31 to T36, T40, T91, T94 to T98 and T101 to T108 are about every test: read for them the five test files that changed last in each top folder that holds code (`git log --format= --name-only -- '<folder>/*.test.ts' | awk 'NF && !seen[$0]++'`, without those that are gone), and name these files in the lines. Read more only where something looked odd.
 
 In parts 4 to 7, read the source file of an item whole, and of its tests the names and the ones that a break concerns.
@@ -130,11 +130,12 @@ What has to hold stands in the criteria. This is how to look:
   - For T18, break what a test waits for, for one test in each project: the message doesn't name only the time limit.
 - **Fakes**:
   - For T19, take the modules that `test-spots.ts` prints as replaced. For any that isn't a boundary, break the call to it in the code: a test fails.
-  - For T20, compare a stand-in and the real store member by member. For T24, send the same request in a temporary test of the server, and compare. For T27, run each command that reads, and compare.
+  - For T20, compare a stand-in and the real store member by member. For T24, send the same request in a temporary test of the server, and compare. For T27, run each command that reads, and compare. For T110, make the code ask for another address or run another command: a test fails.
 - **Passing for the wrong reason**: `test-spots.ts` prints the places.
   - Break what a test names, and see it fail: T28, T34 (each of two promises), T36, T94. For T30, put a wrong value in the place of the right one. For T31, break the setup of one without a neighbor. For T33, ask whether doing nothing would pass.
+  - For T94, also take the last five fixes of mistakes that came with a test, and put the code from before each back. For T109, take the expected results that the last changes of the tests altered (`git log -p -20 --format='%h %s' -- '*.test.ts'`): the commit's subject, a document or a comment says that the behavior was meant to change. Whether the pull request named it is for its review.
   - For T35, find the break that only one of two like rows catches. For T38, compare the lists of the tests that each break made fail: no test fails only for breaks for which another one fails too.
-  - For T37, make a change that keeps the behavior and fails the test. For T39, take the line out and run the test, in its file and alone (`-t`), since an earlier test in the file can hide the need.
+  - For T37, make a change that keeps the behavior and fails the test. Of the checked calls (`git grep -nE 'toHaveBeenCalled(Times|Once|ExactlyOnce|\()'`), look for those that only ask for something, and whose number and order don't matter. For T39, take the line out and run the test, in its file and alone (`-t`), since an earlier test in the file can hide the need.
   - For T40, search the names for what the code of the app and the server and `docs/` no longer know. For T41, take the files that `untested-files.ts` prints, and break each condition in them, to see what the tests that import them let through.
 - **What a break must not get past**: choose and try breaks as [Breaking the code](#breaking-the-code) says, for each item.
   - For T54, change each name. For T66, break a migration that the last release doesn't have, or a copy of the last one.
@@ -149,4 +150,8 @@ Nothing here needs a real phone. List under "For a person" the differences of T2
 ## The references
 
 - The project's document on its tests, for the levels and the helpers. The promises that a break mustn't get past come from AGENTS.md, the documents on the architecture and the UI, and the comments in the code.
-- The rules for tests in any project, and the numbers, are the criteria's own. [left-out.md](left-out.md) says what was left out, and why.
+- Three guides, each for one part. The numbers are the criteria's own, and no guide is followed as a whole: [left-out.md](left-out.md) says what was left out, and why.
+  - **Tests in general**, from what to test to fakes and larger tests: [Software Engineering at Google](https://abseil.io/resources/swe-book/html/ch11.html), chapters 11 to 14, chosen because it covers all of this and gives the reason for each rule.
+  - **Whether a test can fail, and for the right reason**: [writing-good-tests.md](https://github.com/obra/superpowers/blob/caa1826c/skills/test-driven-development/writing-good-tests.md) of superpowers, chosen because it is written for agents, and because those chapters of Google's book never ask to see a test fail.
+  - **Vitest, components in a real browser, fake modules and timers**: Vitest's pages [Testing in Practice](https://vitest.dev/guide/learn/testing-in-practice), [Writing Tests with AI](https://vitest.dev/guide/learn/writing-tests-with-ai), [Component Testing](https://vitest.dev/guide/browser/component-testing), [Mock Functions](https://vitest.dev/guide/learn/mock-functions) and [Timers](https://vitest.dev/guide/mocking/timers), chosen because the makers of the tool keep them in step with it.
+- Where two guides cover the same thing, Google's book holds for what a good test is, what to replace by a fake and which calls to check. Vitest's pages hold for the test of a fixed mistake, which fails first, and for where test files go: one for each source file.

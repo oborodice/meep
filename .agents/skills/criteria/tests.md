@@ -43,13 +43,15 @@ Every test that replaces something, and the helpers that do.
 - **T24**: The answers that tests give in the server's place are answers that the server gives: for each route the same status, headers and body. For one that something else gives, such as a proxy in between, a comment says what.
 - **T25**: The helpers that make something fail do it as the real failure does: which error, at which moment, and what has been stored by then.
 - **T27**: What the tests of the scripts give as a command's output is what that command prints, at the version in use: with no results, several, an error, and the exit code.
+- **T110**: Where the code could ask a fake for the wrong thing, such as another address or command, the fake fails on what the test didn't prepare, or the test checks what was asked.
 
 ## Passing for the wrong reason
 
 Every test that is added or changed, every file of code that is added or extracted, and the shared helpers of the tests.
 
 - **T28**: A test that has no assertion of its own fails when what it names is broken: through a helper, a wait or a throw.
-- **T94**: Every new test fails when the code that it covers is broken: the code is broken on purpose, by hand or with a script, and the test is seen to fail.
+- **T94**: Every new test fails when the code that it covers is broken: the code is broken on purpose, by hand or with a script, and the test is seen to fail. For the test of a fixed mistake, the break is the code from before the fix, and the failure shows that mistake.
+- **T109**: The expected result of an existing test changes, also to a looser one, only because the behavior was meant to change, and the pull request names that behavior. Where only tests change, a check may also get stricter, or be mended by another of these items. The changed test is seen to fail as T94 asks of a new one.
 - **T29**: A check inside a condition or a loop always runs: the list is never empty, and each branch is taken by a row of the test.
 - **T30**: Each check that passes for many values names the value, or a wrong one can't get there.
 - **T31**: A test that something is absent, empty or not called has another beside it, with the same setup, where it is there.
@@ -58,7 +60,7 @@ Every test that is added or changed, every file of code that is added or extract
 - **T34**: The name of each test says the behavior, and the body checks exactly that: all that the name promises, both of them where a name holds two promises, and nothing that it leaves out.
 - **T35**: Each row of a table of test cases reaches something that the others don't.
 - **T36**: A test of a failure checks which failure it was, and what is left afterwards.
-- **T37**: Tests check behavior, not how it is built. They drive and check the code only through what it offers to the outside: the screen, the API, or what a module exports for its callers. They read no internal state, and check no class names, storage keys, counted calls or values of `style`; they measure what shows (colors, sizes, results). A check of how the code is built may guard a contract between parts, such as a stored value that the next version reads.
+- **T37**: Tests check behavior, not how it is built. They drive and check the code only through what it offers to the outside: the screen, the API, or what a module exports for its callers. They read no internal state, and check no class names, storage keys or values of `style`; they measure what shows (colors, sizes, results). Of a call, they check what it hands to a boundary (T19) or to the caller, as to a callback. That it came, or how often, they check only where it changes something outside the tested code, tells the caller something, or where the number or order of the calls matters. A check of how the code is built may guard a contract between parts, such as a stored value that the next version reads.
 - **T38**: Of any two tests, each catches a break that the other doesn't. A caller's check of the wiring is the exception.
 - **T39**: Each guard that a test switches off (a focus that may fall, a silenced warning, a type error let through) is still needed. The reason beside it holds.
 - **T40**: Every test is about something the app still does. None only checks that something removed is gone.
