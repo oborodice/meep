@@ -2,7 +2,9 @@
 
 These rules are for adding and updating packages. What a new package has to meet in any project, such as its license and that it is maintained, isn't repeated here: agents read it in the criteria ([Packages](../.agents/skills/criteria/architecture.md#packages-adding-raising-and-removing-them)).
 
-Before you add one, run `node scripts/package-facts.ts <name>`. It prints what can be looked up, and the version to add: the newest that has been out as long as `cooldown` in `.github/dependabot.yml` asks. Only a security fix may be newer.
+Before you add one, run `node scripts/package-facts.ts <name>`. It prints what can be looked up, and the version to add: the newest that has been out as long as `cooldown` in `.github/dependabot.yml` asks. Only a [security fix](#updating) may be newer.
+
+npm waits as long (`min-release-age` in [`.npmrc`](../.npmrc)), also for the packages that another brings along: it takes an older version that fits, or stops with `ETARGET` when there is none. An optional package without such a version is left out without an error. npm doesn't check what `package-lock.json` already holds, so `npm ci` installs a newer version from there.
 
 ## Where a package goes and its license notice
 
@@ -18,6 +20,11 @@ When a package with an install script isn't listed there, whether you add it or 
 
 ## Updating
 
+- Dependabot's security updates don't wait. To install a security fix by hand before its wait is over, exempt the package for the one command:
+  - Run `npm install <name>@<version> --min-release-age-exclude=<name>`, or `npm update <name> --min-release-age-exclude=<name>` when another package brings it along. `--min-release-age=0` would let in new versions of every other package too.
+  - When npm then refuses a package that the fix needs, add the option again with that name.
+  - Exempt its optional packages too, which npm leaves out without an error. A tool's native binaries come this way, often under one scope: `'--min-release-age-exclude=@<scope>/*'`. The diff of `package-lock.json` shows whether any is missing.
+  - Until the wait is over, a plain `npm update` undoes the fix in a package that another brings along: it goes back to the older version.
 - Leave `npm audit fix --force` and `overrides` alone: the remaining advisories are in build-only tools and wait for their parents to update (`npm audit fix --force` would downgrade `vite-plugin-pwa`).
 - Keep `workbox-*` at the version of the `workbox-build` that `vite-plugin-pwa` uses, and raise them together.
 - Raise the versions in `mise.toml` by hand, and with them the version of mise itself, which each `jdx/mise-action` step in `.github/workflows/` names; Dependabot covers neither.
