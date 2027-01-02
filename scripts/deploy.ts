@@ -77,7 +77,10 @@ export function deploy(shell: Shell, name: string, secretsFile: string): void {
   deployWorker(shell, name, release, secrets);
   if (existing) return;
   const created = findDatabaseId(shell, name);
-  if (!created) throw new Error(`The D1 database "${name}" was not found after the deploy`);
+  if (!created)
+    throw new Error(
+      `The D1 database "${name}" was not found after the deploy.\nRun "npm run deploy" again.`,
+    );
   migrate(shell, created);
 }
 

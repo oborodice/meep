@@ -43,9 +43,10 @@ Before you deploy:
 2. Decide `resourceName`, also when you keep `meep`: [nothing else on your account may use the name](#settings-appconfiglocalts), and changing it later means starting over.
 3. To change `resourceName` or any other [setting](#settings-appconfiglocalts), create `app.config.local.ts`.
 
-`npm run deploy` builds and deploys the app, uploads the two secrets and prints the app's URL (`https://meep.<your-subdomain>.workers.dev`). On the first run, it also creates the D1 database and the R2 bucket (`meep` and `meep-images` by default). It may ask two things:
+`npm run deploy` builds and deploys the app, uploads the two secrets and prints the app's URL (`https://meep.<your-subdomain>.workers.dev`). On the first run, it also creates the D1 database and the R2 bucket (`meep` and `meep-images` by default). It may ask three things:
 
 - If your first deploy warns that it will override a Worker, answer No and [choose another name](#settings-appconfiglocalts).
+- If it asks to register a `workers.dev` subdomain, answer Yes and choose a name, which becomes part of the address of every Worker on your account.
 - When it asks to apply the migrations, which create the tables in the D1 database, answer Yes. After a No, the app has no tables and doesn't work until you run `npm run deploy` again.
 
 ```sh
@@ -185,6 +186,8 @@ npx cf d1 query <database-id> --sql "SELECT id, user_agent, datetime(created_at 
 
 `user_agent` shows the OS, but Chromium browsers such as Brave all report themselves as Chrome. Tell those apart by when they signed in (in UTC); `last_used` is updated at most once a day.
 
+Locking out one device, or all of them, loses no memos on the server. A device that is locked out keeps its unsent changes and sends them after you sign in there again. One case is different: if signing out was begun on it, and it never learned whether that went through, it deletes everything it holds, unsent changes too.
+
 Then delete the lost device's row, with its `id` from the list in place of `<device-id>`:
 
 ```sh
@@ -193,7 +196,7 @@ npx cf d1 query <database-id> --sql "DELETE FROM devices WHERE id = '<device-id>
 
 To see that it worked, list the devices again: the row has to be gone. With a wrong device ID, nothing is deleted, and no error says so.
 
-If you can't tell which device it is, `DELETE FROM devices` signs every device out. No memos on the server are lost. Each device keeps its unsent changes and sends them after you sign in again. One case is different: if signing out was begun on a device, and it never learned whether that went through, it deletes everything it holds, unsent changes too.
+If you can't tell which device it is, `DELETE FROM devices` signs every device out.
 
 Locking out stops a device from syncing. Once it is online, it shows the sign-in screen; until then, it still shows the memos. Apart from the case above, locking out doesn't erase the memos already stored in that browser. Only signing out on the device itself does.
 
