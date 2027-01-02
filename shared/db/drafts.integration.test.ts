@@ -119,6 +119,14 @@ describe("書きかけ(同じ ID のメモを書くと消える)", () => {
     expect(await (await getImage("a-i", "thumb"))?.text()).toBe("a-i-thumb");
   });
 
+  it("まだ端末になく、一緒にも渡していない画像は、付けずに残す(中身がどこにもない画像を指さないように)", async () => {
+    await saveDraft("a");
+    const images = [memoImage("missing"), memoImage("a-i")];
+    expect(await putDraft({ ...draft("a"), images, body: "続き" }, [])).toBe(true);
+    expect(await getDrafts()).toEqual([{ ...draft("a"), body: "続き" }]);
+    expect(await getImage("a-i", "large")).toBeDefined();
+  });
+
   it("外した画像は、端末から消す", async () => {
     await saveDraft("a");
     await putDraft({ ...draft("a"), images: [] }, []);
