@@ -3,6 +3,7 @@ import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { WRONG_ARGS } from "../../working-rules/scripts/args.ts";
+import { GITHUB_TIME_LIMIT_MS } from "../../working-rules/scripts/github-list.ts";
 import { check, CI, listed, PASSED, UNNAMED_CI } from "../../working-rules/scripts/test/checks.ts";
 import { fakeShell } from "../../working-rules/scripts/test/fake-shell.ts";
 import { GIVE_UP_TRIES, main, RATE_LIMIT_TRIES } from "./watch.ts";
@@ -117,7 +118,9 @@ describe("main", () => {
     // 決めた分だけ、どの gh も、その言葉で断る
     const left = [...refusals];
     const { read } = shell;
+    const limits: (number | undefined)[] = [];
     shell.read = (command, ...rest) => {
+      if (command === "gh") limits.push(rest[2]);
       const refusal = command === "gh" ? left.shift() : undefined;
       if (refusal !== undefined) throw new Error(`Command failed: gh api\n${refusal}`);
       return read(command, ...rest);
@@ -132,7 +135,7 @@ describe("main", () => {
       },
       () => ci,
     );
-    return { code, paused, ran: shell.ran };
+    return { code, paused, ran: shell.ran, limits };
   }
 
   // 起きたことがなく、待ち続けていたか
@@ -554,6 +557,18 @@ describe("main", () => {
       expect(errors).toHaveLength(2);
       expect(printed).toHaveLength(1);
     });
+  });
+
+  it("初めても2度目からも、GitHub のどの読み取りにも、答えを待つ上限を付ける", async () => {
+    const github = {
+      comments: listed(comment(80, 3)),
+      pulls: listed(pull(5)),
+      checks: { [CHECKS]: PASSED },
+    };
+    // 初めては、一番新しい変更の時刻とマイルストーンも先に読む。コメントの題は、どちらも読みに行く
+    expect((await run(github)).limits).toEqual(Array(8).fill(GITHUB_TIME_LIMIT_MS));
+    const next = { ...github, comments: listed(comment(81, 3)) };
+    expect((await run(next)).limits).toEqual(Array(5).fill(GITHUB_TIME_LIMIT_MS));
   });
 
   it("マイルストーンを渡さなければ、出入りを見ず、別のファイルに残す", async () => {

@@ -6,20 +6,21 @@ export interface Attempt {
   succeeded: boolean;
   // 出力とエラーの出力をつなげたもの
   output: string;
-  // シグナルで止められた(Ctrl-C)
+  // シグナルで止められた(Ctrl-C か、timeLimitMs)
   stopped: boolean;
 }
 
+// read と attempt の timeLimitMs は、GitHub の答えを待つ上限。過ぎれば止めて、失敗とする。渡さなければ、終わるまで待つ
 export interface Shell {
-  // 出力を受け取る(末尾の改行は落とす)。失敗したら投げ、コマンドのエラーの出力はエラーに載る
-  read(command: string, args: string[], cwd?: string): string;
+  // 出力を受け取る(末尾の改行は落とす)。失敗したら投げ、コマンドのエラーの出力はエラーに載る(timeLimitMs で止めたときは、そのわけだけ)
+  read(command: string, args: string[], cwd?: string, timeLimitMs?: number): string;
   // 出力を画面に出したまま動かし、成功したかを返す
   run(command: string, args: string[]): boolean;
   // 成功したかだけを知る(失敗が答えの1つであるコマンド: ref があるか)。出力は捨てる。
   // 途中で止められたのも失敗に見えるので、Ctrl-C ですぐに終わらないスクリプトは、attempt の stopped も見る
   succeeds(command: string, args: string[]): boolean;
   // 失敗が答えの1つで、出力も読むコマンド(テストを流す)
-  attempt(command: string, args: string[], cwd?: string): Attempt;
+  attempt(command: string, args: string[], cwd?: string, timeLimitMs?: number): Attempt;
 }
 
 // テストの出力と落ちた job のログは、既定の上限(1 MiB)を超えうる。
@@ -34,27 +35,41 @@ const envWithoutForcedColor = (): NodeJS.ProcessEnv => ({
   GH_FORCE_TTY: undefined,
 });
 
-function read(command: string, args: string[], cwd?: string): string {
-  return execFileSync(command, args, {
-    cwd,
-    env: envWithoutForcedColor(),
-    encoding: "utf8",
-    stdio: ["ignore", "pipe", "pipe"],
-    maxBuffer: MAX_OUTPUT,
-  }).trimEnd();
+// timeLimitMs を過ぎて止めたのなら、そのわけ。Node.js の言葉(spawnSync gh ETIMEDOUT)では、何が起きたのかわからない
+const timeoutReason = (error: unknown, command: string, args: string[], timeLimitMs = 0) =>
+  error instanceof Error && "code" in error && error.code === "ETIMEDOUT"
+    ? `GitHub didn't answer within ${timeLimitMs / 1000} seconds: ${[command, ...args].join(" ")}`
+    : undefined;
+
+function read(command: string, args: string[], cwd?: string, timeLimitMs?: number): string {
+  try {
+    return execFileSync(command, args, {
+      cwd,
+      env: envWithoutForcedColor(),
+      encoding: "utf8",
+      stdio: ["ignore", "pipe", "pipe"],
+      maxBuffer: MAX_OUTPUT,
+      timeout: timeLimitMs,
+    }).trimEnd();
+  } catch (error) {
+    const reason = timeoutReason(error, command, args, timeLimitMs);
+    throw reason === undefined ? error : new Error(reason, { cause: error });
+  }
 }
 
-function attempt(command: string, args: string[], cwd?: string): Attempt {
-  const { status, signal, stdout, stderr } = spawnSync(command, args, {
+function attempt(command: string, args: string[], cwd?: string, timeLimitMs?: number): Attempt {
+  const { status, signal, stdout, stderr, error } = spawnSync(command, args, {
     cwd,
     env: envWithoutForcedColor(),
     encoding: "utf8",
     stdio: ["ignore", "pipe", "pipe"],
     maxBuffer: MAX_OUTPUT,
+    timeout: timeLimitMs,
   });
+  const reason = timeoutReason(error, command, args, timeLimitMs);
   return {
     succeeded: status === 0,
-    output: (stdout ?? "") + (stderr ?? ""),
+    output: (stdout ?? "") + (stderr ?? "") + (reason === undefined ? "" : `\n${reason}`),
     stopped: signal !== null,
   };
 }

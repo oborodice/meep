@@ -44,6 +44,20 @@ describe("本物のシェル(realShell)", () => {
     expect(() => realShell.read(...failing)).toThrow(/^理由$/m);
   });
 
+  it("read と attempt は、上限を過ぎても終わらないコマンドを止め、GitHub が答えなかったことをわけにする", () => {
+    // 止めなければ、3秒で成功する。終わらないものにすると、止めない間違いで、テストも終わらない
+    const hanging = node("setTimeout(() => {}, 3000)");
+    const reason = "GitHub didn't answer within 0.1 seconds: node -e setTimeout";
+    expect(() => realShell.read(...hanging, undefined, 100)).toThrow(reason);
+    const { succeeded, output } = realShell.attempt(...hanging, undefined, 100);
+    expect(succeeded).toBe(false);
+    expect(output).toContain(`\n${reason}`);
+  });
+
+  it("read は、コマンドがないことを、GitHub が答えなかったこととしない", () => {
+    expect(() => realShell.read("no-such-command", [], undefined, 60_000)).toThrow("ENOENT");
+  });
+
   it.each(["CLICOLOR_FORCE", "GH_FORCE_TTY"])(
     "read と attempt は、色を付けさせる %s だけを除いて、環境変数を渡す",
     (name) => {

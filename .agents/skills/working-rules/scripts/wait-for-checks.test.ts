@@ -1,4 +1,5 @@
 import { describe, expect, it, vi } from "vitest";
+import { GITHUB_TIME_LIMIT_MS } from "./github-list.ts";
 import { SETTINGS_FILE } from "./settings.ts";
 import { fakeShell } from "./test/fake-shell.ts";
 import {
@@ -165,6 +166,18 @@ describe("waitForChecks", () => {
     expect(report.at(-1)).toBe(
       `=== not passed: ${JOB}/111\nlast test\nThe operation was canceled.`,
     );
+  });
+
+  it("checks もログも、答えを待つ上限を付けて読む", async () => {
+    const shell = fakeShell([], {
+      [CHECKS]: listed(check(1, "static", "failure"), check(2, "test")),
+    });
+    const read = vi.spyOn(shell, "read");
+    const attempt = vi.spyOn(shell, "attempt");
+    await waitForChecks(shell, CI, "main", HEAD, fakePause(shell.ran));
+    const limits = [...read.mock.calls, ...attempt.mock.calls].map((call) => call[3]);
+    // checks と、ログの2通りの頼み方
+    expect(limits).toEqual(Array(3).fill(GITHUB_TIME_LIMIT_MS));
   });
 
   it("ログを取れない job は、リンクと取れない理由を出し、残りの job のログも出す", async () => {

@@ -1,7 +1,7 @@
 // CI の結果(コミットの checks)を待ち、通ったかと、落ちた job のログの終わりを返す。待たずに、今の結果だけを読むこともできる
 import { existsSync, readdirSync } from "node:fs";
 import { printFailure } from "./failure.ts";
-import { readList } from "./github-list.ts";
+import { readList, withTimeLimit } from "./github-list.ts";
 import { inProject } from "./project.ts";
 import { readSettings, SETTINGS_FILE } from "./settings.ts";
 import type { Shell } from "./shell.ts";
@@ -140,13 +140,14 @@ export async function waitForChecks(
       isUnchecked: true,
       report: [`no check is awaited, as ${REQUIRED} says`],
     };
+  const limited = withTimeLimit(shell);
   // CI のものがそろって見えなかった、続けての回数(まだ出ていないときと、読めなかったとき)
   let missing = 0;
   // 前の回に、動いているものがなかったときの数と、そこから続けて同じだった回数
   let before = -1;
   let same = 0;
   while (true) {
-    const seen = readChecksIfPossible(shell, commit);
+    const seen = readChecksIfPossible(limited, commit);
     const checks = seen ?? [];
     const failed = failedChecks(ci, checks, base);
     // 動いている間の回は数えない: 後から出る job は、前の job が終わってから出る
@@ -163,7 +164,7 @@ export async function waitForChecks(
       );
       return {
         passed: failed.length === 0,
-        report: [...lines, ...failed.map((check) => failedLog(shell, check))],
+        report: [...lines, ...failed.map((check) => failedLog(limited, check))],
       };
     }
     missing = hasStarted(ci, checks) ? 0 : missing + 1;
