@@ -66,7 +66,8 @@ function attempt(command: string, args: string[], cwd?: string, timeLimitMs?: nu
     maxBuffer: MAX_OUTPUT,
     timeout: timeLimitMs,
   });
-  const reason = timeoutReason(error, command, args, timeLimitMs);
+  // コマンドがないときは、出力が何もないため、Node.js の言葉(spawnSync gh ENOENT)で、どれがないかを伝える
+  const reason = timeoutReason(error, command, args, timeLimitMs) ?? error?.message;
   return {
     succeeded: status === 0,
     output: (stdout ?? "") + (stderr ?? "") + (reason === undefined ? "" : `\n${reason}`),
