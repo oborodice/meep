@@ -58,6 +58,8 @@ Once a browser has opened Meep over HTTPS, it uses only HTTPS for that domain. T
 
 Then open the URL that `npm run deploy` printed, or your own domain, and sign in with your passphrase.
 
+On the free plan, lost memos can be brought back for 7 days only. To have something older to go back to, [take a copy](#keeping-a-copy-of-the-memos) from time to time.
+
 ## Configuration
 
 Your own settings go in two files. Both are ignored by git, so [updating](#updating) never conflicts with them.
@@ -129,6 +131,20 @@ Each deploy is tagged with its release. To see which one is running, find the ne
 npx cf workers versions list --worker meep
 ```
 
+### Keeping a copy of the memos
+
+Memos that were damaged or deleted for good come back only by [setting the D1 database back](#setting-the-d1-database-back). On the free plan, that reaches back 7 days: what was damaged or deleted longer ago doesn't come back. If you want to keep more, take a copy from time to time: run these commands in your clone. In place of `<database-id>`, write the `uuid` that the first command shows for the database named `meep`, or your `resourceName`:
+
+```sh
+npx cf d1 list
+npx cf d1 query <database-id> --sql "SELECT memos.*, categories.name AS category FROM memos LEFT JOIN categories ON categories.id = memos.category_id WHERE memos.deleted_at IS NULL" > ~/meep-$(date +%F).json
+```
+
+- The copy is a file in your home folder, outside the clone, so that it can't be committed. Its name has the date, such as `meep-2026-12-24.json`. If the command shows an error, the file is empty and you have no copy.
+- It holds the text of every memo on the server, also of those in the trash, and the name of its category. It lacks the images, and what a device hasn't sent yet.
+- The memos stand in it in plain text: whoever can open the file can read them. Memos that you delete in Meep later stay in the copies that you took before.
+- This guide doesn't describe how to get memos back into Meep from a copy, and that hasn't been tried.
+
 ### Logs
 
 To watch requests and errors as they happen, run this in your clone. If you changed `resourceName`, write yours in place of `meep`:
@@ -171,7 +187,7 @@ Locking out stops a device from syncing. Once it is online, it shows the sign-in
 
 ### Setting the D1 database back
 
-If a query of yours or a faulty release damaged the memos, or many were deleted for good, [Time Travel](https://developers.cloudflare.com/d1/reference/time-travel/) can set the whole database back to an earlier time, up to 7 days ago on the free plan. For memos that are still in the trash, restore them there instead.
+If a query of yours or a faulty release damaged the memos, or many were deleted for good, [Time Travel](https://developers.cloudflare.com/d1/reference/time-travel/) can set the whole database back to an earlier time, up to 7 days ago on the free plan. What was damaged or deleted longer ago doesn't come back; only a [copy that you kept](#keeping-a-copy-of-the-memos) still has the text. For memos that are still in the trash, restore them there instead.
 
 The devices don't notice that the database went back. What reached the server after that time is then missing there and stays only on the devices that have it. A device that had synced further also misses new changes, even though it says 「同期しました。」. So follow all of these steps, within 7 days: after that, the images of memos missing on the server are deleted.
 
@@ -218,7 +234,7 @@ Once the database is back:
 
 If you deleted the D1 database by mistake, don't run `npm run deploy`, which would create an empty one. Within 7 days, `npx cf d1 undelete <database-id>`, run in your clone, brings it back with its memos; answer Yes when it asks.
 
-If you ever delete the D1 database and create it again, its memos are gone and every device is signed out. The devices' copies are all that is left, and signing out deletes them. The images are still in the R2 bucket, but the daily job deletes them after 7 days if no memo on the server has them. So follow these steps within 7 days:
+If you ever delete the D1 database and create it again, its memos are gone and every device is signed out. Apart from a [copy that you kept](#keeping-a-copy-of-the-memos), the devices' copies are all that is left, and signing out deletes them. The images are still in the R2 bucket, but the daily job deletes them after 7 days if no memo on the server has them. So follow these steps within 7 days:
 
 1. Sign in on every device before you send anything. This sends the changes that a device hadn't sent yet.
 2. Send every memo and category that you want to keep, each from the device that has its newest version. To send a memo, add a space at its end: its images go with it. To send one that is in the trash, take it out. To send a category, change its name, then change it back.
