@@ -12,7 +12,7 @@ import type {
   LaunchOptions,
   Page,
 } from "playwright";
-import { packageOfProject } from "../../../working-rules/scripts/project.ts";
+import { fromProject } from "../../../working-rules/scripts/project.ts";
 
 // 画面の操作が進まないとき、あきらめるまで。決まりはなく、できた操作のうち一番遅かったもの
 // (2.5秒。でたらめな操作を3回測った。2026-12-24)の4倍にした
@@ -29,7 +29,7 @@ export type Browser = PlaywrightBrowser;
 type Loaded = { playwright: typeof import("playwright") } | { error: unknown };
 function load(): Loaded {
   try {
-    return { playwright: packageOfProject("playwright") };
+    return { playwright: fromProject("playwright") };
   } catch (error) {
     return { error };
   }

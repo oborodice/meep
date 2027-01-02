@@ -2,7 +2,7 @@ import { mkdirSync, mkdtempSync, realpathSync, rmSync, writeFileSync } from "nod
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { expect, it, onTestFinished, vi } from "vitest";
-import { packageOfProject, projectRoot } from "./project.ts";
+import { fromProject, projectRoot } from "./project.ts";
 
 function folder(): string {
   const top = realpathSync(mkdtempSync(join(tmpdir(), "project-")));
@@ -29,8 +29,13 @@ it("パッケージは、動かしたプロジェクトのものを読み込む�
   vi.spyOn(process, "cwd").mockReturnValue(top);
   mkdirSync(join(top, "node_modules/own"), { recursive: true });
   writeFileSync(join(top, "node_modules/own/index.js"), 'exports.from = "the project";');
-  expect(packageOfProject("own")).toEqual({ from: "the project" });
-  expect(() => packageOfProject("gone")).toThrow(
-    /^This script uses the project's package gone, which can't be loaded: Cannot find module 'gone'$/,
+  mkdirSync(join(top, "node_modules/broken"));
+  writeFileSync(join(top, "node_modules/broken/index.js"), 'throw new Error("no binding");');
+  expect(fromProject("own")).toEqual({ from: "the project" });
+  expect(() => fromProject("gone")).toThrow(
+    "the project lacks the package gone, which this script needs",
+  );
+  expect(() => fromProject("broken")).toThrow(
+    "the project's package broken can't be loaded: no binding",
   );
 });

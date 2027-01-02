@@ -3,13 +3,13 @@
 import { join, resolve } from "node:path";
 import { type Parsed, readArgs, showUsage } from "../../working-rules/scripts/args.ts";
 import { printFailure } from "../../working-rules/scripts/failure.ts";
+import { NoPackage } from "../../working-rules/scripts/project.ts";
 import { realShell, type Shell } from "../../working-rules/scripts/shell.ts";
 import {
   MAX_FOLDER_FILES,
   type ReadFile,
   readSource,
 } from "../../audit/scripts/code/code-files.ts";
-import { NoParser } from "../../audit/scripts/code/tree.ts";
 import { readCriteria } from "../../audit/scripts/criteria.ts";
 import {
   changedCode,
@@ -102,7 +102,7 @@ function largeCode(shell: Shell, commits: Commits): string[] {
     try {
       return functionsAndFiles();
     } catch (error) {
-      if (!(error instanceof NoParser)) throw error;
+      if (!(error instanceof NoPackage)) throw error;
       return [
         `Functions and files not measured, so look for large ones yourself: ${error.message}`,
       ];

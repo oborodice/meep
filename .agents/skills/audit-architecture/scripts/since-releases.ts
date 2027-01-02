@@ -7,8 +7,8 @@ import {
   type Settings,
   SETTINGS_FILE,
 } from "../../working-rules/scripts/settings.ts";
+import { fromProject } from "../../working-rules/scripts/project.ts";
 import { realShell, type Shell } from "../../working-rules/scripts/shell.ts";
-import { fromProject } from "../../audit/scripts/code/tree.ts";
 
 const USAGE = `usage: node <skills>/audit-architecture/scripts/since-releases.ts
 For each released version (the tags v…), prints what the last commit changes in the API's description, which

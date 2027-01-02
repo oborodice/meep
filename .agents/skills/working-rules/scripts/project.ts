@@ -15,15 +15,23 @@ export function projectRoot(from = process.cwd()): string {
 // path は、一番上からの道のり
 export const inProject = (path: string): string => join(projectRoot(), path);
 
-// スキルはパッケージを持たないため、動かしたプロジェクトのものを読み込む。T は、その中身の型
-export function packageOfProject<T>(name: string): T {
+// 使うパッケージが、プロジェクトにないか、古いか、読み込めない
+export class NoPackage extends Error {}
+
+export const lacksPackage = (name: string) =>
+  new NoPackage(`the project lacks the package ${name}, which this script needs`);
+
+// スキルはパッケージを持たないため、動かしたプロジェクトのものを使う。T は、その中身の型
+export function fromProject<T>(name: string): T {
+  const load = createRequire(inProject("package.json"));
   try {
-    return createRequire(inProject("package.json"))(name);
+    load.resolve(name);
+  } catch {
+    throw lacksPackage(name);
+  }
+  try {
+    return load(name);
   } catch (error) {
-    // Node.js の言葉の2行目からは、読み込んだ順
-    const [reason] = failureText(error).split("\n");
-    throw new Error(
-      `This script uses the project's package ${name}, which can't be loaded: ${reason}`,
-    );
+    throw new NoPackage(`the project's package ${name} can't be loaded: ${failureText(error)}`);
   }
 }

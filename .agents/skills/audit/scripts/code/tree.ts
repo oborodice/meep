@@ -1,7 +1,6 @@
 // コードを構文の木にして読む。TypeScript も Svelte も、同じ形(ESTree)の木になる
-import { createRequire } from "node:module";
 import { failureText } from "../../../working-rules/scripts/failure.ts";
-import { inProject } from "../../../working-rules/scripts/project.ts";
+import { fromProject, lacksPackage } from "../../../working-rules/scripts/project.ts";
 import type { CodeFile } from "./code-files.ts";
 
 export interface Node {
@@ -72,27 +71,6 @@ const FUNCTIONS = ["FunctionDeclaration", "FunctionExpression", "ArrowFunctionEx
 
 export const isFunction = (node: Node): boolean => FUNCTIONS.includes(node.type);
 
-// 読むためのパッケージが、プロジェクトにないか、古いか、読み込めない
-export class NoParser extends Error {}
-
-const lacks = (name: string) =>
-  new NoParser(`the project lacks the package ${name}, which this script needs to read its files`);
-
-// スキルはパッケージを持たないため、動かしたプロジェクトのものを使う。読むものがあるときだけ要る
-export function fromProject<T>(name: string): T {
-  const load = createRequire(inProject("package.json"));
-  try {
-    load.resolve(name);
-  } catch {
-    throw lacks(name);
-  }
-  try {
-    return load(name);
-  } catch (error) {
-    throw new NoParser(`the project's package ${name} can't be loaded: ${failureText(error)}`);
-  }
-}
-
 export interface Tree {
   // Svelte なら、<script module>・<script>・マークアップの順。TypeScript なら、1つだけ
   roots: Node[];
@@ -117,7 +95,7 @@ export function treeOf({ path, source }: CodeFile): Tree {
     };
   }
   const { parseSync } = fromProject<Partial<typeof import("vite")>>("vite");
-  if (!parseSync) throw lacks("vite (from version 8)");
+  if (!parseSync) throw lacksPackage("vite (from version 8)");
   // .js には、JSX を書くプロジェクトがある
   const options = path.endsWith(".js") ? ({ lang: "jsx" } as const) : {};
   const { program, comments, errors } = parseSync(path, source, options);
