@@ -10,6 +10,11 @@ After a change to how agents work, such as to a skill or AGENTS.md, have agents 
 
 ## Development
 
+The tests need two things that the commands below don't bring:
+
+- a Japanese font, since the browser tests measure text. A plain Ubuntu has none, so widths differ there and tests fail: `sudo apt-get install fonts-ipafont-gothic` installs the one that CI uses.
+- `jq`, which the tests of the skills' scripts run
+
 To run Meep locally:
 
 ```sh
@@ -30,16 +35,12 @@ npm run dev
 
 `npm ci` also sets up a pre-commit hook that formats and lints the staged files and runs the type checks (Lefthook).
 
-The browser tests also need a Japanese font, since they measure text. A plain Ubuntu has none, so widths differ there and tests fail: `sudo apt-get install fonts-ipafont-gothic` installs the one that CI uses.
-
-The tests of the skills' scripts run `jq`, which `mise install` doesn't bring.
-
 An update of Playwright can need a newer Chromium. When the tests say that it is missing, run `npx playwright install --only-shell chromium` again: the shorter command that their error names downloads Firefox and WebKit too.
 
-The dev server doesn't run the service worker, so PWA features (install, offline start, Background Sync) don't work there. To try them, run:
+The dev server doesn't run the service worker, so PWA features (install, offline start, Background Sync) don't work there. To try them, run the preview, which builds the app and serves it at `http://localhost:4173`:
 
 ```sh
-npm run preview   # builds, then serves at http://localhost:4173
+npm run preview
 ```
 
 The dev server reads [`app.config.local.ts`](INSTALL.md#settings-appconfiglocalts) and the `define`s in `vite.config.ts` when it starts, so restart it after changing your settings or adding a `define`.
@@ -75,10 +76,10 @@ The pre-commit hook runs the formatting, lint and type checks, and three more wh
 - `npm run openapi:lint` (the API spec is valid) for `openapi.yml`
 - `actionlint` for a workflow
 
-Your changes reach `main` through a pull request, which the maintainer merges. Run the tests yourself before opening one; CI runs everything:
+Your changes reach `main` through a pull request, which the maintainer merges. Run the tests yourself before opening one (unit, integration and browser tests, with Vitest); CI runs everything:
 
 ```sh
-npm test   # unit, integration and browser tests (Vitest)
+npm test
 ```
 
 ## From a fork
@@ -91,6 +92,8 @@ To send a change here without write access, push to a fork of this repository. T
 gh repo fork --remote --remote-name fork
 ```
 
+An address with an earlier owner of this repository is no fork: `gh api repos/<owner>/<name> --jq .full_name` answers `oborodice/meep` for it.
+
 In a clone of your fork, rename its remote:
 
 ```sh
@@ -99,14 +102,17 @@ git remote add origin https://github.com/oborodice/meep.git
 git fetch origin
 ```
 
-Either way, see which repository `gh` takes. With an `upstream` remote, which `gh repo clone` adds for a fork, it takes this one or, in a terminal, asks:
+Either way, see which repository `gh` takes. With an `upstream` remote, which `gh repo clone` adds for a fork, it takes this one or, in a terminal, asks. The command below has to print your fork when you change Meep for yourself, else `oborodice/meep`:
 
 ```sh
-gh api 'repos/{owner}/{repo}' --jq .full_name   # your fork when you change Meep for yourself, else oborodice/meep
-gh repo set-default <owner>/<name>              # when it names the other one
+gh api 'repos/{owner}/{repo}' --jq .full_name
 ```
 
-An address with an earlier owner of this repository is no fork: `gh api repos/<owner>/<name> --jq .full_name` answers `oborodice/meep` for it.
+When it prints the other one, set the right one:
+
+```sh
+gh repo set-default <owner>/<name>
+```
 
 ## Security flaws
 

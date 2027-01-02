@@ -25,7 +25,7 @@ const externalMemo = z
     images: z
       .array(memoImage)
       .describe(
-        "Images attached to the memo, in the order they were attached. Only metadata; the image data cannot be fetched with this API yet",
+        "Images attached to the memo, in the order they were attached. Only metadata, with the width and height in pixels; the image data cannot be fetched with this API yet",
       ),
   })
   .openapi("Memo");

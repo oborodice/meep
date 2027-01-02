@@ -22,7 +22,10 @@ Meep is mainly used and tested on Chromium browsers, on Android and desktop. Saf
 
 ## Deploy
 
-You deploy from your own machine with the [`cf`](https://www.npmjs.com/package/cf) CLI, which `npm ci` installs. These commands take the latest release. `npx cf auth login` opens the browser: sign in there and allow access.
+You deploy from your own machine with the [`cf`](https://www.npmjs.com/package/cf) CLI, which `npm ci` installs. These commands take the latest [release](https://github.com/oborodice/meep/releases). Don't deploy `main`: it has the latest changes, which may not be ready yet.
+
+- After `git checkout`, git says that you are in "detached HEAD" state; that is expected.
+- `npx cf auth login` opens the browser: sign in there and allow access.
 
 ```sh
 git clone https://github.com/oborodice/meep.git
@@ -34,23 +37,26 @@ npx cf auth login
 cp .dev.vars.example .dev.vars.production
 ```
 
-Set `PASSPHRASE` and `API_TOKEN` in `.dev.vars.production`: the example holds values that everyone knows. Then deploy:
+Before you deploy:
+
+1. Set `PASSPHRASE` and `API_TOKEN` in [`.dev.vars.production`](#secrets-devvarsproduction): the example holds values that everyone knows. For `PASSPHRASE`, use a long, hard-to-guess phrase: there is no second factor, so apart from a limit on wrong attempts, only the phrase keeps others out. Generate `API_TOKEN` with `openssl rand -hex 32`.
+2. Decide `resourceName`, also when you keep `meep`: [nothing else on your account may use the name](#settings-appconfiglocalts), and changing it later means starting over.
+3. To change `resourceName` or any other [setting](#settings-appconfiglocalts), create `app.config.local.ts`.
+
+`npm run deploy` builds and deploys the app, uploads the two secrets and prints the app's URL (`https://meep.<your-subdomain>.workers.dev`). On the first run, it also creates the D1 database and the R2 bucket (`meep` and `meep-images` by default). It may ask two things:
+
+- If your first deploy warns that it will override a Worker, answer No and [choose another name](#settings-appconfiglocalts).
+- When it asks to apply the migrations, which create the tables in the D1 database, answer Yes. After a No, the app has no tables and doesn't work until you run `npm run deploy` again.
 
 ```sh
 npm run deploy
 ```
 
-- Deploy a [release](https://github.com/oborodice/meep/releases), not `main`. `main` has the latest changes, which may not be ready yet. Git says you are in "detached HEAD" state after checking out a release; that is expected.
-- For `PASSPHRASE`, use a long, hard-to-guess phrase: there is no second factor, so apart from a limit on wrong attempts, only the phrase keeps others out. Generate `API_TOKEN` with `openssl rand -hex 32`.
-- To change any [settings](#settings-appconfiglocalts), create `app.config.local.ts` before `npm run deploy`. Decide `resourceName` now, also when you keep `meep`: [nothing else on your account may use the name](#settings-appconfiglocalts), and it can't be changed later without starting over.
-- `npm run deploy` builds and deploys the app, uploads the two secrets and prints the app's URL (`https://meep.<your-subdomain>.workers.dev`). On the first run, it also creates the D1 database and the R2 bucket (`meep` and `meep-images` by default).
-- It also applies the migrations, which create the tables in the D1 database. Answer Yes when it asks to apply them. After a No, the app has no tables and doesn't work until you run `npm run deploy` again. If your first deploy warns instead that it will override a Worker, answer No and [choose another name](#settings-appconfiglocalts).
-
-Open the URL that `npm run deploy` printed and sign in with your passphrase.
-
-Before you sign in on a domain of your own, turn on [Always Use HTTPS](https://developers.cloudflare.com/ssl/edge-certificates/additional-options/always-use-https/) for it in the Cloudflare dashboard. It leads every `http://` address of the domain to HTTPS. Over plain HTTP, others could read the passphrase on its way.
+Before you open Meep on a domain of your own, turn on [Always Use HTTPS](https://developers.cloudflare.com/ssl/edge-certificates/additional-options/always-use-https/) for it in the Cloudflare dashboard. It leads every `http://` address of the domain to HTTPS. Over plain HTTP, others could read the passphrase on its way.
 
 Once a browser has opened Meep over HTTPS, it uses only HTTPS for that domain. This lasts until a year after the last visit, and doesn't cover subdomains. Whatever you put on the domain later has to support HTTPS too.
+
+Then open the URL that `npm run deploy` printed, or your own domain, and sign in with your passphrase.
 
 ## Configuration
 
@@ -107,57 +113,59 @@ See the [API reference](https://oborodice.github.io/meep/) for every endpoint. I
 
 To hear of new releases, [watch the repository](https://docs.github.com/en/subscriptions-and-notifications/get-started/configuring-notifications) for releases or follow their [feed](https://github.com/oborodice/meep/releases.atom).
 
-To update to a newer [release](https://github.com/oborodice/meep/releases), first read its release notes: before 1.0, a release may need more than this command. Then run it in your clone:
+To update to a newer [release](https://github.com/oborodice/meep/releases), first read its release notes: before 1.0, a release may need more than this command. Then run it in your clone, with the tag of that release in place of `<tag>`. If it asks to apply new migrations, answer Yes:
 
 ```sh
-npm run update -- <tag>                          # the tag of the release to update to
+npm run update -- <tag>
 ```
 
 It checks out the release, installs the Node.js version and the packages it needs, and runs its `npm run deploy`. If your clone has local changes, it stops before changing anything; the two files in [Configuration](#configuration) don't count. When a step fails, it says which release is checked out, whether anything was deployed and what to do next.
 
-If there are new migrations, the deploy applies them first (answer Yes when it asks), so the new version finds its tables ready. Migrations only add to the database and never delete data, which keeps the running version working in the meantime.
+If there are new migrations, the deploy applies them first, so the new version finds its tables ready. Migrations only add to the database and never delete data, which keeps the running version working in the meantime.
 
-Each deploy is tagged with its release. To see which one is running, find the newest `created_on` in this list, and `workers/tag` beside it:
+Each deploy is tagged with its release. To see which one is running, find the newest `created_on` in this list, and `workers/tag` beside it. If you changed `resourceName`, write yours in place of `meep`:
 
 ```sh
-npx cf workers versions list --worker meep       # use your resourceName if you changed it
+npx cf workers versions list --worker meep
 ```
 
 ### Logs
 
-To watch requests and errors as they happen:
+To watch requests and errors as they happen, run this in your clone. If you changed `resourceName`, write yours in place of `meep`:
 
 ```sh
-npx cf observability tail --worker meep          # use your resourceName if you changed it
+npx cf observability tail --worker meep
 ```
 
 To look back, open the Worker in the Cloudflare dashboard. [**Observability**](https://developers.cloudflare.com/workers/observability/logs/workers-logs/#view-logs-from-the-dashboard) keeps the requests and errors of the last few days. [**Settings > Trigger Events > View events**](https://developers.cloudflare.com/workers/configuration/cron-triggers/#view-past-events) lists the last runs of the daily job, which deletes the memos whose time in the trash is over, and images once no memo has had them for 7 days. When a run failed, Observability has the reason, at the time of the run.
 
 ### Changing a secret
 
-To change `PASSPHRASE` or `API_TOKEN`, or to replace a forgotten one, edit [`.dev.vars.production`](#secrets-devvarsproduction) and run `npm run deploy` again.
+To change `PASSPHRASE` or `API_TOKEN`, or to replace a forgotten one, edit [`.dev.vars.production`](#secrets-devvarsproduction) in your clone and run `npm run deploy` there again.
 
 - If someone else may have known the passphrase, also [sign every device out](#locking-out-a-lost-device): changing the passphrase alone leaves them signed in.
 - Whoever has the `API_TOKEN` can read your memos and move them to the trash, until you change it. Requests to `/api/v1` in the [logs](#logs) that none of your tools made are a sign that it leaked.
 
 ### Locking out a lost device
 
-A device stays signed in until it goes unused for 90 days; changing the passphrase doesn't end it. To lock a device out, delete its row in the `devices` table. First, find the database ID and list the devices:
+A device stays signed in until it goes unused for 90 days; changing the passphrase doesn't end it. To lock a device out, delete its row in the `devices` table. The commands run in your clone. First, find the database ID and list the devices. The ID is the `uuid` that the first command shows for the database named `meep`, or your `resourceName`; write it in place of `<database-id>` in the others:
 
 ```sh
-npx cf d1 list                                   # the "uuid" of the database named meep (or your resourceName)
+npx cf d1 list
 npx cf d1 query <database-id> --sql "SELECT id, user_agent, datetime(created_at / 1000, 'unixepoch') AS signed_in, datetime(last_used_at / 1000, 'unixepoch') AS last_used FROM devices ORDER BY last_used_at DESC"
 ```
 
 `user_agent` shows the OS, but Chromium browsers such as Brave all report themselves as Chrome. Tell those apart by when they signed in (in UTC); `last_used` is updated at most once a day.
 
-Then delete the lost device's row:
+Then delete the lost device's row, with its `id` from the list in place of `<device-id>`:
 
 ```sh
 npx cf d1 query <database-id> --sql "DELETE FROM devices WHERE id = '<device-id>'"
 ```
 
-If you can't tell which device it is, `DELETE FROM devices` signs every device out. No memos on the server are lost. Each device keeps its unsent changes and sends them after you sign in again, except one where signing out was begun and that never learned whether it went through: it deletes everything it holds.
+To see that it worked, list the devices again: the row has to be gone. With a wrong device ID, nothing is deleted, and no error says so.
+
+If you can't tell which device it is, `DELETE FROM devices` signs every device out. No memos on the server are lost. Each device keeps its unsent changes and sends them after you sign in again. One case is different: if signing out was begun on a device, and it never learned whether that went through, it deletes everything it holds, unsent changes too.
 
 Locking out stops a device from syncing. Once it is online, it shows the sign-in screen; until then, it still shows the memos. Apart from the case above, locking out doesn't erase the memos already stored in that browser. Only signing out on the device itself does.
 
@@ -172,45 +180,49 @@ Before you set it back:
 1. On every device you can reach, open Meep and press 「同期」. Do this last on the device that you will send the memos from again.
 2. Leave Meep open on that device and close it on the others. Write nothing until the database is back.
 
-Then list the latest changes, set the database back, and see which number it is at now. Give the time in UTC, just before the damage: memos that were written after that time and then damaged don't show properly in the list.
+Then, in your clone, list the latest changes, set the database back, and see which number it is at now:
+
+- In place of `<database-id>`, write the `uuid` that the first command shows for the database named `meep`, or your `resourceName`.
+- In place of `<time>`, write a time in UTC just before the damage, such as `2026-12-24T09:00:00Z`. Memos that were written after that time and then damaged don't show properly in the list.
+- Keep the bookmark that `get-bookmark` prints: it names the state before you go back.
+- `restore` warns that later data will be lost; answer Yes.
 
 ```sh
-npx cf d1 list                                   # the "uuid" of the database named meep (or your resourceName)
+npx cf d1 list
 npx cf d1 query <database-id> --sql "SELECT seq, 'memo' AS kind, substr(body, 1, 40) AS text, iif(json_valid(images), json_array_length(images), '?') AS images FROM memos WHERE deleted_at IS NULL AND trashed_at IS NULL UNION ALL SELECT seq, 'category', name, 0 FROM categories WHERE deleted_at IS NULL ORDER BY seq DESC LIMIT 200"
-npx cf d1 time-travel get-bookmark <database-id> # keep it: it names the state before you go back
-npx cf d1 time-travel restore <database-id> --timestamp 2026-12-24T09:00:00Z
+npx cf d1 time-travel get-bookmark <database-id>
+npx cf d1 time-travel restore <database-id> --timestamp <time>
 npx cf d1 query <database-id> --sql "SELECT value FROM counters"
 ```
 
-`restore` warns that later data will be lost; answer Yes. The memos and categories in the list whose `seq` is higher than that `value` have to be sent again. If all 200 are higher, the list was too short: go back to the bookmark with `restore --bookmark`, and list more.
+The memos and categories in the list whose `seq` is higher than that `value` have to be sent again. If all 200 are higher, the list was too short: go back to the bookmark with `restore --bookmark`, and list more.
 
 Everything else since that time is undone. Memos deleted or moved to the trash or another category are back where they were, and those taken out of the trash are in it again. Images that you removed may be back.
 
+If you have already set the database back without the first steps, compare each device with a private window before you sign out on it. For what is missing or older on the server, do steps 3 to 6 below on that device.
+
 Once the database is back:
 
-1. If you updated Meep since that time, run `npm run deploy`, which updates the tables again. If a release did the damage, [update](#updating) to one without the fault instead. If its notes say that it resets the data on the devices, first copy the memos to send again out of the device that you left open.
+1. If you updated Meep since that time, run `npm run deploy`, which updates the tables again. If a release did the damage, read the notes of one without the fault instead. If they say that it resets the data on the devices, copy the memos to send again out of the device that you left open. Then [update](#updating) to that release.
 2. [Lock out](#locking-out-a-lost-device) again any device that you locked out since that time: it is signed in again.
 3. If the device that you left open asks you to sign in or to update (「更新する」), do so, but don't sign out. Then take it offline, so that it receives nothing until you are done.
 4. On another device, sign in to Meep in a private window, which shows what the server has. If memos that you want to keep are back in its trash, take them out before 19:00 UTC: the daily job then deletes again those that went in more than 30 days ago. With only one device, do this once you are online again in step 6.
 5. On the device that you left open, take the memos out of the trash that you wrote or edited since that time and want to keep, and send them again like those in the list.
-   - To send a memo again, add a space at its end and, if it has images, also add any image and remove it again (with 10 images, the most a memo holds, download one, remove it and add it again).
+   - Leave out memos and categories that are damaged on that device: sending them would put the damage back.
+   - To send a memo again, add a space at its end. If it has images, also add any image and remove it again. A memo with 10 images takes no more: there, also download one, remove it and add it again.
    - To send a category again, change its name, then change it back.
-   - Leave out memos and categories that are damaged on that device: this would put the damage back.
 6. Go online and press 「同期」. Then check in the private window that nothing is missing or older there than on the open device.
 7. On every device, sign out from the menu and sign in again, on the one that you left open last. If a device asks you to sign in first, do both after that. Do this also on a device that you open only later.
 
-If you have already set the database back without the first steps, compare each device with a private window before you sign out on it, and do steps 3 to 6 there for what is missing or older on the server.
-
 ### Recreating the D1 database
 
-If you deleted the D1 database by mistake, don't run `npm run deploy`, which would create an empty one. Within 7 days, `npx cf d1 undelete <database-id>` brings it back with its memos; answer Yes when it asks.
+If you deleted the D1 database by mistake, don't run `npm run deploy`, which would create an empty one. Within 7 days, `npx cf d1 undelete <database-id>`, run in your clone, brings it back with its memos; answer Yes when it asks.
 
 If you ever delete the D1 database and create it again, its memos are gone and every device is signed out. The devices' copies are all that is left, and signing out deletes them. The images are still in the R2 bucket, but the daily job deletes them after 7 days if no memo on the server has them. So follow these steps within 7 days:
 
 1. Sign in on every device before you send anything. This sends the changes that a device hadn't sent yet.
 2. Send every memo and category that you want to keep, each from the device that has its newest version. To send a memo, add a space at its end: its images go with it. To send one that is in the trash, take it out. To send a category, change its name, then change it back.
-3. Sign in to Meep in a private window, which shows what the server has, and check that nothing is missing or older there than on your devices. If a memo lacks images there that a device still has, add any image to it on that device and remove it again, which sends them (with 10 images, as in step 5 [above](#setting-the-d1-database-back)).
-4. On every device, sign out from the menu and sign in again.
+3. Sign in to Meep in a private window, which shows what the server has, and check that nothing is missing or older there than on your devices. If a memo lacks images there that a device still has, add any image to it on that device and remove it again, which sends them. If it has 10 images, do as in step 5 [above](#setting-the-d1-database-back).
+4. On every device, sign out from the menu and sign in again. The app says that the memos stay on the server when you sign out; here only those that you sent do.
 
-- When you sign out, the app says that the memos stay on the server; here only those that you sent do.
-- Signing out clears the device's copy of the memos, along with how far it has synced. Without that, the device keeps asking only for changes newer than what it already has, so it stops receiving changes without noticing.
+Signing out clears the device's copy of the memos, along with how far it has synced. Without that, the device keeps asking only for changes newer than what it already has, so it stops receiving changes without noticing.

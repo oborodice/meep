@@ -38,11 +38,11 @@ What holds for code in any project, such as how files, functions and folders are
 
 Keep the app's JS and CSS small, without a fixed limit. Cut size only where the code stays as simple: no hand-kept lists, no reliance on a tool's internals, no hand-written code in place of a library.
 
-When a change ships more code, compare the gzip size before and after it. "Before" is the commit that your branch started from, not the present `origin/main`, which may hold changes that your branch lacks. When the pull request builds on another one, write that one's branch in place of `main`:
+When a change ships more code, compare the gzip size before and after it. "Before" is the commit that your branch started from, not the present `origin/main`, which may hold changes that your branch lacks. When the pull request builds on another one, write that one's branch in place of `main`. The first command builds that commit in a temporary worktree, the second your working tree:
 
 ```sh
-node scripts/bundle-size.ts "$(git merge-base origin/main HEAD)"   # builds that commit in a temporary worktree
-node scripts/bundle-size.ts                                        # builds your working tree
+node scripts/bundle-size.ts "$(git merge-base origin/main HEAD)"
+node scripts/bundle-size.ts
 ```
 
 Built file names differ between builds, so a few bytes of difference is noise. Give the reason for the growth in the pull request.
