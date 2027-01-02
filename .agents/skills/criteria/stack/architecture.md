@@ -6,23 +6,27 @@
 
 ## Packages: adding, raising and removing them
 
-- **A9** (npm, lefthook, GitHub Actions): The packages are listed in `package.json`. The commands are there, in `lefthook.yml` and in the workflows.
+- **A9** (npm, lefthook, GitHub Actions): The commands are in `package.json`, in `lefthook.yml` and in the workflows.
 - **A70** (TypeScript): A package that code imports has ES modules and its own types.
-- **A71** (npm): The project's license is `license` in `package.json`.
 - **A72** (Dependabot): The project says how long in `cooldown.default-days` of `.github/dependabot.yml`, for each kind of package by itself.
 
 ## One way in: the network, the storage, the shared helpers
+
+A24 comes in part from Cloudflare's [Workers best practices](https://developers.cloudflare.com/workers/best-practices/workers-best-practices/).
 
 - **A19** (browsers): Look for `fetch` or `indexedDB` through `window`, `self` or `globalThis`, `navigator.sendBeacon`, `EventSource`, `WebSocket`, the URL of an API in an attribute or the CSS, `location.href =`, `history.go()`, and the same in the Service Worker.
 - **A23** (browsers): Every access to `localStorage` catches what it may throw: the browser may block storage. One that can't throw at its place needs no `catch`.
 - **A24** (Workers, Drizzle): D1 is reached only through Drizzle, and R2 only through its binding. Look for `.prepare(` and a call to Cloudflare's own API.
 
+## Written twice
+
+- **A30** (Vite, Vitest): Look also at the define names that `vite.config.ts` and `vitest.config.ts` both set.
+
 ## Settings and configuration
 
-A45 and A46, and A47 in part, come from Cloudflare's [Workers best practices](https://developers.cloudflare.com/workers/best-practices/workers-best-practices/).
+A45 and A46, and A43 and A47 in part, come from Cloudflare's [Workers best practices](https://developers.cloudflare.com/workers/best-practices/workers-best-practices/).
 
 - **A43** (Workers, Vitest): Each binding and secret has the same name in `cloudflare.config.ts`, the code, `.dev.vars.example` and `vitest.config.ts`; none is missing or unused.
-- **A44** (Vite, Vitest): Look also at the define names that `vite.config.ts` and `vitest.config.ts` both set.
 - **A45** (Workers): The Worker's `Env` is generated from `cloudflare.config.ts` and written by hand nowhere, apart from the bindings that only the tests have.
 - **A46** (Workers): No change of the runtime since `compatibilityDate` touches what the Worker does: read the [flags](https://developers.cloudflare.com/workers/configuration/compatibility-flags/) with a later default date. The tests, the dev server and the deployed Worker run with the same date and flags.
 - **A48** (TypeScript, Svelte): Every `.ts` and `.svelte` file is in exactly one `tsconfig.json` that the type check runs, with the types of its own runtime only. The strictness options are the same in all of them.
@@ -32,7 +36,7 @@ A45 and A46, and A47 in part, come from Cloudflare's [Workers best practices](ht
 
 ## The Worker
 
-From Cloudflare's [Workers best practices](https://developers.cloudflare.com/workers/best-practices/workers-best-practices/).
+A52 and A53 come from Cloudflare's [Workers best practices](https://developers.cloudflare.com/workers/best-practices/workers-best-practices/).
 
 - **A53** (Workers): Every promise in the Worker is awaited, returned or handed to `waitUntil`. This holds also in the middleware and in `scheduled`.
 

@@ -18,10 +18,10 @@ What the runtimes share is in `shared/`, and Oxlint's configuration is `.oxlintr
 
 ## Under each heading
 
-- **Which part depends on which**: follow each arrow of A5 to a feature's folder to its end. The pairs of A6 are in `src/lib/`. For A8, search the tests of `worker/` for Node.js.
+- **Which part depends on which**: for A3, follow each arrow from what belongs to no feature to a feature's folder to its end. The pairs of A6 are in `src/lib/`. For A8, search the tests of `worker/` for Node.js.
 - **Where code sits**: for A66, `git ls-files '*.svelte' '*.ts'` lists the names, and `git grep -nE '"(\.\./)+shared/' -- '*.ts' '*.svelte'` prints imports by another path.
 - **One way in: the network, the storage, the shared helpers**: list the functions that write and what each queues (A21), and every place that learns that the device is offline (A22).
-- **A change, tried out**: a list of fields, for A34, is such as `MEMO_FIELDS`.
+- **Written twice**: a list of fields, for A32, is such as `MEMO_FIELDS`.
 - **Settings and configuration**: those who decide a path (A51) are five.
 - **What was promised**:
   - For A56, the code is in `worker/v1 worker/validate.ts worker/index.ts worker/secret.ts shared/memo.ts shared/image.ts`.

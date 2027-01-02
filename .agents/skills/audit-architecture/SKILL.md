@@ -40,7 +40,7 @@ Each of these gets one line under "Outside the viewpoint":
 
 - what one file or component shows by itself, such as its concerns, duplication within it, whether a small file has a reason to stand alone (C80) or two files are one (C81), or a member, parameter or prop that nobody uses: `audit-refactoring`. A file or an export that nobody imports is yours (A64).
 - whether a case is worth its code, also one that several files share (C77): `audit-refactoring`
-- a sentence in `docs/`, a comment or a skill that isn't true, unless the code is what breaks the rule: `audit-docs`
+- a sentence in `docs/` or a skill, or a comment about another place, that isn't true, unless the code is what breaks the rule: `audit-docs`. An untrue comment about the code beside it: `audit-refactoring`
 - a mistake that a person meets on one device: `audit-bugs`; one that needs a lost request, a second device or an old version: the project's own viewpoint for these, if it has one
 - a way for a stranger to read, change or stop something: `audit-security`
 - speed, size and what the platform's plan allows: `audit-performance`
@@ -55,7 +55,7 @@ Run these from the worktree's root before you start reading. The first four also
 - **Lint**: `node <skills>/audit-architecture/scripts/lint-gaps.ts` prints which imports Oxlint's configuration lets through, for each folder and for each file that differs from its folder.
 - **Written twice**: `node <skills>/audit-architecture/scripts/literals.ts` prints the texts and numbers that stand in the code of more than one file. It leaves out tests, markup, single words and numbers below 100: look for smaller limits, such as a number of days, yourself.
 - **Repetition**: `node <skills>/audit/scripts/code/repeats.ts --across` prints code of the same shape in two files, also where names and values differ.
-- **Releases**: `node <skills>/audit-architecture/scripts/since-releases.ts` compares each released version with the last commit: the API's description, the migrations, and the names and database version that devices hold. It needs the release tags. When they can't be fetched, list the items that ask what changed since a release as unchecked: a comparison with an earlier commit doesn't show what was promised.
+- **Releases**: `node <skills>/audit-architecture/scripts/since-releases.ts` compares each released version with the last commit: the API's description, the migrations, and the names and database version that devices hold. It needs the release tags. When they can't be fetched, list the items that ask what changed since a release as unchecked: a comparison with an earlier commit doesn't show what was promised. Something that the scope removes, narrows or gives another meaning is a finding all the same, unless the history shows that it came after the last release.
 
 ## Under each heading
 
@@ -65,19 +65,21 @@ What has to hold stands in the criteria. This is how to look:
   - For A1, take each folder, package and scheduled job that exists now, and find the entry that covers it. `lint-gaps.ts` tries the imports out and prints which ones pass: judge which of them should have been refused. It doesn't try the entry points (`fetch`, `indexedDB`, `reload`) or, of Node.js, the globals and the modules without `node:` (`"fs"`). Take out the exceptions one at a time and run `npx oxlint`: an exception is needed when something is then reported, and should let through only that.
   - Go through each circle that the script prints (A4), and for each pair of A6, name what goes each way.
   - For A7, list what each file does when it is merely imported, and follow who imports it.
+  - For A10, see whose tests import each helper of the tests, and search the other folders of helpers for what it does.
   - For A64, take what "Files that no code imports" and "Exports that no other code imports" print.
 - **Where code sits**: `dependencies.ts` again.
-  - For A11, follow a name that only the shared folder itself uses to who uses that. For A13, go through "Files that only one other folder imports".
+  - For A11, follow a name that only the shared folder itself uses to who uses that. Then take each small rule that one runtime's folder works out by itself, and search the others for it: `repeats.ts` doesn't see what is short. For A14, go through "Files that only one other folder imports".
   - For A14 and A67 to A69 and A73 to A75, write down the groups, each with its files, of each folder that [`measure.ts`](../audit-refactoring/scripts/measure.ts) lists as large. Then name the job of each folder with only a few files, and see whether a folder near it does a part of the same job; look also for a folder that holds nothing but another one. For A15, list the questions, and find where each is answered.
 - **Packages: adding, raising and removing them**: `dependencies.ts` prints who imports each (A9). For A70 and A71, look up each package that the project lists.
 - **One way in: the network, the storage, the shared helpers**: list every access to `localStorage` (A23), and every answer that isn't a success (A25).
-- **Written twice**: `literals.ts` finds the texts and numbers (A29); reading finds the rest. For A27, look at each pair that `repeats.ts --across` prints and at what is too small for it, and show a change that both would need. For A28, read the two side by side.
-- **A change, tried out**: make each change as [Trying a change](#trying-a-change) describes, and list the places that stayed silent. For A34, three are enough: one in what the app sends, one in what the server answers, one that a list of fields names.
+- **Written twice**: `literals.ts` finds the texts and numbers (A29); reading finds the rest. For A27, look at each pair that `repeats.ts --across` prints and at what is too small for it, and show a change that both would need. For A28, read the two side by side. For A32, three fields to take away or rename are enough, as [Trying a change](#trying-a-change) describes: one in what the app sends, one in what the server answers, one that a list of fields names.
+- **A change, tried out**: make each change as [Trying a change](#trying-a-change) describes, and list the places that stayed silent.
 - **Settings and configuration**: for A47, list every use of `process.env` and, with Vite, of `mode` and `import.meta.env`. For A51, take each path that the server, a file or a screen answers, and go through all who decide it.
 - **The Worker**: for A52, list every `let`, `Map`, `Set` and array at the top of a file. For A53, read each call that returns a promise.
 - **What was promised**: `since-releases.ts` compares each released version with the last commit.
   - For A56, read `git diff <tag> HEAD -- <path>…` of all the code that decides what the public API accepts and returns, and for each change in it ask what a tool would see.
   - For A57, list every import of the public API's code that decides what it accepts or returns, and change one of each kind that you find.
+  - For A76, send each operation a query parameter that it doesn't know and, where it takes a body, such a field.
   - For A63, compare the configuration of the build and of the deploy, the code that names what is stored, and the migrations at the tag and now.
 
 ## Trying a change
@@ -93,7 +95,7 @@ Whether a change goes wrong silently shows only when it is made. For the items u
 
 Which files to touch differs for each change, so there is no script for this.
 
-What the server answers (A25, A36, A58) shows in a temporary test of it, written like the ones beside it.
+What the server answers (A25, A36, A58, A76) shows in a temporary test of it, written like the ones beside it.
 
 For what a device holds from before a change (A33), run the app of an earlier release first and then the new one on the same device, or write a row of the old shape into the device's database.
 
@@ -104,5 +106,7 @@ Nothing here needs a real phone or a deployed copy of the app as a rule. When a 
 ## The references
 
 - The project's documents on its architecture, and its AGENTS.md. The rules on folders in any project, and the numbers, are the criteria's own.
-- [Workers best practices](https://developers.cloudflare.com/workers/best-practices/workers-best-practices/), for what the documents above don't cover.
+- [Workers best practices](https://developers.cloudflare.com/workers/best-practices/workers-best-practices/), for the server and its configuration, where the documents above don't cover them: Cloudflare's own advice on its platform.
+- Zalando's [RESTful API guidelines](https://opensource.zalando.com/restful-api-guidelines/), the chapter "Compatibility", for the public API: it says, rule by rule, which changes break the tools that use one. Google's [AIP-180](https://google.aip.dev/180) and [AIP-158](https://google.aip.dev/158) add what it lacks on a parameter that is left out (A56).
+- No guide from outside for what depends on what and where code sits: the project's document decides that, and two readers judge differently by [general advice](left-out.md#general-advice-on-architecture).
 - [left-out.md](left-out.md) says what was left out of these and why.
