@@ -39,7 +39,7 @@ They stand at the top of the [criteria](../criteria/performance.md). Which of Cl
 
 ## When something is a finding
 
-Apart from P100, it names the number of entries, what the user did, and how long they waited, or the limit of the platform's plan that is reached and how soon. Code that merely could be faster is none, and neither is a number that grows but stays far below the limit with the large data: write it in the item's line, so that the next audit can compare. For P100, the lines that break it and what they cost whoever changes them are enough, as a low finding.
+Apart from P52, P55, P56 and P100, it names the number of entries, what the user did, and how long they waited, or the limit of the platform's plan that is reached and how soon. Code that merely could be faster is none, and neither is a number that grows but stays far below the limit with the large data: write it in the item's line, so that the next audit can compare. For P52, what goes on and how often is enough, for P55 and P56 the growth in each round and what holds it. For P100, the lines that break it and what they cost whoever changes them are enough, as a low finding.
 
 The proposal is measured too: change the code, measure in the same way, give both numbers, and undo the change. The factor by which the CPU is slowed can differ from run to run: set the one that the first run printed (`fixSlowdown`) in every run that you compare, and take turns with and without the change.
 
@@ -48,6 +48,7 @@ The [levels](../audit/common.md#severity), for this viewpoint:
 - **High**: with the large data, something done every day (opening, typing, adding, switching, receiving) takes more than five times its limit on each try, or the app or a request stops working because of the size: a crash, or a limit of Cloudflare's that a normal day passes.
 - **Medium**: something done every day passes its limit, or something rare takes more than five times its limit.
 - **Low**: something rare passes its limit; something is slow only above the large data; or bytes, rows or requests are spent for nothing that a user notices, and at least a tenth of a day's limit or of the first visit's download goes to them.
+- **Memory that keeps growing** (P55, P56, and P57 where it isn't met) is low by itself. It is higher only when what a month in an open tab adds, reckoned from the growth of one round, makes the app stop or something pass its limit, as above.
 
 ## What belongs to others
 
@@ -101,7 +102,7 @@ What has to hold stands in the criteria. An item that names a time is judged by 
   - For P29, try old entries too, as in [Many changes at once](trying-out.md#many-changes-at-once). For P32, try a tenth of the large data and all of it, and compare the times.
 - **Part 3**: read the code for images, on the device and on the server. Try it as in [Images](trying-out.md#images). For P41, scroll the large data to many cards; for P48, count the object URLs before and after that.
 - **Part 4**: read the timers (`setInterval`, `setTimeout`) in the app's code, and what syncs. Measure staying open.
-  - For P51, multiply the requests by the hours of the large data's devices. For P56, repeat each 50 times, as in [Memory](trying-out.md#memory).
+  - For P51, multiply the requests by the hours of the large data's devices. For P52, see [A hidden tab](trying-out.md#a-hidden-tab). For P56, repeat each 50 times, in five rounds of ten, as in [Memory](trying-out.md#memory).
 - **Part 5**: read the code of the device's database and the code that sends. Measure the first sync, and the size of each answer. For P66, list each place, with the time it takes large. For P62, use [a slow connection](trying-out.md#a-slow-connection) of 1.6 Mbit/s, which is [Lighthouse's slow 4G](https://github.com/GoogleChrome/lighthouse/blob/main/docs/throttling.md), and say how long nothing shows.
 - **Part 6**: read the tables and every query. Measure the server's CPU time, the queries and the rows, and run `limits.ts`.
   - For P72, multiply by how often the large data's devices send them in a day. For P73, the machine isn't Cloudflare's: see [What the numbers mean](#what-the-numbers-mean).

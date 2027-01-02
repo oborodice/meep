@@ -47,7 +47,7 @@ const longest = [...functions].toSorted(([, a], [, b]) => b - a).slice(0, 15);
 console.log(ms, longest);
 ```
 
-To see the real names, build with `MEEP_BUILD_ID=a npx vite build --mode preview --minify false`, after `meep.prepare`.
+To see the real names, build with `MEEP_BUILD_ID=a npx vite build --mode preview --minify false`, after `meep.prepare`. Build again with `meep.prepare` before you measure memory.
 
 ## The font
 
@@ -157,6 +157,58 @@ for (let round = 0; round < 5; round++) {
   await untilQuiet(tab);
   console.log(await memoryOf(tab));
 }
+```
+
+For a memo added and moved to the trash, with `write`, `cardWithBody` and `trashButton` of `app.ts`, a round is this. The notice that offers to undo it stays as long as its button has the focus, so Esc closes it:
+
+```ts
+let added = 0;
+async function addAndTrash() {
+  for (let i = 0; i < 10; i++) {
+    const body = `メモ${added++}`;
+    await write(tab, body);
+    await trashButton(await cardWithBody(tab, body)).click();
+  }
+  await tab.keyboard.press("Escape");
+  await tab.locator("[data-undo-trash]").waitFor({ state: "detached" });
+  await untilQuiet(tab);
+}
+
+for (let round = 0; round < 5; round++) {
+  await addAndTrash();
+  console.log(await memoryOf(tab));
+}
+```
+
+To see what holds what stays:
+
+```ts
+import {
+  growthBetween,
+  takeHeap,
+} from "./.agents/skills/audit-performance/scripts/page/heap-growth.ts";
+
+await addAndTrash(); // what fills once isn't growth
+const before = await takeHeap(tab);
+for (let round = 0; round < 3; round++) await addAndTrash();
+console.log(growthBetween(before, await takeHeap(tab)));
+```
+
+## A hidden tab
+
+```ts
+import {
+  setVisibility,
+  watchActivity,
+} from "./.agents/skills/audit-performance/scripts/page/hidden-tab.ts";
+
+const hidden = await newTab({ slow: false });
+const during = await watchActivity(hidden.context());
+await signInFilled(hidden);
+// longer than the app waits for an answer (API_TIMEOUT_MS)
+console.log("visible", await during(35_000));
+await setVisibility(hidden, "hidden");
+console.log("hidden", await during(35_000));
 ```
 
 ## How a query is answered
