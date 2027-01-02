@@ -1,5 +1,6 @@
 import { expect, it, onTestFinished } from "vitest";
 import { expectCollected } from "../../../../test/chromium";
+import { nextFrame } from "../../../../test/frame";
 import {
   INSET,
   laidOutCopies,
@@ -24,6 +25,20 @@ function measuredLines(input: HTMLTextAreaElement): number {
 // 入力欄が自分で並べた、中身の行の数(scrollHeight は、上下の余白を含む)
 function textareaLines(input: HTMLTextAreaElement): number {
   return (input.scrollHeight - PADDING * 2) / LINE;
+}
+
+// value を入れた入力欄と、同じ本文を入れて、その文字の並び方を写し続ける要素。
+// rows を1にすると、入力欄の scrollHeight が中身の高さになり、要素の高さと比べられる。
+// stop で、写すのをやめる
+function followedTextarea(value: string, rows?: number) {
+  const input = textarea(value, rows);
+  const copy = document.body.appendChild(document.createElement("div"));
+  onTestFinished(() => copy.remove());
+  Object.assign(copy.style, { whiteSpace: "pre-wrap", overflowWrap: "break-word" });
+  copy.textContent = value;
+  const stop = followTextLayout(input, copy);
+  onTestFinished(stop);
+  return { input, copy, stop };
 }
 
 // このファイルの最初に置く。大きさの見張りは、最初の followTextLayout で1度だけ作るため、後ろに置くと、
@@ -144,26 +159,28 @@ it("測った後に、見えない複製を残さない", () => {
 });
 
 it("followTextLayout で設定を写した要素は、入力欄と同じ所で折り返す(URL の下線の層に使う)", () => {
-  // 見える行を1行にし、入力欄の scrollHeight を中身の高さにする
-  const input = textarea("あ".repeat(20), 1);
-  const copy = document.body.appendChild(document.createElement("div"));
-  onTestFinished(() => copy.remove());
-  Object.assign(copy.style, { whiteSpace: "pre-wrap", overflowWrap: "break-word" });
-  copy.textContent = input.value;
-  onTestFinished(followTextLayout(input, copy));
+  const { input, copy } = followedTextarea("あ".repeat(20), 1);
   expect(copy.scrollHeight).toBe(input.scrollHeight);
   expect(textareaLines(input)).toBe(3);
 });
 
 it("いくつもの入力欄の幅が一度に変わっても、写した要素は、どれも自分の入力欄と同じ幅になる", async () => {
-  const pairs = ["あ", "い"].map((value) => {
-    const input = textarea(value);
-    const copy = document.body.appendChild(document.createElement("div"));
-    onTestFinished(() => copy.remove());
-    onTestFinished(followTextLayout(input, copy));
-    return { input, copy };
-  });
+  const pairs = ["あ", "い"].map((value) => followedTextarea(value));
   const widths = [150, 170];
   pairs.forEach(({ input }, i) => (input.style.width = `${widths[i]}px`));
   await expect.poll(() => pairs.map(({ copy }) => copy.offsetWidth)).toEqual(widths);
+});
+
+it("1つの入力欄をやめた後に文字の間が変わっても、残りの写した要素は、どれも自分の入力欄と同じ所で折り返す(入力欄の大きさが変わらなくても)", async () => {
+  const [gone, ...rest] = ["あ", "い", "う"].map((char) => followedTextarea(char.repeat(15), 1));
+  // 大きさの見張りが始めに1度写し直すのを済ませておく(その写し直しで、たまたま合うことがないように)
+  await nextFrame();
+  gone.stop();
+  // 1行に入る文字が9文字から6文字に減り、2行が3行になる
+  document.body.style.letterSpacing = "10px";
+  onTestFinished(() => void document.body.style.removeProperty("letter-spacing"));
+  expect(rest.map(({ input }) => textareaLines(input))).toEqual([3, 3]);
+  await expect
+    .poll(() => rest.map(({ copy }) => copy.scrollHeight))
+    .toEqual(rest.map(({ input }) => input.scrollHeight));
 });
