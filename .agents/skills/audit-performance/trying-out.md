@@ -16,7 +16,7 @@ Write a script as [Drive it with a script](../audit/running-the-app.md#drive-it-
 A profile of the page shows the functions that took the most time. Start the `Profiler` of the developer tools (`devtoolsOf(tab)` in the shared `app.ts`) before `costOf`, stop it after, and give the profile to `cpuTimeOf(profile, Infinity)` of [`worker-profile.ts`](scripts/server/worker-profile.ts): it returns the time in all and that of each function.
 
 - `(program)` is the browser's own work: layout, style and painting. A layout that a script forces, by asking for a size after a change, counts for the function that asked, or for a line such as `get offsetHeight`.
-- The names in a build are short, but the place in the file leads to them. To see the real names, build without making the code smaller, in Vite with `--minify false`.
+- The names in a build are short, but the place in the file leads to them. To see the real names, build without making the code smaller, in Vite with `--minify false`. Don't measure [memory](#memory) on that build: the minifier can move a function into another scope, and a leak that comes from this shows only in the real one.
 
 ## The font
 
@@ -56,6 +56,29 @@ Attach the most images that an entry takes, inside `costOf`. Draw them with `dra
 Open and close each dialog, viewer and menu ten times, wait with `untilQuiet(tab)`, and read `memoryOf(tab)`, both in `page-cost.ts`. Do five such rounds.
 
 `memoryOf` collects the garbage first. The first rounds grow while caches fill; a leak grows by the same amount in each of the later ones. Nodes show it more clearly than megabytes.
+
+`idle.ts` goes through the same screens in each round, so it doesn't show what each new entry leaves behind. For that, add an entry and delete it again, ten times in each round, and end each round on the screen where it began. Few entries are enough for all of this: what is forgotten grows with what was done.
+
+One growth isn't the app's: Chromium's undo history keeps about 2 nodes for each line of text that was written in a field, up to 1,000 steps.
+
+To find what holds the nodes, print `growthBetween(before, after)`, with what `takeHeap(tab)` gives before some of the rounds and after them, both in [`heap-growth.ts`](scripts/page/heap-growth.ts). Do a round before the first one, or what fills once counts as growth. It prints the size, the kinds that grew most, and then what holds the new things, first the elements that aren't on the page.
+
+- The last names on a way say what holds the thing, such as a variable of the app; where the way begins doesn't matter. One that holds as many things as the rounds left behind leaks, and one that holds a few keeps only the last screen or entry.
+- `DevTools console` on a way means that only Playwright or the developer tools hold what follows, and `blink::UndoStack` is the undo history: neither is the app's.
+- The names of variables are those of the build. Where they are too short to find, search the code for a holder of that kind, such as a `Map` of such elements, or build without minifying and look whether the same holder shows there.
+- Among the things of other kinds are also those that the app rightly keeps, such as the data of the entries added. Ways with up to ten things show in an idle tab too. What leaks can stand further down: when the output ends with `and … more ways`, give the number of ways to print as a third argument.
+- Numbers and arrays aren't among the kinds. When the megabytes grow by the same amount in each round and nothing is listed, look in the code for the array or map that holds them.
+
+## A hidden tab
+
+No tab that Playwright opens is ever hidden, neither in the headless shell nor in a full Chromium with a window, also behind another tab. So tell the page that it is, with the functions in [`hidden-tab.ts`](scripts/page/hidden-tab.ts):
+
+- `const during = await watchActivity(device)` comes before the page is opened. `await during(ms)` waits that long, and returns how often each request was sent and each timer ran meanwhile, such as `setInterval 5000`, in all tabs of the device.
+- `setVisibility(tab, "hidden")` tells the tab that it is hidden, and `"visible"` that it is seen again. With several tabs, tell each.
+
+Compare `during` for the same time before and after, longer than the longest interval at which the code repeats something. Try it also with something unsent, with a server that fails, and hidden while something is being loaded.
+
+This shows what the app itself stops. What the browser does to a hidden tab, such as stopping animations and `requestAnimationFrame` and slowing timers, doesn't happen here. `watchActivity` counts neither animations nor `requestAnimationFrame`: for those, read the code.
 
 ## How a query is answered
 

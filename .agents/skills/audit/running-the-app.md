@@ -28,7 +28,7 @@ Write a script in the worktree's root, named after the worktree's folder, such a
 
 These, in `files.ts`, take a list of paths or of drawn images:
 
-- `attach(place, files)` picks files for the file field inside `place`.
+- `attach(place, files)` picks files for the file field inside `place`. Playwright then keeps that field in memory, and with it the whole screen around it, also once the app has left it. Where you count what stays, use `paste` or `drop`: each call keeps only a field of its own, about 9 nodes.
 - `paste(field, files, text)` and `drop(field, files, text)` paste or drop them on a text field.
 - `await drawImage(tab, width, height, { color, type })` draws an image of that size, such as a very long strip.
 - `await drawPhoto(tab, path, { width, height })` draws a JPEG, of 12 megapixels when no size is given, stores it at that path and returns the path. Unlike an image of one color, it takes about as long to make smaller as a photo.
@@ -54,6 +54,7 @@ What a script easily gets wrong:
 - **Pressing twice**: a second `click()` follows the button to its new place. `input.pressTwice(target, gap)` presses, or taps on a phone, the same point of the screen, and returns what lay there before the second press (`found`) and the time from one touch to the next (`gap`), which can be some milliseconds longer than you asked for.
   - It waits by the page's clock, so it never returns while `tab.clock.pauseAt` holds that.
   - That `found` is another button doesn't mean that the button was pressed, since an app may ignore such a second press: look at what happened.
+  - When the button no longer takes presses, as with `pointer-events: none` on a disabled one, `found` names what lies around it, though the button is still there. On a phone, Chromium also gives a tap to a control a few pixels beside the point, which `found` doesn't tell.
 - **Holding a key**: `input.holdKey(tab, key, repeats)` sends the key repeats that a second `press` doesn't. The browser presses a button on each repeat of Enter; Space presses only when it is let go.
 - **Data of an earlier script**: it stays on the server. Start empty, or give things names that no earlier run used.
 - **A phone's keyboard**: a lower screen isn't one. The keyboard lies over the page, and what it hides there goes under "For a person".

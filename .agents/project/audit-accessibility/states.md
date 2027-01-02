@@ -16,7 +16,7 @@ Most states exist at both widths: 768px and more shows the menu beside the memos
 
 - No memos yet, one, and more than are drawn at once (`STEP` in `IncrementalList.svelte`), which appear while scrolling.
 - The composer: empty, with text, with images (`files.attach(app.composer(tab), ["public/pwa-512.png"])`), while an image is made smaller (`failures.slowDown(tab)`), with a file that isn't an image (`package.json`), with more images than fit, and with a text that is too long (`"あ".repeat(100_001)`).
-- A card: not chosen, chosen, with a long text folded and open, with a link and the cursor in it, with one, four and five images, chosen with images, too long, and emptied and left.
+- A card: not chosen, chosen, with a long text folded (from 11 lines on, wrapped ones included: `COLLAPSED_LINES` in `collapsible.svelte.ts`) and open, with a link and the cursor in it, with one, four and five images, chosen with images, too long, and emptied and left.
 - A card whose images can't be read: `failures.answerWith(device, "**/api/app/images/**", 500)` on a new device, before signing in.
 - Just after deleting: the notice with the undo button, reached, used, left with Esc, and left until it goes.
 - Just after removing an image from a card, by mouse and by keyboard: the notice with the undo button, after one image and after several; reached, used, left with Esc, and left until it goes.
@@ -32,8 +32,9 @@ Most states exist at both widths: 768px and more shows the menu beside the memos
 
 ## Over the page
 
+- The menu beside the memos, with each kind of screen open, a category among them.
 - The drawer, open and closed, and its Tab order: `{ viewport: { width: 400, height: 800 } }`.
-- The settings menu, the theme's list, and the question before signing out.
+- The settings menu (`app.openSettings(tab)`), the theme's list (`getByRole("combobox")` in it), and the question before signing out (`app.askSignOut(tab)`).
 - Signing out with unsent memos: `failures.answerWith(device, "**/api/app/memos/*", 500)`, add a memo, then sign out and confirm. While signing out: `failures.holdAnswers(device, "**/auth/sign-out")`.
 - The image viewer: from the composer, from a card and from the trash; the first, a middle and the last image; one image alone; an image that can't be read.
 - The tooltips, by mouse and by keyboard.

@@ -21,11 +21,12 @@ export const loseAnswers = (device: BrowserContext, url: UrlPattern) =>
 
 // タブ・端末の都合。ヘッドレスのブラウザでは、ほかのタブを開いても裏に回らず、自分では止まらないため、こちらで起こす
 
-// 裏に回す・表に戻す(本物と同じ知らせを送る)
+// 裏に回す・表に戻す(本物と同じ知らせを送る)。audit-performance のスキルにも同じ役目のものがある: ここは、ほかのスキルなしで動くように
 export const setVisibility = (tab: Page, state: DocumentVisibilityState) =>
   tab.evaluate((state) => {
     Object.defineProperty(document, "visibilityState", { value: state, configurable: true });
-    document.dispatchEvent(new Event("visibilitychange"));
+    Object.defineProperty(document, "hidden", { value: state === "hidden", configurable: true });
+    document.dispatchEvent(new Event("visibilitychange", { bubbles: true }));
   }, state);
 
 // 1度にさせる計算の回数。使った CPU の時間が変わればよく、数に決まりはない(時間で決めると、時計を差し替えたタブで終わらない)

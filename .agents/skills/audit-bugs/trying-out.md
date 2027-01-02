@@ -5,7 +5,7 @@ First read `.agents/project/audit-bugs/trying-out.md` in the root of the project
 [running-the-app.md](../audit/running-the-app.md) says how to build the app and drive it with a script, and describes the functions named below. [`scripts/inspect.ts`](scripts/inspect.ts) adds a look at what the screen doesn't show.
 
 - `await tab.reload()` shows what the device kept.
-- `await inspect.countLeftovers(tab)` counts the listeners and elements that are still there after collecting garbage.
+- `await inspect.countLeftovers(tab)` counts the listeners and elements that are still there after collecting garbage. Images given with `attach` look like a leak in it: [use `paste` or `drop`](../audit/running-the-app.md#drive-it-with-a-script), and take off what each call keeps. `growthBetween` shows [what holds an element](../audit-performance/trying-out.md#memory).
 - For Svelte's warnings (B42), use the dev server.
 
 ## Typing through an IME
