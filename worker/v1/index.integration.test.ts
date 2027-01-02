@@ -3,6 +3,7 @@ import { beforeAll, describe, expect, it, vi } from "vitest";
 import worker from "../index";
 import { currentBuild } from "../test/build";
 import { signInCookie } from "../test/sign-in";
+import v1 from "./index";
 
 // 外部から使う API の入り口(/api/v1)。操作によらないことを確かめるため、通ったかは 404(知らない URL)で見る
 
@@ -55,6 +56,30 @@ describe("専用トークン", () => {
       { ...env, API_TOKEN: "" },
     );
     expect(res.status).toBe(401);
+  });
+});
+
+// 新しい操作が、クエリの形を書き忘れて(z.strictObject で受けずに)、知らない名前を黙って捨てないように
+describe("知らないパラメータ", () => {
+  const { paths = {} } = v1.getOpenAPI31Document({
+    openapi: "3.1.0",
+    info: { title: "", version: "" },
+  });
+  const operations = Object.entries(paths).flatMap(([path, methods]) =>
+    Object.keys(methods ?? {}).map((method) => [method.toUpperCase(), path]),
+  );
+
+  // ほかの理由(必要な本文がない等)の 400 と取り違えないように、断った理由を記録で見る
+  it.each(operations)("%s %s は 400 で断る", async (method, path) => {
+    const warn = vi.spyOn(console, "warn").mockImplementation(() => {});
+    const url = `https://meep.test/api/v1${path.replace(/\{\w+\}/g, crypto.randomUUID())}?unknown=1`;
+    const res = await exports.default.fetch(url, { method, headers: bearer(env.API_TOKEN) });
+    expect(res.status).toBe(400);
+    expect(warn).toHaveBeenCalledWith(
+      "Invalid request",
+      expect.objectContaining({ where: "query" }),
+      [expect.objectContaining({ code: "unrecognized_keys" })],
+    );
   });
 });
 

@@ -42,14 +42,22 @@ const error = (description: string) => ({
 });
 // 専用トークンの確かめ(index.ts)で返る 401。どの API にも載せる
 const unauthorizedResponse = error("The API token is missing or wrong");
-// 400。値の確かめのほか、専用トークンの確かめ(index.ts)も、Authorization の形がおかしければ 400 を返すため、それも書き足す
-const badRequest = (reason: string) => error(`${reason}, or the Authorization header is malformed`);
+// 400。操作ごとの理由のほか、どの操作も、知らないパラメータを断る。
+// 専用トークンの確かめ(index.ts)も、Authorization の形がおかしければ 400 を返すため、それも書き足す
+const badRequest = (reason: string) =>
+  error(
+    `${reason}, the query has a parameter that this operation does not know, or the Authorization header is malformed`,
+  );
 // D1 の障害等、予期しないエラーで返る 500(worker/index.ts の onError)。どの API にも載せる
 const serverErrorResponse = error("The server failed");
 
+// クエリは、どの操作も z.strictObject で受け、知らない名前を断る。黙って捨てると、絞り込みの名前を打ち間違えた道具に、
+// 全部のメモを返してしまうため。パラメータのない操作も、空の形(noQuery)で受ける(試すつもりの ?dryRun=true 等で、本当に動かさないように)
+const noQuery = z.strictObject({});
+
 // category を省くと全部、none なら未分類だけ、カテゴリの ID ならそのカテゴリだけ
 const UNCATEGORIZED = "none";
-const memosQuery = z.object({
+const memosQuery = z.strictObject({
   category: z
     .union([z.literal(UNCATEGORIZED), z.uuid()])
     .optional()
@@ -83,7 +91,7 @@ const trashMemo = createRoute({
   operationId: "trashMemo",
   summary: "Move a memo to the trash",
   description: `Moves the memo to the trash instead of deleting it for good: it can be restored from the app, and is deleted after ${TRASH_DAYS} days. A memo already in the trash is left as it is, so retrying is safe.`,
-  request: { params: idParam },
+  request: { params: idParam, query: noQuery },
   responses: {
     204: { description: "Moved to the trash (or already there)" },
     400: badRequest("The ID is not a UUID"),

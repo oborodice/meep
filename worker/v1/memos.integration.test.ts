@@ -182,6 +182,19 @@ describe("カテゴリで絞る", () => {
     expect(await ids("")).toEqual(all);
   });
 
+  it("2回付ければ 400(どちらで絞るか決められないため)", async () => {
+    expect((await fetchMemos("?category=none&category=none")).status).toBe(400);
+  });
+
+  it.each([
+    ["だけ", `?categroy=${c1}`],
+    ["が、知っている名前と一緒にある", `?category=${c1}&limit=1`],
+  ])("知らないパラメータ%sなら、全部を返さず、ほかと同じ形の 400", async (_, query) => {
+    const res = await fetchMemos(query);
+    expect(res.status).toBe(400);
+    expect(await res.json()).toEqual({ error: "Invalid request" });
+  });
+
   it("ID でも none でもなければ、ほかと同じ形の 400", async () => {
     const res = await fetchMemos("?category=abc");
     expect(res.status).toBe(400);
@@ -240,6 +253,15 @@ describe("DELETE /api/v1/memos/:id", () => {
     const res = await deleteMemo("not-a-uuid");
     expect(res.status).toBe(400);
     expect(await res.json()).toEqual({ error: "Invalid request" });
+  });
+
+  it("知らないパラメータがあれば、ほかと同じ形の 400 にし、ゴミ箱に入れない", async () => {
+    const id = newId();
+    await save(id, "本文");
+    const res = await fetchMemos(`/${id}?dryRun=true`, { method: "DELETE" });
+    expect(res.status).toBe(400);
+    expect(await res.json()).toEqual({ error: "Invalid request" });
+    expect((await find(id))?.trashedAt).toBeNull();
   });
 
   it("専用トークンがなければ 401", async () => {

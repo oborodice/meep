@@ -13,6 +13,11 @@ const app = new Hono().post(
 // パスの一部を確かめるための小さなアプリ
 const idApp = new Hono().get("/names/:id", validate("param", idParam), (c) => c.body(null, 204));
 
+// 知らない名前を断る形で、クエリを確かめるための小さなアプリ
+const strictApp = new Hono().get("/names", validate("query", z.strictObject({})), (c) =>
+  c.body(null, 204),
+);
+
 function post(body: unknown) {
   return app.request("/names", {
     method: "POST",
@@ -46,7 +51,7 @@ describe("validate", () => {
         method: "POST",
         path: "/names",
       },
-      [expect.objectContaining({ path: ["name"], code: "too_big" })],
+      [expect.objectContaining({ path: ["name"], code: "too_big", maximum: 3 })],
     ]);
   });
 
@@ -54,6 +59,13 @@ describe("validate", () => {
     const warn = vi.spyOn(console, "warn").mockImplementation(() => {});
     await post({ name: "secret-passphrase" });
     expect(JSON.stringify(warn.mock.calls)).not.toContain("secret-passphrase");
+  });
+
+  it("知らない名前は、あったことだけを記録に残し、名前は残さない(名前も、送る側が決められるため)", async () => {
+    const warn = vi.spyOn(console, "warn").mockImplementation(() => {});
+    const res = await strictApp.request("/names?secret-passphrase=1");
+    expect(res.status).toBe(400);
+    expect(warn.mock.calls[0][2]).toEqual([{ code: "unrecognized_keys", path: [] }]);
   });
 
   it("記録に残すパスは、% の形のまま(改行や端末の制御文字を、記録に出させないように)で、? より後は残さない", async () => {
