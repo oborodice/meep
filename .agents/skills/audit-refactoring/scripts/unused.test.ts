@@ -36,7 +36,9 @@ it("クラスとオブジェクトのメソッドのうち、ほかのファイ�
 
 it("CommonJS で外に出すものは、追っていないと言う", () => {
   expect(run({ "a.js": "module.exports = { a };" })).toBe(0);
-  expect(console.log).toHaveBeenLastCalledWith("(left out: the exports in CommonJS of a.js)");
+  expect(console.log).toHaveBeenLastCalledWith(
+    "(left out: the exports in CommonJS, and their parameters, of a.js)",
+  );
 });
 
 it("部品の <script> の export のうち、ほかのファイルが使わない名前を出す", () => {

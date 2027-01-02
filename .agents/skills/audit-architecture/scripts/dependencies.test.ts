@@ -195,7 +195,7 @@ it("features と同じ文字で始まるだけのフォルダは、分けない�
 it("CommonJS で外に出す名前は、見ていないと言う", () => {
   const files = { "a.js": "module.exports = { a: 1 };" };
   expect(section("Exports that no other code imports", files)).toEqual([
-    "(left out: the exports in CommonJS of a.js)",
+    "(left out: the exports in CommonJS, and their parameters, of a.js)",
   ]);
 });
 

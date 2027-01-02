@@ -82,7 +82,7 @@ it("コードのファイルを、中身と並べて返す", () => {
 it("CommonJS で外に出すファイルがあれば、挙げる", () => {
   const sources = ["module.exports = { a };", "if (a) exports.b = 1;", "export const exports = 1;"];
   expect(commonJsNote(sources.map((source, i) => ({ path: `${i}.js`, source })))).toEqual([
-    "(left out: the exports in CommonJS of 0.js, 1.js)",
+    "(left out: the exports in CommonJS, and their parameters, of 0.js, 1.js)",
   ]);
   const typed = { path: "a.ts", source: 'const text = "module.exports = 1";' };
   expect(commonJsNote([typed])).toEqual([]);
