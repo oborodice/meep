@@ -31,7 +31,7 @@ export function fakeShell(
       if (!succeeded) throw new Error(`failed: ${text}`);
       return output;
     },
-    run: (command, args) => call(command, args).succeeded,
+    run: (command, args, cwd) => call(command, args, cwd).succeeded,
     succeeds: (command, args) => call(command, args).succeeded,
     attempt: (command, args, cwd) => {
       const { succeeded, output } = call(command, args, cwd);

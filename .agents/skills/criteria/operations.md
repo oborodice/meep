@@ -116,4 +116,4 @@ From the license texts of the packages, which ask that their notice goes along w
 - **K124**: A `NOTICE` file that an Apache-2.0 package ships goes along with its license.
 - **K125**: No license in the output asks for more than a notice (the source on request, the same license for the app), and none is missing or unknown.
 - **K126**: The file of notices can be opened in the deployed app, also with a Service Worker installed, and the text shown is that of the deployed release.
-- **K127**: The project's own `LICENSE` fits `package.json` and README.md, and what was taken from elsewhere into this repository names its source and license.
+- **K127**: The project's own `LICENSE` fits README.md and the file that describes the package, such as `package.json` or `pyproject.toml`, and what was taken from elsewhere into this repository names its source and license.

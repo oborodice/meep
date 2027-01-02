@@ -8,6 +8,12 @@ What holds here beyond the pages of the [working-rules](../skills/working-rules/
 - The project's own templates are [the one for pull requests](../../.github/pull_request_template.md), the forms for [bugs](../../.github/ISSUE_TEMPLATE/bug.yml) and [proposals](../../.github/ISSUE_TEMPLATE/proposal.yml), and the one for [security flaws](../../.github/VULNERABILITY_REPORT.yml).
 - On GitHub's page, the forms set the label; for a change only to documents, change the label by hand.
 
+## The project's commands
+
+`squash.ts` and `publish.ts` get `--check "npm run check" --check "npm run lint" --check "npm run format:check"`, each time.
+
+[`prepare-worktree.ts`](working-rules/prepare-worktree.ts) copies `node_modules` into a new worktree, or runs `npm ci` there. Run `npm ci` in the worktree yourself when a package is missing or has another version than in `package-lock.json`.
+
 ## Language
 
 The exceptions are in [Language](../../docs/CODE.md#language).

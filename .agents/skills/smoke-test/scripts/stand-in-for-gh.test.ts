@@ -55,12 +55,11 @@ beforeAll(() => {
   folder = realpathSync(mkdtempSync(join(tmpdir(), "stand-in-for-gh-test-")));
   const source = join(folder, "source");
   mkdirSync(source);
-  // 写しの中でも、ここにあるスキルが動くように
-  for (const name of [".agents", ".claude"]) {
+  // 写しの中でも、ここにあるスキルが動くように。.agents をまるごとつなぐと、prepare-worktree.ts が、ここのパッケージを入れ始める
+  for (const name of [".agents/skills", ".agents/project/settings.json", ".claude"]) {
+    mkdirSync(dirname(join(source, name)), { recursive: true });
     symlinkSync(join(root, name), join(source, name));
   }
-  const scripts = { check: "true", lint: "true", "format:check": "true" };
-  writeFileSync(join(source, "package.json"), JSON.stringify({ scripts }));
   const inSource = (command: string, ...args: string[]) =>
     expect(spawnSync(command, args, { cwd: source, encoding: "utf8" })).toMatchObject({
       status: 0,
@@ -101,7 +100,17 @@ function publish(opening: string, ...title: string[]): string {
   const text = sections.map((name) => `## ${name}\n\nNothing`).join("\n\n");
   writeFileSync(bodyFile(), `${opening}\n\n${text}\n`);
   const script = `${SKILLS}/work-issue/scripts/publish.ts`;
-  return succeed("node", script, "--make-public", "--label", "bug", bodyFile(), ...title);
+  return succeed(
+    "node",
+    script,
+    "--make-public",
+    "--label",
+    "bug",
+    "--check",
+    "true",
+    bodyFile(),
+    ...title,
+  );
 }
 
 // スクリプトが、代わりの知らないことを聞き始めると、ここで落ちる

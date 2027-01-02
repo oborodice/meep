@@ -13,8 +13,8 @@ import { findFork, remoteFor } from "./fork.ts";
 import { recordMayBePublic } from "./may-be-public.ts";
 import {
   addLockedWorktree,
-  copyPackages,
   mainCheckout,
+  prepareWorktree,
   worktreePath,
 } from "../../working-rules/scripts/worktree.ts";
 
@@ -90,9 +90,9 @@ function makeWorktree(
 ): void {
   addLockedWorktree(shell, top, path, LOCK_REASON, start);
   try {
-    copyPackages(shell, top, path, exists);
+    prepareWorktree(shell, top, path, exists);
   } catch (error) {
-    // 残すと、同じ名前で作り直せず、続きの作業は node_modules のないまま使い直す。
+    // 残すと、同じ名前で作り直せず、続きの作業は用意のできていないまま使い直す。
     // --force 1つでは変更の残ったものまで、2つで印の付いたものも消える
     shell.read("git", ["-C", top, "worktree", "remove", "--force", "--force", path]);
     throw error;

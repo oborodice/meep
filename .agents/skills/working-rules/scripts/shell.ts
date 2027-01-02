@@ -15,7 +15,7 @@ export interface Shell {
   // 出力を受け取る(末尾の改行は落とす)。失敗したら投げ、コマンドのエラーの出力はエラーに載る(timeLimitMs で止めたときは、そのわけだけ)
   read(command: string, args: string[], cwd?: string, timeLimitMs?: number): string;
   // 出力を画面に出したまま動かし、成功したかを返す
-  run(command: string, args: string[]): boolean;
+  run(command: string, args: string[], cwd?: string): boolean;
   // 成功したかだけを知る(失敗が答えの1つであるコマンド: ref があるか)。出力は捨てる。
   // 途中で止められたのも失敗に見えるので、Ctrl-C ですぐに終わらないスクリプトは、attempt の stopped も見る
   succeeds(command: string, args: string[]): boolean;
@@ -77,7 +77,7 @@ function attempt(command: string, args: string[], cwd?: string, timeLimitMs?: nu
 
 export const realShell: Shell = {
   read,
-  run: (command, args) => spawnSync(command, args, { stdio: "inherit" }).status === 0,
+  run: (command, args, cwd) => spawnSync(command, args, { cwd, stdio: "inherit" }).status === 0,
   succeeds: (command, args) => attempt(command, args).succeeded,
   attempt,
 };

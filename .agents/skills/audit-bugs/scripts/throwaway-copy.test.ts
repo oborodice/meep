@@ -1,11 +1,12 @@
 import { spawnSync } from "node:child_process";
-import { mkdtempSync, rmSync } from "node:fs";
+import { existsSync, mkdirSync, mkdtempSync, type PathLike, readdirSync, rmSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { beforeEach, expect, it, onTestFinished, vi } from "vitest";
 import { WRONG_ARGS } from "../../working-rules/scripts/args.ts";
 import { ASKING, TRUNK } from "../../working-rules/scripts/test/default-branch.ts";
 import { fakeShell } from "../../working-rules/scripts/test/fake-shell.ts";
+import { PREPARE } from "../../working-rules/scripts/worktree.ts";
 import { main } from "./throwaway-copy.ts";
 
 // スキルを置いたプロジェクトの一番上と、そこから見た、gh の代わり
@@ -31,16 +32,16 @@ it("今のコミットを既定のブランチに持つ origin と、外に出�
     `git --git-dir /tmp/try/origin.git fetch -q --update-shallow ${HERE} +HEAD:refs/heads/trunk`,
     "git --git-dir /tmp/try/origin.git symbolic-ref HEAD refs/heads/trunk",
     "git clone -q /tmp/try/origin.git /tmp/try/repo",
-    `ln -s ${HERE}/node_modules /tmp/try/repo/node_modules`,
     "git -C /tmp/try/repo config protocol.allow never",
     "git -C /tmp/try/repo config protocol.file.allow always",
+    `(/tmp/try/repo) ${process.execPath} ${HERE}/${PREPARE} ${HERE}`,
     "mkdir /tmp/try/bin",
     `ln -s /tmp/try/repo/${STAND_IN} /tmp/try/bin/gh`,
   ]);
   expect(console.log).toHaveBeenCalledWith("/tmp/try/repo");
 });
 
-it("スキルもパッケージもないプロジェクトでは、今のスキルの gh の代わりを使い、node_modules をつなげない", () => {
+it("スキルも用意のスクリプトもないプロジェクトでは、今のスキルの gh の代わりを使う", () => {
   const shell = fakeShell([], { ...TOP, "git rev-parse --show-toplevel": "/elsewhere" });
   expect(main(["/tmp/try"], shell, () => false)).toBe(0);
   expect(shell.ran.filter((command) => command.startsWith("ln "))).toEqual([
@@ -92,6 +93,22 @@ it("途中で失敗したら、先へ進まず、理由を出して 1 で終わ�
   expect(main(["/tmp/try"], shell)).toBe(1);
   expect(shell.ran.at(-1)).toBe(CLONE);
   expect(console.error).toHaveBeenCalledWith(`failed: ${CLONE}`);
+});
+
+it("途中で失敗したら、作りかけは消し、前からあるものは残す", () => {
+  const folder = mkdtempSync(join(tmpdir(), "throwaway-copy-test-"));
+  onTestFinished(() => rmSync(folder, { recursive: true }));
+  mkdirSync(join(folder, "bin"));
+  const shell = fakeShell([], TOP);
+  const read: typeof shell.read = (command, args, cwd) => {
+    if (command === process.execPath) throw new Error("no network");
+    if (args[0] === "clone") mkdirSync(args.at(-1)!);
+    return shell.read(command, args, cwd);
+  };
+  const exists = (path: PathLike) => String(path).endsWith(PREPARE) || existsSync(path);
+  expect(main([folder], { ...shell, read }, exists)).toBe(1);
+  expect(console.error).toHaveBeenCalledWith("no network");
+  expect(readdirSync(folder)).toEqual(["bin"]);
 });
 
 it.each([

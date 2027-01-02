@@ -68,7 +68,7 @@ In every part:
 - For each statement, open what decides it: the code, the setting, the workflow, the migration, the tool's own `--help` at the installed version. A second document or a comment that says the same proves nothing.
 - "Only", "never", "every", "always" and "one" are the first to go stale. Search for the one case that breaks them.
 - A number, a time or a limit has a constant or a setting: compare the two.
-- What a browser, the platform, GitHub or npm does: look in their documentation, or try it. What only a deployed copy of the app or a real phone shows goes under "For a person".
+- What a browser, the platform, GitHub or a package registry does: look in their documentation, or try it. What only a deployed copy of the app or a real phone shows goes under "For a person".
 - When the scope is what changed: go through the changed documents, and search all the others for the names of the files, functions, settings, commands and labels that the change touched. When it adds a specialist or changes what one covers, W86 and W87 concern what every other specialist leaves to that one.
 
 In the line for an item, name what you compared, and each statement you couldn't settle.
@@ -85,7 +85,7 @@ They show where to look, and don't say that something is wrong. Run them from th
 
 ### Running the steps
 
-Follow the steps as written, with nothing you know from elsewhere, in a clone of your own. The worktree's `node_modules` would hide a step that is missing. With `.` in place of the `file://` address, a clone made in a worktree of a shallow clone has a history that git can't read:
+Follow the steps as written, with nothing you know from elsewhere, in a clone of your own. The packages installed in the worktree would hide a step that is missing. With `.` in place of the `file://` address, a clone made in a worktree of a shallow clone has a history that git can't read:
 
 ```sh
 git clone -q "file://$PWD" <your folder>/fresh
@@ -94,7 +94,7 @@ git clone -q "file://$PWD" <your folder>/fresh
 - Start there with the step after `git clone`. The secrets files that a step has you make there are your own: leave the example values in, or make some up.
 - Without the project's version manager on the machine, such as `mise`, go on with the Node.js there when it is the version that the project asks for, and name the steps with that manager under "For a person". With another version, a step that fails shows nothing about the text.
 - For whether a command works when pasted (W23), try it with harmless stand-ins for the programs that it names, in a shell that is interactive and has no settings of its own, such as `zsh -f -i`. A command that your tool runs doesn't show it: there, `#` begins a comment. `git grep -nE '^[^#|][^#]* # ' -- '*.md'` finds the comments behind commands, except behind one that holds a `#` itself.
-- Never run the platform's command line against an account, such as Cloudflare's `npx cf` without `--local`, nor what [Bounds](../audit/common.md#bounds) keeps from running for real. Compare those commands with the script's code and with `--help` (`npx cf d1 query --help`).
+- Never run the platform's command line against an account, such as Cloudflare's `cf` without `--local`, nor what [Bounds](../audit/common.md#bounds) keeps from running for real. Compare those commands with the script's code and with `--help` (`cf d1 query --help`).
 - SQL from a document runs in a temporary test, written like the ones beside it, on a database of its own that the migrations made.
 - For the examples in the audit skills, [build the app](../audit/running-the-app.md#build-it) in the worktree first, and give each script a free port.
 

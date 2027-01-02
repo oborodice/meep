@@ -11,8 +11,8 @@ import { fetchOrigin } from "../../working-rules/scripts/fetch-origin.ts";
 import { realShell, type Shell } from "../../working-rules/scripts/shell.ts";
 import {
   addLockedWorktree,
-  copyPackages,
   mainCheckout,
+  prepareWorktree,
   worktreePath,
 } from "../../working-rules/scripts/worktree.ts";
 
@@ -59,7 +59,7 @@ function add(
       const path = worktreePath(top, `audit-${name}-${time}-${unique}`);
       addLockedWorktree(shell, top, path, LOCK_REASON, ["--detach", commit]);
       made.push(path);
-      copyPackages(shell, top, path, exists);
+      prepareWorktree(shell, top, path, exists);
     }
   } catch (error) {
     // 作りかけを使わせないよう、ここで作ったものは全部消す

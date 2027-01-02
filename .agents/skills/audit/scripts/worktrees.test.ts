@@ -2,7 +2,8 @@ import { beforeEach, describe, expect, it, vi } from "vitest";
 import { WRONG_ARGS } from "../../working-rules/scripts/args.ts";
 import { ASKING } from "../../working-rules/scripts/test/default-branch.ts";
 import { fakeShell } from "../../working-rules/scripts/test/fake-shell.ts";
-import { main } from "./worktrees.ts";
+import { PREPARE } from "../../working-rules/scripts/worktree.ts";
+import { main as realMain } from "./worktrees.ts";
 
 const NOW = new Date("2026-12-24T06:30:15Z");
 const UNIQUE = "1f9c03ab";
@@ -12,7 +13,7 @@ const SYNC = `/repo/.claude/worktrees/audit-sync-20261224-063015-${UNIQUE}`;
 const FETCH = "git fetch -q origin";
 const make = (path: string) =>
   `git -C /repo worktree add -q --lock --reason audit ${path} --detach ${COMMIT}`;
-const copy = (path: string) => `cp -cR /repo/node_modules ${path}/node_modules`;
+const prepare = (path: string) => `(${path}) ${process.execPath} /repo/${PREPARE} /repo`;
 const remove = (path: string) => `git worktree remove --force --force ${path}`;
 
 const LIST = "git worktree list --porcelain";
@@ -30,6 +31,16 @@ const fake = (fails: string[] = []) =>
 
 const holdSignals = vi.fn<() => void>();
 
+// ほかに決めない限り、どの場所にも、ファイルがある
+const main = (
+  args: string[],
+  shell: Parameters<typeof realMain>[1],
+  now: Date,
+  hold: () => void,
+  unique?: string,
+  exists: Parameters<typeof realMain>[5] = () => true,
+) => realMain(args, shell, now, hold, unique, exists);
+
 beforeEach(() => {
   holdSignals.mockReset();
   vi.spyOn(console, "log").mockImplementation(() => {});
@@ -46,9 +57,9 @@ describe("add", () => {
       FETCH,
       "git rev-parse --verify origin/main^{commit}",
       make(SECURITY),
-      copy(SECURITY),
+      prepare(SECURITY),
       make(SYNC),
-      copy(SYNC),
+      prepare(SYNC),
     ]);
     expect(console.log).toHaveBeenCalledWith(
       [`${COMMIT} (origin/main)`, SECURITY, SYNC].join("\n"),
@@ -95,11 +106,16 @@ describe("add", () => {
   });
 
   it("途中で失敗したら、作りかけも、先に作ったものも消し、理由を出して 1 で終わる", () => {
-    const install = "npm ci --loglevel=error";
-    const shell = fake([copy(SYNC), install]);
-    expect(main(["add", "security", "sync"], shell, NOW, holdSignals, UNIQUE, () => true)).toBe(1);
-    expect(shell.ran.slice(-3)).toEqual([`(${SYNC}) ${install}`, remove(SECURITY), remove(SYNC)]);
-    expect(console.error).toHaveBeenCalledWith(`failed: ${install}`);
+    const failing = `${process.execPath} /repo/${PREPARE} /repo`;
+    const shell = fake();
+    const read: typeof shell.read = (command, args, cwd) => {
+      const output = shell.read(command, args, cwd);
+      if (command === process.execPath && cwd === SYNC) throw new Error(`failed: ${failing}`);
+      return output;
+    };
+    expect(main(["add", "security", "sync"], { ...shell, read }, NOW, holdSignals, UNIQUE)).toBe(1);
+    expect(shell.ran.slice(-3)).toEqual([prepare(SYNC), remove(SECURITY), remove(SYNC)]);
+    expect(console.error).toHaveBeenCalledWith(`failed: ${failing}`);
     expect(console.log).not.toHaveBeenCalled();
   });
 

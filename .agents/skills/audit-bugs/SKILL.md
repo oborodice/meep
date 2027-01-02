@@ -50,7 +50,7 @@ Read first to find what looks wrong, then make it happen: most mistakes of this 
 node <skills>/audit-bugs/scripts/throwaway-copy.ts <your folder>
 ```
 
-Run the script there, such as `cd <your folder>/repo && node <skills>/work-issue/scripts/squash.ts`. `gh` finds no GitHub repository there and fails, which is what you want. Only a [smoke test](../smoke-test/SKILL.md#a-copy-with-the-stand-in-for-gh) puts the stand-in from `<your folder>/bin` in its place, and may then run `publish.ts` and `merge.ts` in the copy too.
+Run the script there, such as `cd <your folder>/repo && node <skills>/work-issue/scripts/squash.ts --check "<command>"`. `gh` finds no GitHub repository there and fails, which is what you want. Only a [smoke test](../smoke-test/SKILL.md#a-copy-with-the-stand-in-for-gh) puts the stand-in from `<your folder>/bin` in its place, and may then run `publish.ts` and `merge.ts` in the copy too.
 
 ### Under each heading
 

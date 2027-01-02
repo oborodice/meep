@@ -1,11 +1,25 @@
 import { execFileSync } from "node:child_process";
-import { existsSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
+import {
+  existsSync,
+  mkdirSync,
+  mkdtempSync,
+  readFileSync,
+  realpathSync,
+  rmSync,
+  writeFileSync,
+} from "node:fs";
 import { tmpdir } from "node:os";
-import { join } from "node:path";
+import { dirname, join } from "node:path";
 import { afterEach, beforeEach, describe, expect, it, onTestFinished, vi } from "vitest";
 import { fakeShell } from "./test/fake-shell.ts";
 import { realShell } from "./shell.ts";
-import { addLockedWorktree, copyPackages, withWorktree, worktreePath } from "./worktree.ts";
+import {
+  addLockedWorktree,
+  PREPARE,
+  prepareWorktree,
+  withWorktree,
+  worktreePath,
+} from "./worktree.ts";
 
 describe("その間だけの worktree", () => {
   let dir: string;
@@ -66,38 +80,36 @@ it("残す worktree は、無視する決まりのないプロジェクトでも
   expect(readFileSync(ignore, "utf8")).toBe("*\n!kept\n");
 });
 
-describe("node_modules", () => {
-  const COPY = "cp -cR /repo/node_modules /work/node_modules";
-
-  it("元の checkout から写す", () => {
-    const shell = fakeShell([]);
-    copyPackages(shell, "/repo", "/work");
-    expect(shell.ran).toEqual([COPY]);
-  });
-
-  it("写せなければ(macOS の外)、worktree で入れ直す", () => {
-    const shell = fakeShell([COPY]);
-    copyPackages(shell, "/repo", "/work", () => true);
-    expect(shell.ran).toEqual([COPY, "(/work) npm ci --loglevel=error"]);
-  });
-
-  it.each([
-    ["package-lock.json がなければ、入れ直さず、そう言う", ["/repo/node_modules"], 1],
-    ["元の checkout に node_modules もなければ、何も言わない", [], 0],
-  ])("写せず、%s", (_, files, said) => {
-    vi.spyOn(console, "error").mockImplementation(() => {});
-    const shell = fakeShell([COPY]);
-    copyPackages(shell, "/repo", "/work", (path) => files.includes(path));
-    expect(shell.ran).toEqual([COPY]);
-    expect(console.error).toHaveBeenCalledTimes(said);
-  });
-
-  it("写す途中で止められれば(Ctrl-C)、入れ直さずに止める", () => {
-    const shell = fakeShell([]);
-    const attempt = () => ({ succeeded: false, output: "", stopped: true });
-    expect(() => copyPackages({ ...shell, attempt }, "/repo", "/work")).toThrow(
-      "stopped while copying",
+describe("worktree の用意", () => {
+  it("スクリプトは、新しいフォルダの中で、元の checkout の場所を受け取って動く", () => {
+    const folder = realpathSync(mkdtempSync(join(tmpdir(), "worktree-")));
+    onTestFinished(() => rmSync(folder, { recursive: true }));
+    const [top, path] = [join(folder, "top"), join(folder, "new")];
+    mkdirSync(dirname(join(top, PREPARE)), { recursive: true });
+    mkdirSync(path);
+    writeFileSync(
+      join(top, PREPARE),
+      `import { writeFileSync } from "node:fs";
+      const from: string = process.argv[2]!;
+      writeFileSync(from + "/prepared", process.cwd() + " " + from);`,
     );
+    prepareWorktree(realShell, top, path);
+    expect(readFileSync(join(top, "prepared"), "utf8")).toBe(`${path} ${top}`);
+  });
+
+  it("プロジェクトのスクリプトがあれば、元の checkout のものを、worktree の中で動かす", () => {
+    const shell = fakeShell([]);
+    prepareWorktree(shell, "/repo", "/work", (path) => path === `/repo/${PREPARE}`);
+    expect(shell.ran).toEqual([`(/work) ${process.execPath} /repo/${PREPARE} /repo`]);
+  });
+
+  it("元の checkout になければ、worktree にあっても動かさず、何も入れていないと言う", () => {
+    vi.spyOn(console, "error").mockImplementation(() => {});
+    const shell = fakeShell([]);
+    prepareWorktree(shell, "/repo", "/work", (path) => path === `/work/${PREPARE}`);
     expect(shell.ran).toEqual([]);
+    expect(console.error).toHaveBeenCalledWith(
+      expect.stringContaining("nothing was installed in /work"),
+    );
   });
 });

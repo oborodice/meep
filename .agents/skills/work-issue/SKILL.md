@@ -66,11 +66,11 @@ For new work, run `node <skills>/work-issue/scripts/setup-worktree.ts --new <bra
 
 For a follow-up, run `node <skills>/work-issue/scripts/setup-worktree.ts <branch>` with the pull request's branch; it checks the branch out from `origin`.
 
-Either way the worktree is the main checkout's `.claude/worktrees/<branch>`, where each `/` in the branch's name becomes a `-`. It has `node_modules` copied from the main checkout, if there is one, and the script prints its path. When a check there fails because a package is missing or has another version than in `package-lock.json`, run `npm ci` in the worktree, then again what ran the check.
+Either way the worktree is the main checkout's `.claude/worktrees/<branch>`, where each `/` in the branch's name becomes a `-`. The script prints its path, and prepares it as [A new worktree](../working-rules/SKILL.md#a-new-worktree) says: when it prints that nothing was installed, that is yours to do. When a check there fails because a package is missing or has another version than the project asks for, install the packages in the worktree as the project does, then run again what ran the check.
 
 The branch that the pull request goes into is its base, `<base>` below: the default branch, called `main` here whatever its name, or the other pull request's branch until that one is merged. `read-record.ts` prints it for a follow-up, and the scripts below find it by themselves.
 
-In a follow-up, run `node <skills>/work-issue/scripts/squash.ts` ([step 7](#7-commit)) in the worktree before anything else. The base may have moved or been rewritten; this puts the branch's own commits on its present state, which every later diff and test needs, and with it the scripts that you run there.
+In a follow-up, run `node <skills>/work-issue/scripts/squash.ts --check "<command>"…` ([step 7](#7-commit)) in the worktree before anything else. The base may have moved or been rewritten; this puts the branch's own commits on its present state, which every later diff and test needs, and with it the scripts that you run there.
 
 An earlier run may have pushed its branch and ended before there was a pull request: your task or a comment on the issue names the branch. Go on from it instead of starting again:
 
@@ -117,7 +117,7 @@ Implement the change and its tests, or where the project has none, check it as [
 - Measure the numbers the change sets, as C96 in the criteria on [refactoring](../criteria/refactoring.md#names) asks; a recent sample is enough, such as the last 20 CI runs from `gh run list` and `gh run view`, or a few local runs under load.
 - Run the tests for what changed, naming their files. When you change a shared part (a component or helper used elsewhere), also run the tests of the files that import it.
 - Before adding a package, look up what A70 in the criteria on [architecture](../criteria/architecture.md) asks of one, and when the change ships more code, measure by how much. Put what you find under "Decisions" and "Checked".
-- At the end, run the type check, the lint and the format check too, which every commit has to pass ([Commits, pull requests and issues](../working-rules/records.md) names the commands).
+- At the end, run the type check, the lint and the format check too, which every commit has to pass ([The project's commands](../working-rules/SKILL.md#the-projects-commands) says where to find them).
 
 Leave the full suite to CI. List the checks you can't do under "Left", such as those that need signing in or a real phone.
 
@@ -170,7 +170,7 @@ When the issue leaves a visual choice open, it is a [question](#questions) for t
 - Split commits by meaning, as [Commits, pull requests and issues](../working-rules/records.md) describes.
   - For new work not yet split, run `git reset $(git merge-base --fork-point origin/<base> HEAD || git merge-base origin/<base> HEAD)`, which moves the branch back to where it started and keeps the changes, then stage each meaning with `git add <path>…` and commit it in turn.
   - When one file holds two meanings, copy its final version to your scratchpad folder (step 2), write its first version, stage and commit it, then put the final version back.
-- Follow-up, or new work already split: commit each change with `git commit --fixup <commit>`, naming the commit it belongs to, then run `node <skills>/work-issue/scripts/squash.ts`. It fetches `origin/<base>`, moves the branch onto it, folds the fixups into their commits and, since a rebase skips the pre-commit hook, runs `npm run check`, `npm run lint` and `npm run format:check`, naming those that the project lacks: run what it has instead yourself.
+- Follow-up, or new work already split: commit each change with `git commit --fixup <commit>`, naming the commit it belongs to, then run `node <skills>/work-issue/scripts/squash.ts --check "<command>"…`, with each of [the project's commands](../working-rules/SKILL.md#the-projects-commands). It fetches `origin/<base>`, moves the branch onto it, folds the fixups into their commits and, since a rebase skips the pre-commit hook, runs those commands, up to the first that fails.
   - With nothing to fold in, leave it out here: `publish.ts` ([step 8](#8-pull-request)) does the rest of that too.
   - When it stops on a conflict, see [Conflicts](#conflicts); when a check fails on the default branch too, see [step 8](#8-pull-request).
   - A fixup takes everything staged, a `git mv` included: stage each change's files just before its fixup.
@@ -182,11 +182,11 @@ When the issue leaves a visual choice open, it is a [question](#questions) for t
 
 ## 8. Pull request
 
-Finish the body in the file that [step 5](#5-review) names, and run `node <skills>/work-issue/scripts/publish.ts --label <label> <body-file> "<title>"`. The label is the one that [Commits, pull requests and issues](../working-rules/records.md) gives the pull request.
+Finish the body in the file that [step 5](#5-review) names, and run `node <skills>/work-issue/scripts/publish.ts --label <label> --check "<command>"… <body-file> "<title>"`, with the same commands as for `squash.ts` ([step 7](#7-commit)). The label is the one that [Commits, pull requests and issues](../working-rules/records.md) gives the pull request.
 
 - It stops when a section (`## `) of the [template](../working-rules/records.md#templates) is missing or empty, or still holds the template's comment, and when it isn't known that the branch may be public: its message says what to do.
   - Otherwise it fetches `origin/<base>` and rebases the branch onto it, so the pull request doesn't open already conflicting.
-  - Next it stops when a commit message holds more than a one-line subject and attribution lines; [step 7](#7-commit) says how to reword it. Last, it runs the same checks as `squash.ts`. When it stops on a conflict, see [Conflicts](#conflicts).
+  - Next it stops when a commit message holds more than a one-line subject and attribution lines; [step 7](#7-commit) says how to reword it. Last, it runs the commands that you gave it. When it stops on a conflict, see [Conflicts](#conflicts).
 - When one of these checks also fails on the default branch, without your change, that branch needs its repair first, as step 4 of [`merge-pr`](../merge-pr/SKILL.md) says. Don't open the pull request another way: until that repair is merged, the work ends with the report, as [step 2](#2-set-up-a-worktree) says for ending before CI passes.
 - It pushes the branch with `--force-with-lease`, then creates the pull request or updates its body, with the title and the label you pass.
   - It first names each file that needs a reason for its [length](../criteria/refactoring.md#size) (C84), without stopping, also when the body already gives it.
@@ -213,7 +213,7 @@ End the body with any attribution lines your tool asks for, in place of those th
 
 When CI fails, `publish.ts` exits with an error and the worktree stays locked. Read the whole log with `gh api --allow-escape-sequences repos/{owner}/{repo}/actions/jobs/<job-id>/logs` (without the option when your `gh` doesn't know it): after a rerun, `gh run view` shows only the latest attempt's. A job that hit its `timeout-minutes` counts as canceled; `gh run view --job <job-id>` says which it was. Then:
 
-- A failure the change caused: reproduce it locally and fix it. When the fix changes only when or how long a test waits, not what it checks, name it under "Checked"; any other goes through up to five new rounds of [step 5](#5-review), the first with answers for the fix alone. Then fold the fix into its commit with `node <skills>/work-issue/scripts/squash.ts` (step 7) and run `node <skills>/work-issue/scripts/publish.ts` again.
+- A failure the change caused: reproduce it locally and fix it. When the fix changes only when or how long a test waits, not what it checks, name it under "Checked"; any other goes through up to five new rounds of [step 5](#5-review), the first with answers for the fix alone. Then fold the fix into its commit with `squash.ts` (step 7) and run `publish.ts` again.
 - A failure in a test the change doesn't touch: run that test locally. If it passes, the test is flaky: open or comment on an issue for it (step 9), rerun it, unless you push a fix anyway, with `gh run rerun <run-id> --failed` (the run's ID is in the check's URL), and run `node <skills>/work-issue/scripts/publish.ts` again to wait for it.
 - Stop when you have seen a pull request's CI red three times, reruns included: unlock the worktree (step 2), and put the failure under "Left", with `gh pr edit <pr> --body-file <body-file>`, and in the report. Build no part of the issue that needs this pull request; the others go on, without it as their base.
 
@@ -268,7 +268,7 @@ When a choice belongs to the maintainer (a behavior the issue leaves open, a loo
 
 - Resolve each file, `git add` it and run `git rebase --continue`. The rebase may stop again at a later commit; repeat until it finishes.
 - Run the tests of every file the conflict touched and of the files that import them, as in step 4, and measure the size again when the conflict touched shipped code.
-- Run the script that stopped again. It rebases, now with nothing to resolve, and runs the three checks that step 7 names. Run by hand what else the project's pre-commit hook checks in the files that the conflict touched.
+- Run the script that stopped again. It rebases, now with nothing to resolve, and runs the commands that you give it. Run by hand what else the project's pre-commit hook checks in the files that the conflict touched.
 - Under "Checked", name the files that conflicted and what each side kept, and update the measurements in the body that the conflict changed. When the two sides' behavior or rules can't both hold, it is a [question](#questions).
 
 ## Without an issue
