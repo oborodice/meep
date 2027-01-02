@@ -175,7 +175,7 @@ async function visit(state: State, screen: Screen, shared: Shared): Promise<void
       await resize(tab, size);
       for (const [title, measure] of Object.entries(MEASURES)) {
         if (measure === smallTargets && !screen.touch) continue;
-        findings.add(title, await measure(tab), `${name} ${size.width}`);
+        findings.add(title, await measure(tab), name, size.width);
       }
     }
     await saveSheet(device, pictures, join(folder, `${name}-${screen.name}.png`));

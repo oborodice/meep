@@ -79,7 +79,7 @@ The pictures of a phone are at 320 and 390px, in the light theme and in the dark
 
 Look at every picture of a phone. Where the page's viewport tag has no `initial-scale`, Chromium makes a page that is wider than the screen smaller to fit, so that its picture looks almost right: go by the printed line `The page is …px wider than the screen`. Of the wide ones, look at those that show what a phone doesn't, and at another only when the tour printed something at 768 or 1440px that the phone doesn't have.
 
-These, in [`look.ts`](scripts/look.ts), are each given a tab. Note the states and widths where each thing was found. The tour names three of them and says how many more there are: for the rest, run it again with only the states that you suspect.
+These, in [`look.ts`](scripts/look.ts), are each given a tab. Note the states and widths where each thing was found, which the tour prints in full:
 
 - **Targets under 44px** (`smallTargets`): the area that takes the press, found by trying the points around the middle of each control, so an area wider than the drawing counts. Where something around the control takes the press for it, such as a card around its text, the printed size is too small. Links with the class `link` within a sentence are left out.
 - **Text under something else** (`coveredText`): text that is still covered after scrolling it to the middle of the screen, and what covers it.
