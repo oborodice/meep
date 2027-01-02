@@ -6,6 +6,7 @@
   import type { IconDrawing } from "../ui/Icon.svelte";
   import IconButton from "../ui/IconButton.svelte";
   import ConfirmDialog from "../ui/ConfirmDialog.svelte";
+  import { formatNumber } from "../locale";
   import { memos } from "../memos/memos.svelte";
   import { route } from "../nav/route.svelte";
   import { ALL, categoryRoute } from "../nav/routes";
@@ -29,7 +30,9 @@
   const contents = $derived.by(() => {
     if (!memos.loaded || !memos.received) return "中のメモはゴミ箱に移動します。";
     const count = inCategory(memos.list, category.id, categories.ids).length;
-    return count > 0 ? `中のメモ${count}件はゴミ箱に移動します。` : "中のメモはありません。";
+    return count > 0
+      ? `中のメモ${formatNumber(count)}件はゴミ箱に移動します。`
+      : "中のメモはありません。";
   });
 
   // 開いているカテゴリを消したら、全てのメモに移る(履歴には積まず、戻るで消したカテゴリに戻らないように)。

@@ -24,6 +24,7 @@
 <script lang="ts">
   import { onDestroy, untrack } from "svelte";
   import { session } from "../auth/session.svelte";
+  import { formatNumber } from "../locale";
   import { rereadWhenReadable } from "../ui/reread.svelte";
   import WarningIcon from "../ui/WarningIcon.svelte";
   import LiveRegion, { NOTICE_BOX } from "../ui/LiveRegion.svelte";
@@ -163,7 +164,7 @@
         return {
           text:
             pending > 0
-              ? `未送信の変更が${pending}件あります。${STALE_AFTER_DAYS}日以上残っているものがあるため、通信の状態とサーバを確認してください。`
+              ? `未送信の変更が${formatNumber(pending)}件あります。${STALE_AFTER_DAYS}日以上残っているものがあるため、通信の状態とサーバを確認してください。`
               : `未送信の画像が、${STALE_AFTER_DAYS}日以上残っています。通信の状態とサーバを確認してください。`,
           urgent: true,
         };
@@ -171,7 +172,7 @@
         return {
           text:
             pending > 0
-              ? `オフラインです。未送信の変更${pending}件は、オンラインに復帰したら送信します。`
+              ? `オフラインです。未送信の変更${formatNumber(pending)}件は、オンラインに復帰したら送信します。`
               : "オフラインです。未送信の画像は、オンラインに復帰したら送信します。",
           urgent: false,
         };
@@ -179,7 +180,7 @@
         return {
           text:
             pending > 0
-              ? `未送信の変更が${pending}件あります。自動で再送信しています。`
+              ? `未送信の変更が${formatNumber(pending)}件あります。自動で再送信しています。`
               : "未送信の画像があります。自動で再送信しています。",
           urgent: false,
         };

@@ -95,6 +95,16 @@ it("つながっていて送れていないなら、送り直していると伝�
     .toHaveTextContent("未送信の変更が2件あります。自動で再送信しています。");
 });
 
+it.each([
+  ["長く残っていても", "stale", /^未送信の変更が1,234件あります。.*日以上/],
+  ["オフラインでも", "offline", /^オフラインです。未送信の変更1,234件は/],
+  ["送れていなくても", "failing", /^未送信の変更が1,234件あります。自動で/],
+] as const)("件数は、%s、桁区切りを付けて伝える", async (_, heldBy, message) => {
+  Object.assign(fakeSyncStatus, { pending: 1234, heldBy });
+  await render(SyncStatus);
+  await expect.element(notice).toMatchTextContent(message);
+});
+
 it("つながっていて送れているなら、送信待ちがあっても出さない(送っている途中で、すぐ終わるため)", async () => {
   fakeSyncStatus.pending = 2;
   await render(SyncStatus);

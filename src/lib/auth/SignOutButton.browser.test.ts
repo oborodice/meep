@@ -100,6 +100,11 @@ describe("送れていないものが残っているとき", () => {
       { images: true, drafts: 1 },
       "未送信の画像と、書きかけのメモが1件あります。サインアウトすると削除され、元に戻せません。",
     ],
+    [
+      "どちらの数も、桁区切りを付ける",
+      { count: 1234, drafts: 5678 },
+      "未送信の変更が1,234件、書きかけのメモが5,678件あります。サインアウトすると削除され、元に戻せません。",
+    ],
   ])("%s", async (_, left, message) => {
     vi.mocked(signOut).mockResolvedValueOnce(unsentOf(left));
     await render(SignOutButton);
