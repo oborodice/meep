@@ -21,10 +21,10 @@ import { exportsOf, readImports, type Import } from "../../audit/scripts/code/im
 import { readable } from "../../audit/scripts/code/tree.ts";
 
 const USAGE = `usage: node <skills>/audit-architecture/scripts/dependencies.ts
-Prints, from the imports of the code that isn't a test: what each folder imports, which files import
-each other in a circle, which packages each runtime uses, who uses what the shared folder exports,
-which files only one folder imports, and which files, exports and packages no code imports. The runtimes,
-the shared folder and the features are those that ${SETTINGS_FILE} names.`;
+Prints, from the imports of the code that isn't a test: what each folder imports, which
+packages each runtime uses, who uses what the shared folder exports, which files only one folder imports,
+and which files, exports and packages no code imports. The runtimes, the shared folder and the features
+are those that ${SETTINGS_FILE} names.`;
 
 // 並べるときのまとまり: features のフォルダの中は、その下のフォルダごと、ほかは2段目まで。直下のファイルは、その親のまとまり
 type FolderOf = (path: string) => string;
@@ -60,33 +60,6 @@ function folderLines(imports: readonly Import[], folderOf: FolderOf): string[] {
       return `  -> ${target}${typesOnly}: ${unique(edges.map(({ file }) => file)).join(", ")}`;
     }),
   ]);
-}
-
-// 輪になって読み込み合うファイル(型だけの import は、動かすときには消えるため除く)。
-// どのファイルについても、そこから自分に戻る一番短い道を探し、同じ輪は1度だけ出す
-function circles(imports: readonly Import[]): string[] {
-  const next = new Map<string, string[]>();
-  for (const { from, file, types } of imports)
-    if (file !== undefined && !types) next.set(from, [...(next.get(from) ?? []), file]);
-  const found = new Map<string, string>();
-  for (const start of next.keys()) {
-    const paths = [[start]];
-    const seen = new Set<string>();
-    for (const path of paths) {
-      const targets = next.get(path.at(-1)!) ?? [];
-      if (targets.includes(start)) {
-        const key = unique(path).join();
-        if (!found.has(key)) found.set(key, [...path, start].join(" -> "));
-        break;
-      }
-      for (const target of targets) {
-        if (seen.has(target)) continue;
-        seen.add(target);
-        paths.push([...path, target]);
-      }
-    }
-  }
-  return [...found.values()];
 }
 
 function packageLines(imports: readonly Import[]): string[] {
@@ -209,7 +182,6 @@ function printDependencies(shell: Shell, readFile: ReadFile, settings: Settings)
   );
 
   section("What each folder imports from others", folderLines(imports, folderOf));
-  section("Files that import each other in a circle", circles(imports));
   section(
     "Folders with a single file",
     groupBy(files, dirname)

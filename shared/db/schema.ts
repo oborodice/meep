@@ -1,4 +1,4 @@
-import type { DBSchema } from "idb";
+import type { DBSchema, IDBPObjectStore, StoreNames } from "idb";
 import type { MemoField } from "../api";
 import type { Category } from "../category";
 import type { ImageKind, MemoImage } from "../image";
@@ -113,6 +113,13 @@ type UnsavedKey = `unsaved:${string}`;
 
 export function unsavedKey(id: string): UnsavedKey {
   return `unsaved:${id}`;
+}
+
+export function dropUnsaved<T extends StoreNames<MeepDB>[]>(
+  meta: IDBPObjectStore<MeepDB, T, "meta", "readwrite">,
+  id: string,
+): Promise<void> {
+  return meta.delete(unsavedKey(id));
 }
 
 export const unsavedKeys = () => IDBKeyRange.bound(unsavedKey(""), unsavedKey("\uffff"));

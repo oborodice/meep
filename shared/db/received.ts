@@ -6,6 +6,7 @@ import type { Memo } from "../memo";
 import { connection, untilDone } from "./connection";
 import { dropRemovedImages } from "./images";
 import {
+  dropUnsaved,
   unsavedKey,
   unsavedKeys,
   type MeepDB,
@@ -13,7 +14,6 @@ import {
   type SyncedStore,
   type Unsaved,
 } from "./schema";
-import { dropUnsaved } from "./unsaved";
 
 // 受け取った変更のうち、端末に反映したもの
 export type AppliedChanges<T = Memo> = { saved: T[]; deleted: string[] };

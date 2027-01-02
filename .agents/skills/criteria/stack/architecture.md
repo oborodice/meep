@@ -3,6 +3,7 @@
 ## Which part depends on which
 
 - **A1** (Oxlint): No file loses a rule because a later entry in `.oxlintrc.json` replaces an earlier one that sets the same rule for the same file.
+- **A4** (Oxlint): `import/no-cycle` names the circles, also through a component. With `ignoreTypes` it leaves out those through `import type`, which is gone when the code runs. Two kinds of import it doesn't follow: a dynamic `import()`, and `import { type … }` with types alone, which still loads the file where TypeScript's `verbatimModuleSyntax` is on. Take each of these imports, and see whether the file that it loads leads back to the file that holds the import.
 
 ## Packages: adding, raising and removing them
 

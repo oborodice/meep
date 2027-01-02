@@ -2,7 +2,7 @@ import type { Category } from "../category";
 import { connection, getByIds } from "./connection";
 import { settleWrite, writeWithOutbox } from "./outbox";
 import { assertReceived } from "./received";
-import { dropUnsaved } from "./unsaved";
+import { dropUnsaved } from "./schema";
 
 export function getCategoriesByIds(ids: readonly string[]): Promise<Category[]> {
   return getByIds("categories", ids);

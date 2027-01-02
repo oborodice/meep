@@ -2,6 +2,16 @@
 // 同じ規則が2つの files に合うと、後の指定が前の指定を丸ごと置き換える
 {
   "$schema": "./node_modules/oxlint/configuration_schema.json",
+  // 前の3つは、書かなければ付く既定のもの。足すときは、最後の指定(テスト)の plugins にも足す(欠けると、そこに vitest の既定の規則が全て付く)
+  "plugins": ["unicorn", "typescript", "oxc", "import"],
+  "rules": {
+    // 輪になって読み込み合うファイルを止める。読み込む順によって、まだ入っていない値を読みうるため。import type だけの輪は、動かすときに消えるため許す。
+    // 見つけない輪は、動的な import() を通るものと、import { type … } を通るもの(型だけに見えるが、ファイルの読み込みは残る)
+    "import/no-cycle": ["error", { "ignoreTypes": true }],
+    // import を足すと付く既定の規則。読み込む名前があるかは、型の確認が見る
+    "import/default": "off",
+    "import/namespace": "off"
+  },
   "overrides": [
     {
       "files": ["src/**", "sw/**", "shared/**"],
@@ -251,8 +261,8 @@
     // テストは、偽物に差し替えたり、ほかの版のふりをしたりするため、じかに触ってよい
     {
       "files": ["**/*.test.ts", "**/test/**"],
-      // 指定すると既定のもの(前の3つ)が外れるため、合わせて書く
-      "plugins": ["unicorn", "typescript", "oxc", "vitest"],
+      // 指定すると上の plugins が外れるため、合わせて書く
+      "plugins": ["unicorn", "typescript", "oxc", "import", "vitest"],
       "rules": {
         "no-restricted-globals": "off",
         "no-restricted-imports": "off",

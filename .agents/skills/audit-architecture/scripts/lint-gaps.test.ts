@@ -81,6 +81,28 @@ it("スキルを .claude/skills/ のリンクから読み込めば lint を通�
   );
 });
 
+it("輪を止める規則があっても、書いたファイルどうしの輪は、止められた import に数えない", () => {
+  const { shell, readFile } = repository({
+    ".oxlintrc.json": JSON.stringify({
+      plugins: ["import"],
+      rules: { "import/no-cycle": "error" },
+      overrides: [refuse(["b/**"], "/a/")],
+    }),
+    "package.json": "{}",
+    "a/a.ts": "",
+    "b/b.ts": "",
+  });
+  expect(main([], { ...shell, attempt: realShell.attempt }, readFile, settings)).toBe(0);
+  expect(printed()).toEqual([
+    "a/",
+    "  passes: a/, b/, node:fs",
+    "  passes only as: (none)",
+    "b/",
+    "  passes: b/, node:fs",
+    "  passes only as: /a",
+  ]);
+});
+
 it("設定がなければ、フォルダの中のものを1つずつは試さない", () => {
   const { shell, readFile } = repository(FILES);
   expect(main([], { ...shell, attempt: realShell.attempt }, readFile, () => ({}))).toBe(0);

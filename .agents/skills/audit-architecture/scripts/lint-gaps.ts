@@ -29,7 +29,8 @@ and for a new one in each folder, into a temporary folder, and runs oxlint there
 A folder stands for the new file in it and for all of its files that aren't named elsewhere. Under it:
 - "passes": what lint refuses in no spelling
 - "passes only as": the spellings that pass while lint refuses another of the same thing; / is the root
-Lint refuses the rest. It never sees import("…") in a type.`;
+Lint refuses the rest. It never sees import("…") in a type. That a rule stops circles isn't counted:
+only the files written here form them.`;
 
 const CONFIG = ".oxlintrc.json";
 // .oxlintrc.json のどの指定も、名前を挙げていないファイル
@@ -95,6 +96,7 @@ function sourceOf(from: string, spellings: readonly string[]): string {
 }
 
 interface Diagnostic {
+  code: string;
   filename: string;
   labels: { span: { line: number } }[];
 }
@@ -112,9 +114,10 @@ function refusedLines(shell: Shell, config: string, sources: Map<string, string>
     if (!output.startsWith("{"))
       throw new Error(`oxlint didn't run: ${output || "it was stopped"}`);
     const { diagnostics } = JSON.parse(output) as { diagnostics: Diagnostic[] };
-    // どの規則が止めても、止めたことに変わりはない
+    // どの規則が止めても、止めたことに変わりはない。輪だけは除く: ここで書いたファイルどうしが輪になるだけで、本物の import は輪にならないため
+    const refusals = diagnostics.filter(({ code }) => code !== "import(no-cycle)");
     return new Set(
-      diagnostics.flatMap(({ filename, labels }) =>
+      refusals.flatMap(({ filename, labels }) =>
         labels.map(({ span }) => `${filename}:${span.line}`),
       ),
     );
