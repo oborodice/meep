@@ -10,7 +10,7 @@ Only agents and other skills read this page. A person starts the skill for the w
 
 This skill takes as given that the project uses **Svelte, TypeScript, Vite, Cloudflare and npm**. Without one of these, it isn't made for the project.
 
-What is about **Vitest, Playwright or Oxlint** names that tool, and is left out where the project uses another one. A script that needs one then only says that the project doesn't use it. What the script would have found out, look into yourself.
+What is about **Vitest, Playwright or Oxlint** names that tool, and is left out where the project uses another one. A script that needs one stops there or leaves that part out, and says so. What it would have found out, look into yourself.
 
 It adds to skills that work in any project. They look for a folder `parts/` in the skills beside them, and read what is there together with their own pages, so nobody has to name this one. Installed alone, it is only a box of tools: its criteria can be read, but nothing joins them with others or asks them of a change, and some say only what a tool adds to a rule that stands elsewhere under the same number.
 

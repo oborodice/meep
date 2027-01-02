@@ -101,8 +101,8 @@ From T43 on, files named without another word are where most of the code that th
 - **T83** (Meep): `scripts/deploy.ts` and `scripts/update.ts`.
 - **T84** (Meep): The other files of `scripts/`, and those of `.agents/project/*/scripts/`.
 - **T85** (Meep): `.agents/skills/work-issue/scripts/`: what it refuses to touch (a locked worktree, uncommitted changes, someone else's commits), and what it reports when CI didn't pass. `.agents/skills/review-pr/scripts/`: that no heading goes unanswered, and that no item without a mark for the audits is left out without a word. `.agents/skills/merge-pr/scripts/`: that nothing is merged but the approved content, after CI passed on it together with the present default branch, and that the last line says what came of it. `.agents/skills/work-milestone/scripts/`: that nothing that happened between two runs goes unsaid, also after a failure.
-- **T86** (Meep): `.agents/skills/*/scripts/` of the audits: a function that makes something fail does so, and a script that finds nothing because it couldn't look says that instead.
-- **T87** (Meep): `tests/`, `scripts/run-directly.test.ts`, `.agents/skills/run-directly.test.ts` and `.agents/skills/skills.test.ts`.
+- **T86** (Meep): `.agents/skills/*/scripts/` of the audits, and `.agents/stacks/*/scripts/`: a function that makes something fail does so, and a script that finds nothing because it couldn't look says that instead.
+- **T87** (Meep): `tests/`, `scripts/run-directly.test.ts`, `.agents/sides.test.ts` and the tests directly in `.agents/skills/`.
 
 ### Everywhere
 

@@ -37,7 +37,7 @@
 
 ## The audit skills
 
-`.agents/skills/audit/` and each `audit-<viewpoint>/` beside it. Every change to one of them, to the criteria, or to something in the app that an item names. Look at every specialist for each of these, this one included.
+`.agents/skills/audit/`, each `audit-<viewpoint>/` beside it, and what goes with them in `.agents/stacks/*/parts/`. Every change to one of them, to the criteria, or to something in the app that an item names. Look at every specialist for each of these, this one included.
 
 - **W84** (Meep): Every item can still be met or broken by the app. None asks for something that was removed or decided otherwise in `docs/`.
 - **W85** (Meep): [audit: needs all that changed since the last audit] What the app has gained since the criteria were last changed is covered.

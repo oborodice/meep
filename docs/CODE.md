@@ -50,7 +50,7 @@ Built file names differ between builds, so a few bytes of difference is noise. G
 ## Scripts
 
 - What runs the same way every time, such as commands in a fixed order, is a script. [Where code goes](ARCHITECTURE.md#where-code-goes) says which folder it goes in.
-- It is TypeScript run with `node`, so the type check, lint and format cover it. The scripts of the skills have the same form, with parts of their own in `.agents/skills/working-rules/scripts/` in place of those in `scripts/`. `audit-sync` and the scripts in `.agents/project/` belong to this project and use those in `scripts/`.
+- It is TypeScript run with `node`, so the type check, lint and format cover it. The scripts of the skills have the same form, with parts of their own, in `.agents/skills/working-rules/scripts/` and `.agents/stacks/*/scripts/`, in place of those in `scripts/`. `audit-sync` and the scripts in `.agents/project/` belong to this project and use those in `scripts/`.
 - Its entry is an exported `main` (a module that only other scripts import has none):
   - It takes the argument list, a `Shell` (`scripts/shell.ts`) for the commands it runs and anything else it needs from outside, and returns the exit code instead of exiting.
   - It reads the arguments with `readArgs` (`scripts/args.ts`), and prints why it stopped with `printFailure` (`scripts/failure.ts`).

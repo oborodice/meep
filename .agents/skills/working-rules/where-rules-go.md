@@ -22,8 +22,12 @@ When a bug turns up that a rule would have prevented, add the rule where all thr
 
 - An item says what has to hold, and links to `docs/` for what stands there. A new rule in `docs/` gets its item, or a place in one, in the same pull request.
 - Its number is one that no item has had, since old records name those that are gone.
-- Each viewpoint has a file of its name. Where a viewpoint is divided into up to three, an item goes in the first of these that fits, with the name in round brackets after its number:
-  - `<viewpoint>.md`, without a name: it would be right word for word in any project.
+- Each viewpoint has a file of its name. Where a viewpoint is divided into up to three, an item goes in the first of these that fits, with what it is about in round brackets after its number:
+  - `<viewpoint>.md`: it would be right word for word in any project, or wherever there is what its mark names. Without a mark, it holds everywhere.
+    - A mark names a standard technology that many projects have, such as browsers, HTML, CSS, HTTP or SQL, or GitHub, which these skills need anyway. The item holds only where the project has it, and the mark names only what the item needs. What GitHub brings along, such as Dependabot, counts as GitHub.
+    - A product, a tool or a programming language, such as Svelte, Tailwind or TypeScript, is no mark. What is about a language goes with the stack that uses it. In a general item it is only ever one example among several.
+    - Where only a part of an item needs such a technology, that part follows the item in the same file, as a line indented by two spaces that begins with its mark: `- (browsers): …`.
+    - Brackets that hold only names of such technologies are a mark. Any others, which some items of `security` have, say where the item comes from or what it is about.
   - `parts/criteria/<viewpoint>.md` in the skill of a [stack](#the-two-sides), with the tool's name: it would be right in a project with the same tools. What needs components goes with their framework.
   - `.agents/project/criteria/<viewpoint>.md`, with the project's name: the rest, such as what asks to keep to a choice that `docs/` states.
 - A viewpoint that only the project has isn't divided: all its items stand in its file in `.agents/project/criteria/`, without the name.
@@ -64,12 +68,14 @@ That breaking a rule costs little is no such reason: it makes the finding a low 
 
 ### The two sides
 
-A skill for any project and the skill of a stack, which is for projects with the same few tools, don't depend on each other, in neither direction: each works where only its own side is installed.
+A skill for any project and the skill of a stack, which is for projects with the same few tools, don't depend on each other in either direction: each works where only its own side is installed.
 
 - **Nothing points across**: no file imports, runs, links to or names one of the other side. Skills of the same side may rely on each other.
 - **A script and the text on it stand on the same side.**
 - **What both need and is small is held by both**, equal but for the folders that it imports from. Its test stands on the general side.
-- **What the skill of a stack adds stands in its folder `parts/`**, which has the form of `.agents/project/`: the items in `parts/criteria/<viewpoint>.md`, and in `parts/<skill>.md` and `parts/<skill>/<page>.md` what is read with that skill or its page. `find-parts.ts` looks for such a folder wherever skills are installed, and `what-to-read.ts` puts the items in with the others and names the pages. So the general side works with any stack, or with none.
+- **What the skill of a stack adds stands in its folder `parts/`**, which has the form of `.agents/project/`: the items in `parts/criteria/<viewpoint>.md`, and in `parts/<skill>.md` and `parts/<skill>/<page>.md` what is read with that skill or its page. So the general side works with any stack, or with none.
+  - `what-to-read.ts` puts the items in with the others, and names the pages that go with `work-issue`, `review-pr`, `audit` and the audit skills, so there are none for other skills.
+  - `find-parts.ts` looks for such a folder in the skills beside its own, in `stacks/` beside them, in the project's `.agents/skills/` and `.claude/skills/`, and in the plugins of the same marketplace. It doesn't find a skill installed for the whole computer from one installed in a project.
 - **A general page names no product as what a project has**, only as one example among several.
 
 ## What each skill holds

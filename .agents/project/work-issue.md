@@ -21,7 +21,7 @@ The main checkout may be running `npm run dev`. The file with secrets that the w
 
 - Check each new test, and each whose expected result you changed, with `break-check`, as [Checking that a test catches a break](../../docs/TESTING.md#checking-that-a-test-catches-a-break) and its `--help` describe. For several breaks, write the list file to your scratchpad folder.
 - [Other checks](../../docs/TESTING.md#other-checks) says how to reproduce a flaky failure, and what to check after a change to what the page loads.
-- Run the tests with `npx vitest run <file>…`. Name the Node.js tests (projects `unit`, `unit-svelte` and `device`) among them when they import what changed. Read the Errors line as well as Tests. Name the skills' own tests by their `.agents/skills/` path: Vitest doesn't follow the `.claude/skills/` symlink and finds no tests there.
+- Run the tests with `npx vitest run <file>…`. Name the Node.js tests (projects `unit`, `unit-svelte` and `device`) among them when they import what changed. Read the Errors line as well as Tests. Name the skills' own tests by their path in `.agents/skills/` or `.agents/stacks/`: Vitest doesn't follow the `.claude/skills/` symlink and finds no tests there.
 - CI logs give a test's time only when it exceeds 300 ms.
 - Before adding a package, or when the change ships more code, run the scripts that the project's part of A70 in the criteria on architecture (`what-to-read.ts` prints it with the item) and [App size](../../docs/CODE.md#app-size) name, and put what they print under "Decisions" and "Checked". After a conflict in shipped code, run `bundle-size.ts` again.
 - Left to CI are the full suite (`npm test`) and whole projects such as `--project browser`. The installed PWA is another thing that you can't check.
