@@ -1,4 +1,5 @@
 import { afterAll, beforeAll, beforeEach, expect, it, onTestFinished, vi } from "vitest";
+import { inTime } from "#shared/time-limit";
 import { openTab } from "../../../project/audit/scripts/app.ts";
 import { openSmallPage } from "../../../project/audit/scripts/test/small-page.ts";
 import {
@@ -40,28 +41,45 @@ it.each([
   expect(await request()).toBe(200);
 });
 
+// CI で、ここのどこかが終わらないことがあった。テストの時間切れ(vitest.config.ts)は、どこで止まったかを言わないため、
+// それより先に落とす。CPU が4つの PC で、8つのプロセスに CPU を使わせて測ると、全ての手順を合わせて、一番遅くて45ミリ秒だった(2027-01-02)
+const STEP_LIMIT_MS = 10_000;
+
+// 終わらなければ、name の所で止まったと言って落とす
+const step = <T>(name: string, work: Promise<T>) =>
+  inTime(work, STEP_LIMIT_MS, () => {
+    throw new Error(`Stuck while ${name}`);
+  });
+
 it.each([
   ["1種類だけを頼めば、ほかは残る", "indexeddb", { cookies: 1, local: 1, databases: 0, caches: 1 }],
   ["全てを頼めば、何も残らない", "all", { cookies: 0, local: 0, databases: 0, caches: 0 }],
 ] as const)("端末のデータを消す。%s", async (_, kind, left) => {
-  await page.tab.evaluate(async () => {
+  const { tab } = page;
+  const setValues = () => {
     document.cookie = "a=1";
     localStorage.setItem("a", "1");
-    await caches.open("a");
-    await new Promise<void>((resolve) => {
+  };
+  const openCache = async () => void (await caches.open("a"));
+  const openDatabase = () =>
+    new Promise<void>((resolve, reject) => {
       const opening = indexedDB.open("a");
       opening.addEventListener("success", () => resolve(opening.result.close()));
+      opening.addEventListener("error", () => reject(opening.error));
+      opening.addEventListener("blocked", () => reject(new Error("The database is still open")));
     });
-  });
-  await clearStorage(page.tab, kind);
-  expect(
-    await page.tab.evaluate(async () => ({
-      cookies: document.cookie ? 1 : 0,
-      local: localStorage.length,
-      databases: (await indexedDB.databases()).length,
-      caches: (await caches.keys()).length,
-    })),
-  ).toEqual(left);
+  await step("setting the cookie and localStorage", tab.evaluate(setValues));
+  await step("opening the cache", tab.evaluate(openCache));
+  await step("opening the database", tab.evaluate(openDatabase));
+  await step("clearing the storage", clearStorage(tab, kind));
+  const values = () => ({ cookies: document.cookie ? 1 : 0, local: localStorage.length });
+  const countDatabases = async () => (await indexedDB.databases()).length;
+  const countCaches = async () => (await caches.keys()).length;
+  expect({
+    ...(await step("reading the cookie and localStorage", tab.evaluate(values))),
+    databases: await step("listing the databases", tab.evaluate(countDatabases)),
+    caches: await step("listing the caches", tab.evaluate(countCaches)),
+  }).toEqual(left);
 });
 
 // 忙しい PC で、動いているタブが遅れるだけでは、届かない長さ
