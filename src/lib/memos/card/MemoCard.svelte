@@ -10,11 +10,12 @@
   import AttachStatus, { attachedMessage } from "../../images/attach/AttachStatus.svelte";
   import { onImagePaste } from "../../images/attach/paste";
   import { DROP_OUTLINE, DropZone } from "../../images/attach/drop.svelte";
+  import LoadingMark from "../../images/viewer/LoadingMark.svelte";
   import { tellNotAttached } from "../../images/attach/NotAttached.svelte";
   import { closeCardAttachments, isCardSelected, openCardAttachments } from "./card-attachments";
   import { CardFocus } from "./card-focus.svelte";
   import CardBody, { CARD_BODY, CARD_FRAME } from "./CardBody.svelte";
-  import CardThumbnails from "./CardThumbnails.svelte";
+  import CardThumbnails, { THUMBNAIL_SLOTS } from "./CardThumbnails.svelte";
   import { LinkBubble } from "./link/link-bubble.svelte";
   import OpenLinkBubble from "./link/OpenLinkBubble.svelte";
   import MemoTimes from "./MemoTimes.svelte";
@@ -292,6 +293,13 @@
                 focus.leave();
               }}
             />
+          {:else if memo.images.length >= THUMBNAIL_SLOTS}
+            <!-- 選んでいないのにこの行を出しているのは、添付している途中だけ。画像の枠を空けられず、枠の回る印が出ないカードでは、ここに出す
+                 (画像に重ねると、「+N」の文字が読めなくなるため)。場所は取らず、行の高さを変えない。すぐ付くときに、出しては消えないよう、長くかかっているときだけ出す(LoadingMark)。
+                 添付していることは AttachStatus が読み上げるため、印の文は読み上げに出さない -->
+            <div class="relative" aria-hidden="true">
+              <LoadingMark loading disc={false} />
+            </div>
           {/if}
         </div>
         {#if focus.selected}

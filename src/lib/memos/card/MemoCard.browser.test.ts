@@ -1,3 +1,4 @@
+import { flushSync } from "svelte";
 import { beforeEach, describe, expect, it, onTestFinished, vi } from "vitest";
 import { page, userEvent } from "vitest/browser";
 import { render } from "vitest-browser-svelte";
@@ -6,6 +7,9 @@ import { MAX_BODY_LENGTH, type Memo } from "#shared/memo";
 import { spokenLengthLabel } from "../../ui/length-label";
 import { MAX_IMAGES } from "#shared/image";
 import { memo as makeMemo, memoImage } from "#shared/test/memo";
+import { useFakeTimeouts } from "#shared/test/fake-timeouts";
+import { LOADING_DELAY_MS } from "../../images/viewer/LoadingMark.svelte";
+import { THUMBNAIL_SLOTS } from "./CardThumbnails.svelte";
 import { resizeImage, UnreadableImageError, type ResizedImage } from "../../images/resize";
 import { nextFrame } from "../../../test/frame";
 import { gate } from "../../../test/gate";
@@ -13,12 +17,13 @@ import { imageFile, nameOf, resized } from "../../../test/images";
 import { commitComposition, startComposing } from "../../../test/ime";
 import { lines } from "../../../test/lines";
 import { spacing } from "../../../test/spacing";
+import { centerOf } from "../../../test/point";
 import { overlaps } from "../../../test/overlaps";
 import { pressArea } from "../../../test/press-area";
 import { emulateMedia } from "../../../test/chromium";
 import { DEFAULT_SIZE, NARROWEST_WIDE, WIDEST_NARROW, setViewport } from "../../../test/viewport";
 import { paste } from "../../../test/paste";
-import { spinner } from "../../../test/placement";
+import { spinner, spinners } from "../../../test/placement";
 import { pickFiles } from "../../../test/pick-files";
 import { drag, dropFiles, dropOutlined } from "../../../test/drop";
 import MemoCard from "./MemoCard.svelte";
@@ -942,6 +947,82 @@ describe("画像を付ける・外す", () => {
     finish(resized("a"));
     await expect.poll(() => memos.addImages).toHaveBeenCalledOnce();
     await expect.element(attachButton).not.toBeInTheDocument();
+  });
+
+  describe("縮めている途中に、「画像を添付」の横に出す回る印", () => {
+    // 画像の枠の外に出している、回る印
+    const marks = () =>
+      spinners(page.getByRole("article").element()).filter((mark) => !mark.closest("ul"));
+    const cardHeight = () => page.getByRole("article").element().getBoundingClientRect().height;
+    const pass = (ms: number) => {
+      vi.advanceTimersByTime(ms);
+      flushSync();
+    };
+    // 選んだカードで、縮め始めた所
+    async function startAttaching(count: number) {
+      const { promise, resolve } = heldImage();
+      vi.mocked(resizeImage).mockReturnValueOnce(promise);
+      await shown("本文", { images: Array.from({ length: count }, (_, i) => memoImage(`i${i}`)) });
+      await userEvent.click(input);
+      await userEvent.upload(fileInput, [imageFile("a")]);
+      await expect.poll(attachingShown).toBe(true);
+      return { finish: () => resolve(resized("a")) };
+    }
+
+    it.each([
+      ["ちょうど枠の数", THUMBNAIL_SLOTS],
+      ["「+N」を出す数", THUMBNAIL_SLOTS + 1],
+    ])(
+      "画像が%sなら、離れてしばらくすると、「画像を添付」の右に回る印を出し、付け終えたら消す。カードの高さは変えず、印の文は読み上げに出さない",
+      async (_, count) => {
+        const { finish } = await startAttaching(count);
+        useFakeTimeouts();
+        await leave();
+        const before = cardHeight();
+        pass(LOADING_DELAY_MS - 1);
+        expect(marks()).toEqual([]);
+        pass(1);
+        expect(marks()).toHaveLength(1);
+        const button = attachButton.element().getBoundingClientRect();
+        const { x, y } = centerOf(marks()[0]);
+        expect(x).toBeGreaterThan(button.right);
+        expect(x).toBeLessThan(button.right + 2 * button.width);
+        expect(y).toBeCloseTo(centerOf(attachButton.element()).y, 0);
+        expect(cardHeight()).toBe(before);
+        // 画像の枠の回る印と同じく、文字の色で出す(丸に載せた白い印は、絵の上のためのもの)
+        expect(getComputedStyle(marks()[0]).color).toBe(
+          getComputedStyle(page.getByRole("article").element()).color,
+        );
+        expect(getComputedStyle(marks()[0].parentElement!).backgroundColor).toBe(
+          "rgba(0, 0, 0, 0)",
+        );
+        // 添付していることを伝える AttachStatus の囲みだけが、読み上げに出ている
+        expect(
+          page.getByText("画像を読み込んでいます…").element().closest("[aria-hidden]"),
+        ).not.toBeNull();
+
+        vi.useRealTimers();
+        finish();
+        await expect.poll(marks).toEqual([]);
+      },
+    );
+
+    it("選んでいる間は、画像の枠に印が出るため、ボタンの横には出さない", async () => {
+      // 出していれば、その時点から待ち始めるため、縮め始める前に時計を偽にする
+      useFakeTimeouts();
+      await startAttaching(THUMBNAIL_SLOTS + 1);
+      pass(LOADING_DELAY_MS);
+      expect(marks()).toEqual([]);
+    });
+
+    it("画像が枠の数より少なければ、離れても画像の枠に印が出るため、ボタンの横には出さない", async () => {
+      await startAttaching(THUMBNAIL_SLOTS - 1);
+      useFakeTimeouts();
+      await leave();
+      pass(LOADING_DELAY_MS);
+      expect(attachingShown()).toBe(true);
+      expect(marks()).toEqual([]);
+    });
   });
 
   it("キーボードで「画像を添付」を押して選んでも、縮めている間に離れた扱いにしない(本文が空でも消さずに、付け足す)", async () => {

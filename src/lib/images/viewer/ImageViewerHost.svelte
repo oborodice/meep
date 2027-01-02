@@ -1,6 +1,7 @@
 <script lang="ts">
   import { onDestroy } from "svelte";
   import { announce } from "../../ui/Announcer.svelte";
+  import LoadingMark from "./LoadingMark.svelte";
   import { viewer } from "./viewer.svelte";
 
   // これが消えるとき(サインイン画面に切り替わった等)は、閉じたことにする(戻ったときに、勝手に開き直さないように)
@@ -27,7 +28,13 @@
   });
 </script>
 
-{#if viewer.current && ImageViewer}
+<!-- 読み込みが長くかかれば、絵が出る画面の真ん中に、待っている印を出す(押したことが分かるように)。印のほかは後ろのページのままで、押しも後ろに届く。
+     読み上げの囲みは、読み込む前から置いておく(LiveRegion)。読み込めた後は、もう出すことがない -->
+{#if !ImageViewer}
+  <div class="pointer-events-none fixed inset-0">
+    <LoadingMark loading={viewer.current !== null} />
+  </div>
+{:else if viewer.current}
   {const { items, start } = $derived(viewer.current)}
   <ImageViewer {items} {start} onclose={viewer.close} />
 {/if}
