@@ -5,7 +5,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { WRONG_ARGS } from "../../working-rules/scripts/args.ts";
 import { check, CI, listed, PASSED, UNNAMED_CI } from "../../working-rules/scripts/test/checks.ts";
 import { fakeShell } from "../../working-rules/scripts/test/fake-shell.ts";
-import { GIVE_UP_TRIES, main } from "./watch.ts";
+import { GIVE_UP_TRIES, main, RATE_LIMIT_TRIES } from "./watch.ts";
 
 const API = "gh api repos/{owner}/{repo}/";
 const SITE = "https://github.com/owner/repo";
@@ -63,6 +63,13 @@ const CHECKS = `${API}commits/${HEAD}/check-runs`;
 const failed = listed(check(1, "static"), check(2, "test", "failure"));
 const running = listed(check(1, "static"), check(2, "test", null));
 
+// gh 2.89.0 の言葉。2つ目は、サインインしていないとき
+const SIGN_IN_REFUSALS = [
+  "gh: Bad credentials (HTTP 401)",
+  "To get started with GitHub CLI, please run:  gh auth login",
+];
+const SIGN_IN_AGAIN = expect.stringMatching(/working one.* start the watch again/);
+
 // GitHub の答え。配列なら、見るたびに次のもの
 interface GitHub {
   newest?: string;
@@ -92,7 +99,7 @@ describe("main", () => {
   // 1度動かす。何も起きないまま待ち続ければ、3度目の間で止める
   async function run(
     github: GitHub,
-    { args = ["7"], fails = [] as string[], pauses = 3, ci = CI } = {},
+    { args = ["7"], fails = [] as string[], pauses = 3, ci = CI, refusals = [] as string[] } = {},
   ) {
     printed = [];
     errors = [];
@@ -107,6 +114,14 @@ describe("main", () => {
       [`${API}pulls`]: github.pulls ?? "",
       ...github.checks,
     });
+    // 決めた分だけ、どの gh も、その言葉で断る
+    const left = [...refusals];
+    const { read } = shell;
+    shell.read = (command, ...rest) => {
+      const refusal = command === "gh" ? left.shift() : undefined;
+      if (refusal !== undefined) throw new Error(`Command failed: gh api\n${refusal}`);
+      return read(command, ...rest);
+    };
     let paused = 0;
     const code = await main(
       args,
@@ -178,6 +193,19 @@ describe("main", () => {
         expect(printed[0]).toContain("First run.");
       },
     );
+  });
+
+  it("初めてでも、サインインを断られたら、することを出して終わる", async () => {
+    const { code, paused } = await run({}, { refusals: [SIGN_IN_REFUSALS[0]!] });
+    expect({ code, paused }).toEqual({ code: 1, paused: 0 });
+    expect(errors.at(-1)).toEqual(SIGN_IN_AGAIN);
+  });
+
+  it("gh がホストを知らないだけなら、サインインのことは言わない", async () => {
+    const refusal =
+      "none of the git remotes configured for this repository point to a known GitHub host. To tell gh about a new GitHub host, please use `gh auth login`";
+    const { code } = await run({}, { refusals: [refusal] });
+    expect({ code, errors }).toEqual({ code: 1, errors: [expect.stringContaining(refusal)] });
   });
 
   describe("2度目からは", () => {
@@ -465,6 +493,49 @@ describe("main", () => {
       });
       await run(github);
       expect(printed).toHaveLength(1);
+    });
+
+    it.each(SIGN_IN_REFUSALS)(
+      "サインインを断られたら(%s)、待たずに、することを出して終わり、起きたことは次に出す",
+      async (refusal) => {
+        const github = { members: listed(member(1)), issues: listed(issue(3)) };
+        const { code, paused } = await run(github, { refusals: [refusal] });
+        expect({ code, paused, printed }).toEqual({ code: 1, paused: 0, printed: [] });
+        expect(errors).toEqual([expect.stringContaining(refusal), SIGN_IN_AGAIN]);
+        await run(github);
+        expect(printed).toHaveLength(1);
+      },
+    );
+
+    it("待っている間にサインインを断られても、そこで終わる", async () => {
+      const refusals = ["error connecting to api.github.com", SIGN_IN_REFUSALS[0]!];
+      const { code, paused } = await run({}, { refusals });
+      expect({ code, paused }).toEqual({ code: 1, paused: 1 });
+      expect(errors.at(-1)).toEqual(SIGN_IN_AGAIN);
+    });
+
+    it.each([
+      "gh: API rate limit exceeded for user ID 1. (HTTP 403)",
+      "gh: You have exceeded a secondary rate limit. Please wait a few minutes before you try again. (HTTP 429)",
+    ])("上限に達したら(%s)、戻るまで長く待ってから終わる", async (refusal) => {
+      const refusals = Array<string>(RATE_LIMIT_TRIES).fill(refusal);
+      const { code, paused } = await run({}, { refusals, pauses: RATE_LIMIT_TRIES });
+      expect({ code, paused }).toEqual({ code: 1, paused: RATE_LIMIT_TRIES - 1 });
+      expect(errors).toEqual(Array(2).fill(expect.stringContaining(refusal)));
+    });
+
+    it("上限で長く待った後に、ほかのわけで読めなくなったら、そこで終わる", async () => {
+      const limited = Array<string>(GIVE_UP_TRIES).fill("gh: API rate limit exceeded (HTTP 403)");
+      const refusals = [...limited, "error connecting to api.github.com"];
+      const { code, paused } = await run({}, { refusals, pauses: RATE_LIMIT_TRIES });
+      expect({ code, paused }).toEqual({ code: 1, paused: GIVE_UP_TRIES });
+    });
+
+    it("上限でない 403 は、長くは待たない", async () => {
+      const refusal = "gh: Resource not accessible by integration (HTTP 403)";
+      const refusals = Array<string>(GIVE_UP_TRIES).fill(refusal);
+      const { code, paused } = await run({}, { refusals, pauses: RATE_LIMIT_TRIES });
+      expect({ code, paused }).toEqual({ code: 1, paused: GIVE_UP_TRIES - 1 });
     });
 
     it("読めないことが、間をあけて決めた回数に届いても、待ち続ける", async () => {

@@ -4,7 +4,7 @@ import { existsSync, readFileSync, renameSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 import { setTimeout } from "node:timers/promises";
 import { readArgs, showUsage } from "../../working-rules/scripts/args.ts";
-import { printFailure } from "../../working-rules/scripts/failure.ts";
+import { failureText, printFailure } from "../../working-rules/scripts/failure.ts";
 import { readList } from "../../working-rules/scripts/github-list.ts";
 import { realShell, type Shell } from "../../working-rules/scripts/shell.ts";
 import {
@@ -28,12 +28,24 @@ then also prints what happened in between. It notices
 - an issue that joined or left the milestone, when one is given
 What it has seen is in watch-<milestone or "all">.json in the git folder, so only one session at a time can watch
 with the same argument. Without that file, it prints what it takes as known, and ends, at once also when GitHub
-can't be read. Later runs then say so once and try again, and end with the reason after more than an hour.`;
+can't be read. Later runs then say so once and try again. They end with the reason and exit code 1: at once when
+GitHub refuses the sign-in, after more than an hour at the rate limit, and after about 10 minutes otherwise.`;
 
 // 1回に送るのは、4件と、checks の通っていない(必須の checks の名前がわからなければ、どの)開いた PR ごとに1件(題を読みに行くコメントがあれば、もう1件)。PR が10件でも1時間に1,120件で、GitHub の上限(5,000件)に収まる
 const PAUSE_MS = 45_000;
-// 続けてこれだけ読めなければ(75分)、見えていないことを知らせる。GitHub の上限に達しても、1時間で戻る
-export const GIVE_UP_TRIES = 100;
+// 続けてこれだけ読めなければ(約10分)、終わって、見えていないことを知らせる。動かした人は、終わるまで何も起きていないと思っている。
+// 短い通信の切れや GitHub の不調は待つ。
+// 測って決めた数ではない: 早く終わりすぎても、もう一度動かすだけで済み、長すぎれば、その分だけ知らせが遅れる
+export const GIVE_UP_TRIES = 14;
+// GitHub の上限に達したときは、これだけ待つ(75分)。上限は1時間ごとに戻る
+// https://docs.github.com/en/rest/using-the-rest-api/rate-limits-for-the-rest-api
+export const RATE_LIMIT_TRIES = 100;
+// gh の言葉。上限は HTTP 403 か 429 で、番号では権限がないのと見分けられない
+const RATE_LIMITED = /rate limit/i;
+// 後のほうは、サインインしていないとき(知らないホストのときも gh auth login を勧めるため、その前の言葉から見る)。動いている間に渡されたトークンは変わらないため、待っても直らない
+const SIGN_IN_REFUSED = /\(HTTP 401\)|please run: +gh auth login/;
+const SIGN_IN_AGAIN =
+  "GitHub refuses the sign-in, and waiting doesn't help. Once gh has a working one (gh auth login, or GH_TOKEN), start the watch again.";
 // GitHub の一覧には、変更が時刻より遅れて出るため、前に見たところより前から読み直す。
 // 10分の間、約2秒ごとに読んで測ると、遅れは10秒までだった(2027-01-01)。見落とすと気づけないため、余裕を広く取る
 const OVERLAP_MS = 120_000;
@@ -201,7 +213,9 @@ async function watch(
       seen = look(shell, ci, milestone, known);
     } catch (error) {
       failures += 1;
-      if (failures === GIVE_UP_TRIES) throw error;
+      const reason = failureText(error);
+      const tries = RATE_LIMITED.test(reason) ? RATE_LIMIT_TRIES : GIVE_UP_TRIES;
+      if (SIGN_IN_REFUSED.test(reason) || failures >= tries) throw error;
       // 途中で止める人にも、見えていないことがわかるように
       if (failures === 1) printFailure(error);
       continue;
@@ -237,6 +251,7 @@ export async function main(
     return 0;
   } catch (error) {
     printFailure(error);
+    if (SIGN_IN_REFUSED.test(failureText(error))) console.error(SIGN_IN_AGAIN);
     return 1;
   }
 }
