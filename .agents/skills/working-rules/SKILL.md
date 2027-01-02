@@ -36,6 +36,7 @@ The skills, and what their scripts print, name a script as in `node <skills>/wor
     - `typescript`: `old-browsers.ts` reads the built JavaScript with it.
     - `yaml`: `since-releases.ts` reads a description of the API in YAML with it.
   - Tools of the project's own choice, run from its `node_modules/`. No message asks to add one: it says whether the project doesn't use the tool, or its packages aren't installed yet.
+    - `jscpd`: no script runs it, but [a command of the audits](../audit/scripts/code/jscpd.md) does. Without it, they look for repeated blocks by hand.
     - `oxlint`: without it, `lint-gaps.ts` stops, and `test-spots.ts` leaves out what its rules for tests report.
     - `vite`: without it, `parts.ts` stops.
     - `vitest`: without it, `server-usage.ts` stops.

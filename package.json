@@ -55,6 +55,7 @@
     "cf": "1.4.0",
     "drizzle-kit": "0.31.11",
     "fake-indexeddb": "6.2.9",
+    "jscpd": "5.4.4",
     "lefthook": "2.3.3",
     "oxfmt": "0.84.0",
     "oxlint": "1.99.0",

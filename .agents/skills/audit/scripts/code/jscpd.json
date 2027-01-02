@@ -1,0 +1,10 @@
+{
+  "format": ["typescript", "svelte", "javascript"],
+  "ignore": ["**/*.{test,spec}.*", "**/{test,tests,__tests__}/**"],
+  "ignorePattern": ["import\\s[^;\"']*from\\s*[\"'][^\"']*[\"'];?"],
+  "ignoreIdentifiers": "blind",
+  "ignoreLiterals": true,
+  "minTokens": 35,
+  "minLines": 1,
+  "reporters": ["ai"]
+}
