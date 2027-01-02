@@ -84,7 +84,7 @@ export default { name: "My Notes" } satisfies Partial<AppConfig>;
 - Set `resourceName` before the first deploy. Changing it later creates a new Worker, D1 database and R2 bucket; existing data is not moved.
 - Choose a `resourceName` that nothing else on your Cloudflare account uses, and look in its dashboard before the first deploy: the deploy takes over any Worker, D1 database or R2 bucket that already has one of these names. In such a bucket, Meep then deletes the files under `images/` that no memo uses, 7 days after its daily job first finds them.
 - To host more than one Meep on the same Cloudflare account, give each a different `resourceName`. They share the account's [requests of the day](#requirements).
-- The other settings are read when the app is built, so run `npm run deploy` again after changing them.
+- The other settings are read when the app is built, so [deploy again](#deploying-again) after changing them.
 
 ### Secrets (`.dev.vars.production`)
 
@@ -131,6 +131,16 @@ Each deploy is tagged with its release. To see which one is running, find the ne
 npx cf workers versions list --worker meep
 ```
 
+### Deploying again
+
+`npm run deploy` deploys the release that your clone is at, even when another one is running. So first see which release the clone is at:
+
+```sh
+git describe --tags
+```
+
+If it is the [release that is running](#updating), run `npm run deploy`. If not, switch the clone to the running one with `npm run update -- <tag>`, which also deploys your changed settings and secrets.
+
 ### Keeping a copy of the memos
 
 Memos that were damaged or deleted for good come back only by [setting the D1 database back](#setting-the-d1-database-back). On the free plan, that reaches back 7 days: what was damaged or deleted longer ago doesn't come back. If you want to keep more, take a copy from time to time: run these commands in your clone. In place of `<database-id>`, write the `uuid` that the first command shows for the database named `meep`, or your `resourceName`:
@@ -157,7 +167,7 @@ To look back, open the Worker in the Cloudflare dashboard. [**Observability**](h
 
 ### Changing a secret
 
-To change `PASSPHRASE` or `API_TOKEN`, or to replace a forgotten one, edit [`.dev.vars.production`](#secrets-devvarsproduction) in your clone and run `npm run deploy` there again.
+To change `PASSPHRASE` or `API_TOKEN`, or to replace a forgotten one, edit [`.dev.vars.production`](#secrets-devvarsproduction) in your clone and [deploy again](#deploying-again) there.
 
 - If someone else may have known the passphrase, also [sign every device out](#locking-out-a-lost-device): changing the passphrase alone leaves them signed in.
 - Whoever has the `API_TOKEN` can read your memos and move them to the trash, until you change it. Requests to `/api/v1` in the [logs](#logs) that none of your tools made are a sign that it leaked.
@@ -219,7 +229,7 @@ If you have already set the database back without the first steps, compare each 
 
 Once the database is back:
 
-1. If you updated Meep since that time, run `npm run deploy`, which updates the tables again. If a release did the damage, read the notes of one without the fault instead. If they say that it resets the data on the devices, copy the memos to send again out of the device that you left open. Then [update](#updating) to that release.
+1. If you updated Meep since that time, [deploy again](#deploying-again), which updates the tables again. If a release did the damage, read the notes of one without the fault instead. If they say that it resets the data on the devices, copy the memos to send again out of the device that you left open. Then [update](#updating) to that release.
 2. [Lock out](#locking-out-a-lost-device) again any device that you locked out since that time: it is signed in again.
 3. If the device that you left open asks you to sign in or to update (「更新する」), do so, but don't sign out. Then take it offline, so that it receives nothing until you are done.
 4. On another device, sign in to Meep in a private window, which shows what the server has. If memos that you want to keep are back in its trash, take them out before 19:00 UTC: the daily job then deletes again those that went in more than 30 days ago. With only one device, do this once you are online again in step 6.
