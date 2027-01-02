@@ -87,7 +87,7 @@ The list and everything it asks you to read are more than an agent's context hol
 
 1. What runs: T1 to T10, and T92
 2. Unsteady and slow tests: T11 to T18, and T93
-3. Fakes: T19 to T27
+3. Fakes: T19 to T27, and T110
 4. Breaks in what a device keeps and sends: T43 to T55
 5. Breaks in the Worker: T56 to T66
 6. Breaks in what the app shows: T67 to T81
@@ -130,7 +130,7 @@ What has to hold stands in the criteria. This is how to look:
   - For T18, break what a test waits for, for one test in each project: the message doesn't name only the time limit.
 - **Fakes**:
   - For T19, take the modules that `test-spots.ts` prints as replaced. For any that isn't a boundary, break the call to it in the code: a test fails.
-  - For T20, compare a stand-in and the real store member by member. For T24, send the same request in a temporary test of the server, and compare. For T27, run each command that reads, and compare.
+  - For T20, compare a stand-in and the real store member by member. For T24, send the same request in a temporary test of the server, and compare. For T27, run each command that reads, and compare. For T110, make the code ask for another address or run another command: a test fails.
 - **Passing for the wrong reason**: `test-spots.ts` prints the places.
   - Break what a test names, and see it fail: T28, T34 (each of two promises), T36, T94. For T30, put a wrong value in the place of the right one. For T31, break the setup of one without a neighbor. For T33, ask whether doing nothing would pass.
   - For T94, also take the last five fixes of mistakes that came with a test, and put the code from before each back. For T109, take the expected results that the last changes of the tests altered (`git log -p -20 --format='%h %s' -- '*.test.ts'`): the commit's subject, a document or a comment says that the behavior was meant to change. Whether the pull request named it is for its review.

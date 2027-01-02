@@ -43,6 +43,7 @@ Every test that replaces something, and the helpers that do.
 - **T24**: The answers that tests give in the server's place are answers that the server gives: for each route the same status, headers and body. For one that something else gives, such as a proxy in between, a comment says what.
 - **T25**: The helpers that make something fail do it as the real failure does: which error, at which moment, and what has been stored by then.
 - **T27**: What the tests of the scripts give as a command's output is what that command prints, at the version in use: with no results, several, an error, and the exit code.
+- **T110**: Where the code could ask a fake for the wrong thing, such as another address or command, the fake fails on what the test didn't prepare, or the test checks what was asked.
 
 ## Passing for the wrong reason
 
