@@ -51,6 +51,18 @@
     void body;
     collapsible.measure();
   });
+
+  // 書ける欄は、全文を出す。
+  // 読むだけの欄は、カーソルが終わりにあれば頭に戻す。本文を入れると(ほかの端末やタブからの変更でも)終わりに移り、
+  // 選ぶとブラウザがそこまで送るが、たたんだ欄は、キーでは頭まで送り返せないため。
+  // 選ぶ前に置いておかないのは、Safari には、置くと欄を選んでしまう版があるため(replace-text.ts)
+  function onBodyFocus(field: HTMLTextAreaElement) {
+    if (!readonly) collapsible.expand();
+    else if (field.selectionStart === field.value.length) {
+      field.setSelectionRange(0, 0);
+      field.scrollTop = 0;
+    }
+  }
 </script>
 
 <!-- 吹き出しの位置の基準にする -->
@@ -75,7 +87,7 @@
       value={body}
       {...rest}
       onfocus={(e) => {
-        if (!readonly) collapsible.expand();
+        onBodyFocus(e.currentTarget);
         onfocus?.(e);
       }}
       {@attach autosize}
