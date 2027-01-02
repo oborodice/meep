@@ -44,7 +44,8 @@ async function comparePictures<T>(
 // 影や、選んだときの外側の線(太さと間が2px ずつ等)も入るように、要素の周りも撮る幅
 const AROUND = 6;
 
-// act の前と後で、target とその周りがどれだけ変わって見えるか。変わった画素の割合と、一番変わった画素の前後のコントラスト比
+// act の前と後で、target とその周りがどれだけ変わって見えるか。変わった画素の割合と、その前後のコントラスト比の真ん中と最大。
+// 中の印が半分の px 動くだけでも、最大は大きく出るため、広い面の変わり方が分かるように、真ん中も返す
 export async function lookChange(target: Locator, act: () => Promise<unknown>): Promise<string> {
   const tab = target.page();
   // 画面の外にあるものは撮れない
@@ -63,18 +64,16 @@ export async function lookChange(target: Locator, act: () => Promise<unknown>): 
   await tab.waitForTimeout(SETTLE_MS);
   return comparePictures(tab, [before, await shoot(tab, clip)], async (pictures) => {
     const [before, after] = await Promise.all(pictures.map(window.pixelsOf));
-    let changed = 0;
-    let most = 1;
+    const ratios: number[] = [];
     for (let i = 0; i < before.length; i += 4) {
       if ([0, 1, 2].every((k) => before[i + k] === after[i + k])) continue;
-      changed += 1;
-      const pair = [before.subarray(i, i + 4), after.subarray(i, i + 4)] as const;
-      most = Math.max(most, window.contrastRatio(...pair));
+      ratios.push(window.contrastRatio(before.subarray(i, i + 4), after.subarray(i, i + 4)));
     }
-    const share = Math.round((changed / (before.length / 4)) * 100);
-    return changed === 0
-      ? "nothing changed"
-      : `${share}% of the pixels changed, by up to ${most.toFixed(2)}:1`;
+    if (ratios.length === 0) return "nothing changed";
+    ratios.sort((a, b) => a - b);
+    const share = Math.round((ratios.length / (before.length / 4)) * 100);
+    const middle = ratios[Math.floor(ratios.length / 2)];
+    return `${share}% of the pixels changed, half of them by ${middle.toFixed(2)}:1 or more, the most by ${ratios.at(-1)!.toFixed(2)}:1`;
   });
 }
 
