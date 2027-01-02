@@ -12,10 +12,6 @@ From T43 on, files named without another word are where most of the code that th
 - **T6** (Meep): The guards are the focus that falls to `body`, a Svelte warning, and the resets of the storage, the theme, the viewport and the mouse.
 - **T8** (Meep): The local file of settings is `app.config.local.ts`. For the time zone and the language, the Node.js projects are enough.
 
-## Unsteady and slow
-
-- **T93** (Meep): [Other checks](../../../docs/TESTING.md#other-checks) says how to make the failure happen by slowing the CPU.
-
 ## Fakes
 
 [[What to fake](../../../docs/TESTING.md#what-to-fake) in TESTING.md.]
@@ -31,7 +27,6 @@ From T43 on, files named without another word are where most of the code that th
 
 [[Checking that a test catches a break](../../../docs/TESTING.md#checking-that-a-test-catches-a-break) in TESTING.md.]
 
-- **T94** (Meep): `scripts/break-check.ts` breaks the code, runs the tests and puts the code back.
 - **T37** (Meep): The contracts are `data-memo-id` and the stored values.
 
 ## How they are written
@@ -40,7 +35,6 @@ From T43 on, files named without another word are where most of the code that th
 
 - **T91** (Meep): The rules are those of TESTING.md and the criteria on [refactoring](../../skills/criteria/refactoring.md) and, for what stands in several files, on [architecture](../../skills/criteria/architecture.md#written-twice). Broken most easily: a test's name and comments are in the [language](../../../docs/CODE.md#language) that CODE.md gives them, and name no CSS class (C45 of `refactoring`).
 - **T97** (Meep): The units of time are in `shared/time.ts`.
-- **T108** (Meep): Such as `formatMemoTime(time, "Asia/Tokyo")`.
 
 ## What a break must not get past
 

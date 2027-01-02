@@ -60,7 +60,9 @@ One line each under "Outside the viewpoint":
 
 ## Breaking the code
 
-This is how the items under "What a break must not get past" are settled. All breaks can't be tried, so choose them the same way in every audit:
+Before you break a file, read the tests that start a command and would run its code. Their environment lets nothing outside the machine be reached, also with the guard in that code gone. Where something could be, that is the finding (T98): leave that test out of every run with a break in that code, such as by a copy of its file without it.
+
+The items under "What a break must not get past" are settled in these steps. All breaks can't be tried, so choose them the same way in every audit:
 
 1. List the ways to break the files of an item: `node <skills>/audit-tests/scripts/breaks.ts <file>…`. Where it can't read the code, choose them by reading: the same kinds, which its `--help` names.
 2. Choose up to eight for each item. Take them in this order, those in files that changed most recently (`git log --format=%as -1 -- <file>`; in a shallow clone, first `git fetch --unshallow`) first:
@@ -75,7 +77,7 @@ This is how the items under "What a break must not get past" are settled. All br
 6. Say for each break what the person using the app would notice. What the browser or the platform does anyway is a guard too: look at its specification before you call the loss of ours a finding. When reading doesn't settle it, run the app with the break, as [running-the-app.md](../audit/running-the-app.md) describes. Then [take the break back](../audit/common.md#taking-a-change-back).
 
 - The list knows conditions, limits, single statements, awaits and attributes. Write other breaks into the JSON file yourself, in the form of the others: a field left out of an object, two lines swapped, another constant, a line of CSS, HTML or YAML.
-- A break in a constant that the test reads too passes on purpose, as T97 wants. Break the comparison instead. The names that devices already hold or that old and new versions share are the exception: T54 asks for a break in the constant itself.
+- A break in a constant that the test reads too passes on purpose, as T97 wants: break the comparison instead. Where the test's name states the number, the break in the constant has to be caught too. The names that devices already hold or that old and new versions share are the exception: T54 asks for a break in the constant itself.
 - A break that makes the code loop without an end hangs the tests until you stop Vitest's worker, the `node` process of your worktree at full load. It counts as caught.
 - Keep the list of the tests that each break made fail: T38 needs them.
 - Name the breaks you tried in the line of the item, by line and change, so that the next audit can take others.
@@ -85,15 +87,15 @@ This is how the items under "What a break must not get past" are settled. All br
 
 The list and everything it asks you to read are more than an agent's context holds. Go through it in these parts, and write the lines and findings of each to your report before you start the next. At the end, put the lines in the order of the criteria.
 
-1. What runs: T1 to T10, and T92
-2. Unsteady and slow tests: T11 to T18, and T93
+1. What runs: T1 to T4, T6 to T10, and T92
+2. Unsteady and slow tests: T11, T13 to T18, and T93
 3. Fakes: T19 to T27, and T110
 4. Breaks in what a device keeps and sends: T43 to T55
 5. Breaks in the Worker: T56 to T66
 6. Breaks in what the app shows: T67 to T81
 7. Breaks in the build and the scripts, and those that cut across the files: T82 to T90, T99 and T100
-8. Tests that pass for the wrong reason, and how they are written: T28 to T42, T91, T94 to T98, and T101 to T109. For these, use `test-spots.ts`, and what you noted about the tests you read in parts 4 to 7.
-   - Of these, T31 to T36, T40, T91, T94 to T98 and T101 to T108 are about every test: read for them the five test files that changed last in each top folder that holds code (`git log --format= --name-only -- '<folder>/*.test.ts' | awk 'NF && !seen[$0]++'`, without those that are gone), and name these files in the lines. Read more only where something looked odd.
+8. Tests that pass for the wrong reason, and how they are written: T29 to T34, T36 to T42, T91, T94 to T98, T101 to T106, and T109. For these, use `test-spots.ts`, and what you noted about the tests you read in parts 4 to 7.
+   - Of these, T31 to T34, T36, T40, T91, T94 to T98 and T101 to T106, and what T38 asks of rows, are about every test: read for them the five test files that changed last in each top folder that holds code (`git log --format= --name-only -- '<folder>/*.test.ts' | awk 'NF && !seen[$0]++'`, without those that are gone), and name these files in the lines. Read more only where something looked odd.
 
 In parts 4 to 7, read the source file of an item whole, and of its tests the names and the ones that a break concerns.
 
@@ -110,9 +112,9 @@ They look up what is the same in every audit, and don't say that something is wr
 
 ### When something is missing
 
-- **`gh` isn't there or isn't signed in**: `ci-history.ts` can't run. Settle T1 from CI's workflow alone, and T11, T12 and T17 from your own runs, and say so in their lines. List T4 and T9 as not checked.
+- **`gh` isn't there or isn't signed in**: `ci-history.ts` can't run. Settle T1 from CI's workflow alone, and T11 and T17 from your own runs, and say so in their lines. List T4 and T9 as not checked.
 - **Chromium isn't there or doesn't start**: install it as the project's setup says. When neither that nor [another build](../audit/running-the-app.md#drive-it-with-a-script) helps, the tests that need a browser can't run, so no break in a component counts as tried. List the items of part 6 as not checked. Don't conclude anything from reading alone.
-- **A test fails before you broke anything**: run it three times alone. When it passes, it is unsteady (T12). When it doesn't, compare with CI at that commit, and name what differs on your machine.
+- **A test fails before you broke anything**: run it three times alone. When it passes, it is unsteady (T11). When it doesn't, compare with CI at that commit, and name what differs on your machine.
 
 ### Under each heading
 
@@ -121,10 +123,10 @@ What has to hold stands in the criteria. This is how to look:
 - **What runs**:
   - For T1, the number of test files that `ci-history.ts` prints for the last run on `main` is what `git ls-tree -r --name-only <its commit>` lists with `.test.ts` at the end.
   - For T3, make each of the mistakes, run the step's command as it stands in CI's workflow, and put it back. For T92, look at what changed last of what no test covers, and make a mistake in it that its tool should catch. For T4, `gh api "repos/{owner}/{repo}/rules/branches/main"` names the required jobs.
-  - For T5, use a temporary file of two tests in each of Vitest's projects. For T6, write one temporary test that should trip each guard, and a second one that would see what the first left behind.
+  - For the settings in T6, use a temporary file of two tests in each of Vitest's projects. For its guards, write one temporary test that should trip each guard, and a second one that would see what the first left behind.
   - For T9, compare with what `ci-history.ts` prints. For T10, list what the tests and the dev server don't have, break one line of each, and run every step of CI.
 - **Unsteady and slow**:
-  - For T11, `ci-history.ts` prints them. Look at whether the test or its code changed since (`git log -- <file>`). If not, make the failure happen, such as by slowing the CPU, and name what the test doesn't wait for. For T12, compare the other failures, which are printed with the run and its branch.
+  - For T11, `ci-history.ts` prints them. Look at whether the test or its code changed since (`git log -- <file>`). If not, make the failure happen, such as by slowing the CPU, and name what the test doesn't wait for. Compare the other failures, which are printed with the run and its branch, with what that branch touched.
   - For T13, take the fixed waits that `test-spots.ts` prints. For T93, take the fixes of unsteady tests among the last changes of the tests (`git log --oneline -- '*.test.ts'`), and see whether the test only waits longer or is tried again. For T14, make the thing happen a moment later than usual.
   - For T15, run `npx vitest run --sequence.shuffle.tests --sequence.seed=<number>` with three seeds, for each project. For T17, look for a file or test that starts, loads or waits more than it needs: it is a finding when your change makes CI's job with the tests or that file at least five seconds shorter.
   - For T18, break what a test waits for, for one test in each project: the message doesn't name only the time limit.
@@ -132,11 +134,12 @@ What has to hold stands in the criteria. This is how to look:
   - For T19, take the modules that `test-spots.ts` prints as replaced. For any that isn't a boundary, break the call to it in the code: a test fails.
   - For T20, compare a stand-in and the real store member by member. For T24, send the same request in a temporary test of the server, and compare. For T27, run each command that reads, and compare. For T110, make the code ask for another address or run another command: a test fails.
 - **Passing for the wrong reason**: `test-spots.ts` prints the places.
-  - Break what a test names, and see it fail: T28, T34 (each of two promises), T36, T94. For T30, put a wrong value in the place of the right one. For T31, break the setup of one without a neighbor. For T33, ask whether doing nothing would pass.
-  - For T94, also take the last five fixes of mistakes that came with a test, and put the code from before each back. For T109, take the expected results that the last changes of the tests altered (`git log -p -20 --format='%h %s' -- '*.test.ts'`): the commit's subject, a document or a comment says that the behavior was meant to change. Whether the pull request named it is for its review.
-  - For T35, find the break that only one of two like rows catches. For T38, compare the lists of the tests that each break made fail: no test fails only for breaks for which another one fails too.
+  - Break what a test names, and see it fail: T34 (each of two promises), T36, and T94, above all for the tests that `test-spots.ts` prints without an assertion. For T30, put a wrong value in the place of the right one. For T31, break the setup of one without a neighbor. For T33, ask whether doing nothing would pass.
+  - For T94, also take the last five fixes of mistakes that came with a test, and put the code from before each back. For T109, take the expected results that the last changes of the tests altered, and the tests that they took out (`git log -p -20 --format='%h %s' -- '*.test.ts'`): the commit's subject, a document or a comment says that the behavior was meant to change. Whether the pull request named it is for its review.
+  - For the rows in T38, find the break that only one of two like rows catches. For the tests in it, compare the lists of the tests that each break made fail: no test fails only for breaks for which another one fails too.
   - For T37, make a change that keeps the behavior and fails the test. Of the checked calls (`git grep -nE 'toHaveBeenCalled(Times|Once|ExactlyOnce|\()'`), look for those that only ask for something, and whose number and order don't matter. For T39, take the line out and run the test, in its file and alone (`-t`), since an earlier test in the file can hide the need.
-  - For T40, search the names for what the code of the app and the server and `docs/` no longer know. For T41, take the files that `untested-files.ts` prints, and break each condition in them, to see what the tests that import them let through.
+  - For T40, search the names for what the code of the app and the server and `docs/` no longer know. For T97, search the names for numbers, and compare each limit or duration there with the body. For T98, what [Breaking the code](#breaking-the-code) begins with finds the tests that could reach the outside.
+  - For T41, take the files that `untested-files.ts` prints, and break each condition in them, to see what the tests that import them let through.
 - **What a break must not get past**: choose and try breaks as [Breaking the code](#breaking-the-code) says, for each item.
   - For T54, change each name. For T66, break a migration that the last release doesn't have, or a copy of the last one.
   - For T67, take out each component and each prop once. For T80, take out one of each kind for each component, and each call that moves the focus. For T87, put in one case that each test should find.

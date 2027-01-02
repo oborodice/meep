@@ -21,6 +21,9 @@ Chapters 11 to 14, read whole on 2027-01-02.
 - **Recording real traffic, to play it back or to compare two versions**: it would hold the private data of those who use the app.
 - **Load tests**: `audit-performance` measures.
 - **Checks on the running service, staged releases, faults in production, experiments on users**: these test a service in operation, not a change. Whether a deploy works is `audit-operations`'s.
+- **All that a test needs to be understood in the test itself, not in its setup**: two readers wouldn't agree on what is needed.
+- **No logic in tests**: T32 and T29 hold what goes wrong by it. The rest is style.
+- **Clear failure messages everywhere**: T18 asks it of waits, where a message says least.
 - **Acceptance tests in a language for customers**: for customers who read the tests.
 
 ## superpowers, writing-good-tests.md
@@ -29,7 +32,7 @@ The page at caa1826c, read whole on 2027-01-02.
 
 - **Always writing the test first**: a way to work. What counts is that the test was seen to fail (T94).
 - **Breaks that are only thought through**: T94 makes them, which proves more.
-- **A limit written as a plain number**: T97 takes limits from the code's constants, and T32 keeps the result written out.
+- **Every limit written as a plain number**: T97 asks it where the test's name states the number. Elsewhere it takes the limit from the code's constant.
 
 ## Vitest's pages
 
