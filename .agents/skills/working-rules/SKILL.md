@@ -26,6 +26,7 @@ The skills, and what their scripts print, name a script as in `node <skills>/wor
 - **`main` in these pages is the default branch**, whatever its name. The scripts ask git for it.
 - A command without `<skills>` runs a script of the project itself.
 - **What a script needs of the machine**: `git`, `sh`, `gh` for what is on GitHub, `npm` only for those that build a project with a `package.json` or fetch a package, and Node.js from 24.14 on, or in 25 from 25.4 on. Some older ones print nothing and end as if all went well.
+- **Without such a Node.js**, read the files of the [criteria](../criteria/SKILL.md) in place of the list that joins them, with an entry, a device or a screen as what comes nearest in the project, see for yourself that no item is missing in a report, and do by hand with git what the scripts do besides, such as making a worktree and publishing.
 - **What a script needs of the project** it reads there. Without it, the script does the rest, and its output says what it left out. One that can do nothing then stops and says what it lacks: go on without it.
   - `.agents/project/working-rules/prepare-worktree.ts`: [what a new worktree needs](#a-new-worktree).
   - `package.json`: its script `build`, without which `build-contents.ts` stops.
@@ -53,6 +54,7 @@ Steps of the skills use tests, a type check, a lint, CI or GitHub, and a project
 - **Recommend tests, a type check, a lint and CI**, each that is lacking, but bring none of them in unasked. Say briefly in the pull request or the report what fits the project's language, and what it would have caught or spared in this work. Say it once: leave out what the project's documents, an issue, or this or an earlier pull request already recommends, or gives a reason to go without.
 - **Don't blame a change for what was lacking before it.** In a review, that is no finding, and a change breaks no item of the criteria that only the missing thing could meet.
 - **Without GitHub**, which is the project's own choice and gets no recommendation, what would go in a pull request, an issue or a comment goes in your report, and the commits stay on their branch. Leave out each script that stops for want of GitHub or of a remote `origin`, and do by hand with git what it does besides, such as making a worktree or comparing with the default branch.
+- **What the project has but this machine can't run**, such as tests that need Xcode on a Mac, counts as not checked too: the pull request or the report says so, and CI or a person runs it.
 
 ## The project's commands
 
