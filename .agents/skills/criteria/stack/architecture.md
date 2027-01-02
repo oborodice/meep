@@ -8,7 +8,7 @@
 
 - **A9** (npm, lefthook, GitHub Actions): The commands are in `package.json`, in `lefthook.yml` and in the workflows.
 - **A70** (TypeScript): A package that code imports has ES modules and its own types.
-- **A72** (Dependabot): The project says how long in `cooldown.default-days` of `.github/dependabot.yml`, for each kind of package by itself.
+- **A72** (Dependabot, npm): The project says how long in `cooldown.default-days` of `.github/dependabot.yml`, for each kind of package by itself, and for npm's packages in `min-release-age`. Where both are set, they give the same number for npm's packages, unless there is a reason.
 
 ## One way in: the network, the storage, the shared helpers
 
