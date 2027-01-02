@@ -29,9 +29,10 @@ function textareaLines(input: HTMLTextAreaElement): number {
 
 // value を入れた入力欄と、同じ本文を入れて、その文字の並び方を写し続ける要素。
 // rows を1にすると、入力欄の scrollHeight が中身の高さになり、要素の高さと比べられる。
-// stop で、写すのをやめる
-function followedTextarea(value: string, rows?: number) {
+// style は、入力欄だけに付ける。stop で、写すのをやめる
+function followedTextarea(value: string, rows?: number, style?: Partial<CSSStyleDeclaration>) {
   const input = textarea(value, rows);
+  Object.assign(input.style, style);
   const copy = document.body.appendChild(document.createElement("div"));
   onTestFinished(() => copy.remove());
   Object.assign(copy.style, { whiteSpace: "pre-wrap", overflowWrap: "break-word" });
@@ -163,6 +164,34 @@ it("followTextLayout で設定を写した要素は、入力欄と同じ所で�
   expect(copy.scrollHeight).toBe(input.scrollHeight);
   expect(textareaLines(input)).toBe(3);
 });
+
+// 周りにはない設定を、入力欄だけに付ける。周りと同じ値では、写し忘れても、受け継いだ値で合ってしまう。
+// 本文は、写し忘れると、行の数が変わるもの。
+// ここに挙げないもの: 枠の上下の幅(下のどの組でも、高さに表れる)と、ほかのテストで分かるもの。
+// 分からないまま残るもの: fontStyle(斜体にしても字の幅が同じフォントがある)と borderStyle(大きさに表れない)
+it.each<[keyof CSSStyleDeclaration, string, string]>([
+  ["boxSizing", "content-box", "あ".repeat(10)],
+  ["borderLeftWidth", "60px", "あ".repeat(9)],
+  ["borderRightWidth", "60px", "あ".repeat(9)],
+  ["paddingRight", "60px", "あ".repeat(9)],
+  ["fontFamily", "monospace", "i".repeat(60)],
+  ["fontFeatureSettings", '"kern" 0', "AV".repeat(60)],
+  ["fontVariant", "small-caps", "l".repeat(60)],
+  ["fontWeight", "900", "i".repeat(200)],
+  ["letterSpacing", "10px", "あ".repeat(15)],
+  ["tabSize", "16", "\tあ".repeat(6)],
+  ["textIndent", "100px", "あ".repeat(9)],
+  ["textTransform", "uppercase", "l".repeat(60)],
+  ["wordBreak", "break-all", `${"a".repeat(9)} `.repeat(4)],
+  ["wordSpacing", "50px", "a ".repeat(9)],
+])(
+  "入力欄だけに付けた %s も写し、写した要素は、枠と余白を含めて同じ高さになる",
+  (name, value, text) => {
+    const { input, copy } = followedTextarea(text, 1, { [name]: value });
+    const borders = input.offsetHeight - input.clientHeight;
+    expect(copy.offsetHeight).toBe(input.scrollHeight + borders);
+  },
+);
 
 it("いくつもの入力欄の幅が一度に変わっても、写した要素は、どれも自分の入力欄と同じ幅になる", async () => {
   const pairs = ["あ", "い"].map((value) => followedTextarea(value));

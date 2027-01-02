@@ -1,4 +1,4 @@
-import { beforeEach, describe, expect, it, vi } from "vitest";
+import { beforeEach, describe, expect, it, onTestFinished, vi } from "vitest";
 import { WRONG_ARGS } from "../../working-rules/scripts/args.ts";
 import { fakeShell } from "../../working-rules/scripts/test/fake-shell.ts";
 import { printedLines, printedUnder } from "../../audit/scripts/test/printed.ts";
@@ -136,10 +136,11 @@ describe("読むパッケージが、プロジェクトに", () => {
     const { fromProject: real } = await vi.importActual<typeof project>(
       "../../working-rules/scripts/project.ts",
     );
-    vi.spyOn(project, "fromProject").mockImplementation((name) => {
+    const fromProject = vi.mocked(project.fromProject).mockImplementation((name) => {
       if (name === gone) throw error;
       return real(name);
     });
+    onTestFinished(() => void fromProject.mockReset());
   };
 
   it("なければ、CSS は比べなかったと言って、JavaScript は比べる", async () => {

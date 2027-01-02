@@ -113,69 +113,6 @@ function publish(opening: string, ...title: string[]): string {
   );
 }
 
-// スクリプトが、代わりの知らないことを聞き始めると、ここで落ちる
-describe("issue から PR と、その続きまでのスクリプトが動く", { timeout: LIMIT_MS }, () => {
-  it("publish.ts は PR を書き換え、CI が通ったと出す", () => {
-    const printed = publish("Part of #9001");
-    expect(printed).toContain("https://github.invalid/made-up/repository/pull/9002\n");
-    expect(printed).toMatch(/^success\tstatic\t.*\nsuccess\ttest\t/m);
-    const pull = succeed(
-      "gh",
-      "api",
-      `${REPO}/pulls/9002`,
-      "--jq",
-      ".title, .labels[].name, .body",
-    );
-    expect(pull).toMatch(/^Red button\nbug\nPart of #9001\n/);
-  });
-
-  it("read-record.ts は、新しい作業では issue と、そのための PR を出す", () => {
-    const record = succeed("node", `${SKILLS}/work-issue/scripts/read-record.ts`, "9001");
-    expect(record).toContain("Blue button [open, opened ");
-    expect(record).toContain("The button is blue.");
-    expect(record).toMatch(/#9002 \(.*#9001, by OWNER\) Red button/);
-    expect(record).toContain("issuecomment-1:\nSince when?");
-    expect(record).not.toContain("Darker");
-  });
-
-  it("read-record.ts は、続きでは PR のコメント・コミット・ファイルも出す(main が進んでいても)", () => {
-    succeed("git", "switch", "-q", "main");
-    commit("main.txt", "Move on");
-    succeed("git", "push", "-q", "origin", "main");
-    succeed("git", "switch", "-q", "red");
-    const record = succeed("node", `${SKILLS}/work-issue/scripts/read-record.ts`, "9001", "9002");
-    expect(record).toContain("Red button [open] red into main");
-    expect(record).toContain("issuecomment-2:\nDarker, please");
-    expect(record).toMatch(
-      /=== Commits\n[0-9a-f]{7} Start with red\n[0-9a-f]{7} Make the button red\n\n/,
-    );
-    expect(record).toContain("=== Files\nred.txt\n赤.txt\n");
-  });
-
-  it("find-issues.ts は、issue の本文と PR のコメントの語を見つける", () => {
-    const found = succeed("node", `${SHARED}/find-issues.ts`, "is blue", "darker");
-    expect(found).toContain("#9001 (open, by OWNER) Blue button [is blue]");
-    expect(found).toContain("#9002 (pull request, open, by OWNER) Red button [darker]");
-  });
-
-  it("pr-conflicts.ts と what-to-read.ts は、PR のコミットを番号で取り寄せる", () => {
-    expect(succeed("node", `${SKILLS}/merge-pr/scripts/pr-conflicts.ts`)).toContain(
-      "No open pull request conflicts",
-    );
-    const read = succeed("node", `${SKILLS}/review-pr/scripts/what-to-read.ts`, "9002");
-    expect(read).toContain("Pull request #9002 by maintainer, from inside");
-    succeed("git", "fetch", "-q", "origin", "refs/pull/9002/head");
-    expect(succeed("git", "rev-parse", "FETCH_HEAD")).toBe(succeed("git", "rev-parse", "red"));
-  });
-
-  it("題だけを変えると、ほかはそのまま残り、コミットの数も返る", () => {
-    succeed("gh", "api", "-X", "PATCH", `${REPO}/pulls/9002`, "-f", "title=Dark red button");
-    const filter = ".title, .commits, (.labels | length), (.body | length > 9), .merged_at";
-    const pull = succeed("gh", "api", `${REPO}/pulls/9002`, "--jq", filter);
-    expect(pull).toBe("Dark red button\n2\n1\ntrue\n\n");
-  });
-});
-
 // 写しのプロジェクトが、必須の checks の名前を書いていないとき
 it.each([
   ["ワークフローがあれば、1つの checks が通ったとする", [".github/workflows/ci.yml"], "ci"],
@@ -214,9 +151,74 @@ it("work-issue の文の、gh api のコマンドを拾う", () => {
   expect(commands.length).toBeGreaterThan(5);
 });
 
-it.each(commands)(
-  "work-issue の文のコマンドが動く: %s",
-  (command) => {
+// 置いた issue と PR に、前のテストがしたことの続きをする。テストごとに写しを作ると、何倍も遅くなるため、1つの写しで続け、
+// テストを混ぜて動かすとき(--sequence.shuffle.tests)も、ここは書いた順のままにする。
+// 途中に足すテストは、後のテストが読むもの(題・本文・ラベル・コメント・コミット・番号等)を変えない
+describe("1つの写しで続ける", { shuffle: false, timeout: LIMIT_MS }, () => {
+  // スクリプトが、代わりの知らないことを聞き始めると、ここで落ちる
+  describe("issue から PR と、その続きまでのスクリプトが動く", () => {
+    it("publish.ts は PR を書き換え、CI が通ったと出す", () => {
+      const printed = publish("Part of #9001");
+      expect(printed).toContain("https://github.invalid/made-up/repository/pull/9002\n");
+      expect(printed).toMatch(/^success\tstatic\t.*\nsuccess\ttest\t/m);
+      const pull = succeed(
+        "gh",
+        "api",
+        `${REPO}/pulls/9002`,
+        "--jq",
+        ".title, .labels[].name, .body",
+      );
+      expect(pull).toMatch(/^Red button\nbug\nPart of #9001\n/);
+    });
+
+    it("read-record.ts は、新しい作業では issue と、そのための PR を出す", () => {
+      const record = succeed("node", `${SKILLS}/work-issue/scripts/read-record.ts`, "9001");
+      expect(record).toContain("Blue button [open, opened ");
+      expect(record).toContain("The button is blue.");
+      expect(record).toMatch(/#9002 \(.*#9001, by OWNER\) Red button/);
+      expect(record).toContain("issuecomment-1:\nSince when?");
+      expect(record).not.toContain("Darker");
+    });
+
+    it("read-record.ts は、続きでは PR のコメント・コミット・ファイルも出す(main が進んでいても)", () => {
+      succeed("git", "switch", "-q", "main");
+      commit("main.txt", "Move on");
+      succeed("git", "push", "-q", "origin", "main");
+      succeed("git", "switch", "-q", "red");
+      const record = succeed("node", `${SKILLS}/work-issue/scripts/read-record.ts`, "9001", "9002");
+      expect(record).toContain("Red button [open] red into main");
+      expect(record).toContain("issuecomment-2:\nDarker, please");
+      expect(record).toMatch(
+        /=== Commits\n[0-9a-f]{7} Start with red\n[0-9a-f]{7} Make the button red\n\n/,
+      );
+      expect(record).toContain("=== Files\nred.txt\n赤.txt\n");
+    });
+
+    it("find-issues.ts は、issue の本文と PR のコメントの語を見つける", () => {
+      const found = succeed("node", `${SHARED}/find-issues.ts`, "is blue", "darker");
+      expect(found).toContain("#9001 (open, by OWNER) Blue button [is blue]");
+      expect(found).toContain("#9002 (pull request, open, by OWNER) Red button [darker]");
+    });
+
+    it("pr-conflicts.ts と what-to-read.ts は、PR のコミットを番号で取り寄せる", () => {
+      expect(succeed("node", `${SKILLS}/merge-pr/scripts/pr-conflicts.ts`)).toContain(
+        "No open pull request conflicts",
+      );
+      const read = succeed("node", `${SKILLS}/review-pr/scripts/what-to-read.ts`, "9002");
+      expect(read).toContain("Pull request #9002 by maintainer, from inside");
+      succeed("git", "fetch", "-q", "origin", "refs/pull/9002/head");
+      expect(succeed("git", "rev-parse", "FETCH_HEAD")).toBe(succeed("git", "rev-parse", "red"));
+    });
+
+    it("題だけを変えると、ほかはそのまま残り、コミットの数も返る", () => {
+      succeed("gh", "api", "-X", "PATCH", `${REPO}/pulls/9002`, "-f", "title=Dark red button");
+      const filter = ".title, .commits, (.labels | length), (.body | length > 9), .merged_at";
+      const pull = succeed("gh", "api", `${REPO}/pulls/9002`, "--jq", filter);
+      expect(pull).toBe("Dark red button\n2\n1\ntrue\n\n");
+    });
+  });
+
+  it.each(commands)("work-issue の文のコマンドが動く: %s", (command) => {
     const filled = command
       .replace(/(issues|pulls)\/<(?:number|pr)>/, "$1/9002")
       .replace("<id>", "2")
@@ -227,13 +229,9 @@ it.each(commands)(
       .replace("> <file>", "");
     expect(filled).not.toMatch(/<\w+>/);
     succeed("sh", "-c", filled);
-  },
-  LIMIT_MS,
-);
+  });
 
-it(
-  "文のコマンドで送ったものが、残っている",
-  () => {
+  it("文のコマンドで送ったものが、残っている", () => {
     const read = (path: string, filter: string) =>
       succeed("gh", "api", `${REPO}/${path}`, "--jq", filter).trimEnd().split("\n");
     const bodies = (issue: number) =>
@@ -262,9 +260,8 @@ it(
     expect(read("issues/9003", ".labels[].name")).toEqual(["a", "b"]);
     const fields = ["-f", "title=Plain", "-f", "body=", "--jq", ".labels[].name"];
     expect(succeed("gh", "api", `${REPO}/issues`, ...fields)).toBe("");
-  },
-  LIMIT_MS,
-);
+  });
+});
 
 describe("知らないことには、答えずに失敗し、コマンドを言う", { timeout: LIMIT_MS }, () => {
   it.each([
