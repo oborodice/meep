@@ -58,6 +58,19 @@ function readable(list: readonly MemoImage[]): string[] {
   return list.map(({ id }) => `${MEMO_ID}/${id}`);
 }
 
+// 画像ごとに別の Blob を返すよう、読み方を差し替える。返すのは、URL から、それを作った画像の ID を引くもの(どの画像の URL でもなければ undefined)。
+// URL を作ったときに渡された Blob で見分ける(読み終える順は決まっていない)
+function fakeDistinctImages(): (url: string | undefined) => string | undefined {
+  const ids = new Map<unknown, string>();
+  vi.mocked(loadImage).mockImplementation(async (_memoId, id) => {
+    const blob = webp();
+    ids.set(blob, id);
+    return blob;
+  });
+  const { mock } = vi.spyOn(URL, "createObjectURL");
+  return (url) => ids.get(mock.calls[mock.results.findIndex(({ value }) => value === url)]?.[0]);
+}
+
 // 大きく見る画面に渡す並び
 function viewerItems(list: readonly MemoImage[]) {
   return list.map(({ id }) => ({ memoId: MEMO_ID, id }));
@@ -252,19 +265,10 @@ it("読み終えるまでは、空の枠を出す", async () => {
 });
 
 it("添付した画像が変わったら(ほかの端末で外した・付けた)、残った画像はそのまま出し、新しい画像だけを読む。外した画像の URL は片付ける", async () => {
-  // 画像ごとに別の Blob を返し、URL を作ったときに渡された Blob から、どの画像の URL かを引く(読み終える順は決まっていない)
-  const blobs = new Map<string, Blob>();
-  vi.mocked(loadImage).mockImplementation(async (_memoId, id) => {
-    const blob = webp();
-    blobs.set(id, blob);
-    return blob;
-  });
-  const createObjectURL = vi.spyOn(URL, "createObjectURL");
+  const imageOf = fakeDistinctImages();
+  const shownIds = () =>
+    thumbnails.elements().map((image) => imageOf((image as HTMLImageElement).src));
   const revoked = vi.spyOn(URL, "revokeObjectURL");
-  const urlOf = (id: string) =>
-    createObjectURL.mock.results[
-      createObjectURL.mock.calls.findIndex(([blob]) => blob === blobs.get(id))
-    ].value;
   const [a, b, c] = images(3);
   const { rerender } = await render(CardThumbnails, {
     memoId: MEMO_ID,
@@ -277,11 +281,59 @@ it("添付した画像が変わったら(ほかの端末で外した・付けた
   await rerender({ images: [b, c] });
   await expect.poll(() => loadImage).toHaveBeenCalledTimes(3);
   expect(loadImage).toHaveBeenLastCalledWith(MEMO_ID, c.id, expect.anything());
-  await expect.element(thumbnails.nth(1)).toBeInTheDocument();
-  await expect.element(thumbnails.nth(0)).toHaveAttribute("src", urlOf(b.id));
+  await expect.poll(shownIds).toEqual([b.id, c.id]);
   await expect.element(thumbnails.nth(0)).toHaveAccessibleName("画像1");
-  await expect.element(thumbnails.nth(1)).toHaveAttribute("src", urlOf(c.id));
-  expect(revoked).toHaveBeenCalledExactlyOnceWith(urlOf(a.id));
+  expect(revoked.mock.calls.map(([url]) => imageOf(url))).toEqual([a.id]);
+});
+
+describe("「+N」の後ろの画像", () => {
+  const all = images(THUMBNAIL_SLOTS + 3);
+  const before = all.slice(0, THUMBNAIL_SLOTS + 2);
+  const behind = () =>
+    list.getByRole("button", { name: /^\+/ }).element().closest("li")!.querySelector("img");
+
+  // 替わる前の画像のままだと、「+N」を押して開く画像と違う画像が見える
+  it.each([
+    {
+      change: "ほかの端末で、その枠の画像が外れ、後ろに1枚付いた",
+      from: before,
+      to: all.filter((_, i) => i !== THUMBNAIL_SLOTS - 1),
+      old: all[THUMBNAIL_SLOTS - 1],
+      now: all[THUMBNAIL_SLOTS],
+    },
+    {
+      change: "外した1枚目を、元に戻した",
+      from: before.slice(1),
+      to: before,
+      old: all[THUMBNAIL_SLOTS],
+      now: all[THUMBNAIL_SLOTS - 1],
+    },
+  ])("その枠の画像が替わったら、新しい画像に替える($change)", async ({ from, to, old, now }) => {
+    const imageOf = fakeDistinctImages();
+    const shownId = () => imageOf(behind()?.src);
+    const { rerender } = await render(CardThumbnails, {
+      memoId: MEMO_ID,
+      name: NAME,
+      images: from,
+    });
+    await expect.poll(shownId).toBe(old.id);
+    await rerender({ images: to });
+    await expect.poll(shownId).toBe(now.id);
+  });
+
+  it("その先の画像が外れただけなら、出したまま作り直さない(消えて、ちらつかないように)", async () => {
+    const { rerender } = await render(CardThumbnails, {
+      memoId: MEMO_ID,
+      name: NAME,
+      images: before,
+    });
+    await expect.poll(behind).not.toBeNull();
+    const shown = behind();
+    // 受け取った変更と同じく、残った画像も、ID が同じ別の物にして渡す
+    await rerender({ images: images(THUMBNAIL_SLOTS + 1) });
+    await expect.element(list.getByRole("button", { name: /^\+2枚 / })).toBeInTheDocument();
+    expect(behind()).toBe(shown);
+  });
 });
 
 describe("外せるとき(カードを選んでいる間)", () => {
