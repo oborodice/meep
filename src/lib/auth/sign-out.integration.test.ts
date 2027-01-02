@@ -60,7 +60,7 @@ function answers({ signOut = 204, send = 204 }: { signOut?: number; send?: numbe
 }
 
 // 送れていないメモ・カテゴリが count 件残っているという結果
-function unsentMemos(count: number): Unsent {
+function unsentChanges(count: number): Unsent {
   return { kind: "unsent", count, images: false, drafts: 0 };
 }
 
@@ -202,7 +202,7 @@ describe("閉じたタブが保存し終えずに残したものがあるとき"
     const sent = server(answers({ send: 500 }));
     const { signOut, helpers } = await loadWithUnsaved();
     await helpers.saveMemo(helpers.memo("z"));
-    expect(await signOut()).toEqual(unsentMemos(3));
+    expect(await signOut()).toEqual(unsentChanges(3));
     expect(sends(sent.requests())).toEqual(["PATCH /api/app/memos/z"]);
   });
 
@@ -218,7 +218,7 @@ describe("閉じたタブが保存し終えずに残したものがあるとき"
     server(answers());
     const { signOut, helpers } = await loadWithUnsaved();
     helpers.failWrites();
-    expect(await signOut()).toEqual(unsentMemos(2));
+    expect(await signOut()).toEqual(unsentChanges(2));
   });
 
   it("ほかのタブの保存を待つ間に閉じたタブが残したものも、数える", async () => {
@@ -234,7 +234,7 @@ describe("閉じたタブが保存し終えずに残したものがあるとき"
     await idle();
     keepUnsaved({ store: "memos", id: "a", text: "残した文字", updatedAt: 1 });
     otherTab.open();
-    expect(await done).toEqual(unsentMemos(1));
+    expect(await done).toEqual(unsentChanges(1));
   });
 
   it("数えている間に、ほかのタブが同じメモを書いて、残した文字が送信待ちに替わっても、数える", async () => {
@@ -245,7 +245,7 @@ describe("閉じたタブが保存し終えずに残したものがあるとき"
       whenReadingAll("outbox", () => void putMemo(helpers.memo("a", "ほかのタブの本文")));
       return 500;
     });
-    expect(await signOut()).toEqual(unsentMemos(2));
+    expect(await signOut()).toEqual(unsentChanges(2));
   });
 
   it("空にしたことを保存できていないメモは、空にして離れた後でも数える(サーバに前の本文が残るため)", async () => {
@@ -255,7 +255,7 @@ describe("閉じたタブが保存し終えずに残したものがあるとき"
     helpers.failMemoWrites();
     silenceErrors();
     keepUnsaved({ store: "memos", id: "a", text: "", updatedAt: 1, leftEmpty: true });
-    expect(await signOut()).toEqual(unsentMemos(1));
+    expect(await signOut()).toEqual(unsentChanges(1));
   });
 
   it("空にして離れたまま消し終えなかったメモは、数えない", async () => {
@@ -293,7 +293,7 @@ describe("送れないものが残るとき", () => {
     await helpers.saveMemo(helpers.memo("a"));
     await categoryHelpers.saveCategory(categoryHelpers.category("c"));
 
-    expect(await signOut()).toEqual(unsentMemos(2));
+    expect(await signOut()).toEqual(unsentChanges(2));
     expect(sent.requests()).not.toContain("POST /api/app/auth/sign-out");
     expect(await getAllMemos()).toEqual([helpers.memo("a")]);
     expect(session.signInRequired).toBe(false);
@@ -315,7 +315,7 @@ describe("送れないものが残るとき", () => {
     const done = signOut();
     await idle();
     await advanceClock(SAVE_DELAY_MS);
-    expect(await done).toEqual(unsentMemos(1));
+    expect(await done).toEqual(unsentChanges(1));
     expect((await getAllMemos()).map((memo) => memo.body)).toEqual(["編集"]);
   });
 
@@ -339,7 +339,7 @@ describe("送れないものが残るとき", () => {
     received.open();
     await idle();
     await advanceClock(SIGN_OUT_WAIT_MS);
-    expect(await done).toEqual(unsentMemos(1));
+    expect(await done).toEqual(unsentChanges(1));
   });
 
   it("サーバに伝えた後は、もう確かめずに消す(その間にほかのタブで打った編集も、一緒に消える)", async () => {
@@ -369,7 +369,7 @@ describe("送れないものが残るとき", () => {
     ["送れずに送信待ちにもあるメモ(1件と数える)", 500, "saveMemo", "failWrites"],
     ["打った文字だけは残せたメモ(1件と数える)", 204, "saveMemoSent", "failMemoWrites"],
   ] as const)(
-    "ほかのタブで書けないままの編集は、待ちきれなければ送れていないメモとして数え、消してよいと確かめた後はサインアウトする(%s)",
+    "ほかのタブで書けないままの編集は、待ちきれなければ送れていない変更として数え、消してよいと確かめた後はサインアウトする(%s)",
     async (_, send, saved, fail) => {
       server(answers({ send }));
       silenceErrors();
@@ -385,7 +385,7 @@ describe("送れないものが残るとき", () => {
       const done = signOut();
       await idle();
       await advanceClock(SIGN_OUT_WAIT_MS);
-      expect(await done).toEqual(unsentMemos(1));
+      expect(await done).toEqual(unsentChanges(1));
       // 消してよいと確かめた後は、もう待たない
       expect(await signOut({ discard: true })).toEqual({ kind: "ok" });
     },
@@ -441,7 +441,7 @@ describe("送れないものが残るとき", () => {
     const { signOut, imageHelpers } = await load();
     await imageHelpers.saveImage("i");
 
-    expect(await signOut()).toEqual({ ...unsentMemos(1), count: 0, images: true });
+    expect(await signOut()).toEqual({ ...unsentChanges(1), count: 0, images: true });
   });
 
   describe("書く欄の書きかけ", () => {
@@ -455,7 +455,7 @@ describe("送れないものが残るとき", () => {
     }
     // 書きかけだけが残っている
     const onlyDrafts = (count: number): Unsent => ({
-      ...unsentMemos(0),
+      ...unsentChanges(0),
       drafts: count,
     });
 
@@ -590,7 +590,7 @@ describe("送れないものが残るとき", () => {
       expect((await getDrafts())[0].images).toHaveLength(1);
     });
 
-    it("一度も端末に書けていないものは、待ちきれなければ、送れていないメモとして数える", async () => {
+    it("一度も端末に書けていないものは、待ちきれなければ、送れていない変更として数える", async () => {
       server(answers());
       silenceErrors();
       const { signOut, drafts, helpers } = await load();
@@ -601,7 +601,7 @@ describe("送れないものが残るとき", () => {
       const done = signOut();
       await idle();
       await advanceClock(SIGN_OUT_WAIT_MS);
-      expect(await done).toEqual(unsentMemos(1));
+      expect(await done).toEqual(unsentChanges(1));
     });
 
     it("端末に書けた後、直した分を書けていないものは、書きかけとしてだけ数える", async () => {
@@ -826,7 +826,7 @@ describe("ブラウザが、このタブの接続を閉じていたとき", () =
     server(answers({ send: 500 }));
     silenceErrors();
     const { signOut, getSeq } = await tabWithoutConnection();
-    expect(await signOut()).toEqual(unsentMemos(1));
+    expect(await signOut()).toEqual(unsentChanges(1));
     await loseConnection(() => getSeq("memos"));
     expect(await signOut({ discard: true })).toEqual({ kind: "ok" });
     expect(await storedAfterSignOut()).toEqual({ memos: [], outbox: [], drafts: [] });
@@ -901,7 +901,7 @@ describe("相手が応えなくても、必ず終わる(その間、画面を使
   describe("ほかのタブ・Service Worker が、送るロックを持ったまま(画像を何枚も送っている・ブラウザに止められた等)", () => {
     it.each([
       ["送れていないものがなければ、サインアウトする", false, { kind: "ok" }],
-      ["送れていないものがあれば、確かめる", true, unsentMemos(1)],
+      ["送れていないものがあれば、確かめる", true, unsentChanges(1)],
     ])("待つのをやめて数え、%s", async (_, unsent, result) => {
       server(answers());
       const { signOut, helpers, SEND_WAIT_MS } = await load();
@@ -946,7 +946,7 @@ describe("相手が応えなくても、必ず終わる(その間、画面を使
       await idle();
       expect(sent.requests()).toHaveLength(1);
       await advanceClock(SEND_WAIT_MS);
-      expect(await done).toEqual(unsentMemos(1));
+      expect(await done).toEqual(unsentChanges(1));
       expect(sends(sent.requests())).toEqual([]);
     });
   });

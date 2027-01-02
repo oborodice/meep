@@ -181,7 +181,7 @@ function textIsOneLine(button: Element): boolean {
 async function openWithLongLabel(width: number) {
   await setViewport({ width, height: 640 });
   const { component } = await render(ConfirmDialog, {
-    message: "未送信のメモが1件あります。サインアウトすると削除され、元に戻せません。",
+    message: "未送信の変更が1件あります。サインアウトすると削除され、元に戻せません。",
     confirmLabel: "削除してサインアウト",
     onconfirm,
   });

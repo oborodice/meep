@@ -84,7 +84,7 @@ it("オフラインなら、つながったら送ると伝える", async () => {
   await render(SyncStatus);
   await expect
     .element(notice)
-    .toHaveTextContent("オフラインです。未送信のメモ2件は、オンラインに復帰したら送信します。");
+    .toHaveTextContent("オフラインです。未送信の変更2件は、オンラインに復帰したら送信します。");
 });
 
 it("つながっていて送れていないなら、送り直していると伝える", async () => {
@@ -92,7 +92,7 @@ it("つながっていて送れていないなら、送り直していると伝�
   await render(SyncStatus);
   await expect
     .element(notice)
-    .toHaveTextContent("未送信のメモが2件あります。自動で再送信しています。");
+    .toHaveTextContent("未送信の変更が2件あります。自動で再送信しています。");
 });
 
 it("つながっていて送れているなら、送信待ちがあっても出さない(送っている途中で、すぐ終わるため)", async () => {
@@ -106,15 +106,15 @@ it("状態が変わったら、文言も変える", async () => {
   await render(SyncStatus);
   await expect
     .element(notice)
-    .toHaveTextContent("オフラインです。未送信のメモ1件は、オンラインに復帰したら送信します。");
+    .toHaveTextContent("オフラインです。未送信の変更1件は、オンラインに復帰したら送信します。");
   fakeSyncStatus.pending = 3;
   await expect
     .element(notice)
-    .toHaveTextContent("オフラインです。未送信のメモ3件は、オンラインに復帰したら送信します。");
+    .toHaveTextContent("オフラインです。未送信の変更3件は、オンラインに復帰したら送信します。");
   Object.assign(fakeSyncStatus, { heldBy: "failing" });
   await expect
     .element(notice)
-    .toHaveTextContent("未送信のメモが3件あります。自動で再送信しています。");
+    .toHaveTextContent("未送信の変更が3件あります。自動で再送信しています。");
 });
 
 it("送信待ちが長く残っていたら、件数とは別に(どれもが長いとは限らないため)、決めた日数と一緒に、通信とサーバを確かめるよう赤で伝える", async () => {
@@ -123,7 +123,7 @@ it("送信待ちが長く残っていたら、件数とは別に(どれもが長
   await expect
     .element(notice)
     .toHaveTextContent(
-      `未送信のメモが2件あります。${STALE_AFTER_DAYS}日以上残っているものがあるため、通信の状態とサーバを確認してください。`,
+      `未送信の変更が2件あります。${STALE_AFTER_DAYS}日以上残っているものがあるため、通信の状態とサーバを確認してください。`,
     );
   expect(await isRed()).toBe(true);
 });
@@ -179,10 +179,10 @@ describe("送信待ちが画像だけのとき(メモを送った後に、画像
   });
 
   it.each([
-    ["長く残っていたら", "stale", /^未送信のメモが2件あります。.*日以上/],
-    ["オフラインなら", "offline", /^オフラインです。未送信のメモ2件は/],
-    ["送れていないなら", "failing", /^未送信のメモが2件あります。自動で/],
-  ] as const)("%s、メモも残っていれば、メモの件数で伝える", async (_, heldBy, message) => {
+    ["長く残っていたら", "stale", /^未送信の変更が2件あります。.*日以上/],
+    ["オフラインなら", "offline", /^オフラインです。未送信の変更2件は/],
+    ["送れていないなら", "failing", /^未送信の変更が2件あります。自動で/],
+  ] as const)("%s、ほかの変更も残っていれば、その件数で伝える", async (_, heldBy, message) => {
     Object.assign(fakeSyncStatus, { pending: 2, imagesPending: true, heldBy });
     await render(SyncStatus);
     await expect.element(notice).toMatchTextContent(message);
@@ -325,8 +325,8 @@ describe("注意の印(色が見分けにくくても、急ぎの知らせと分
   });
 
   it("急ぎとふだんを行き来したら、印も付け外しする。文は変えない", async () => {
-    const OFFLINE = "オフラインです。未送信のメモ1件は、オンラインに復帰したら送信します。";
-    const STALE = `未送信のメモが1件あります。${STALE_AFTER_DAYS}日以上残っているものがあるため、通信の状態とサーバを確認してください。`;
+    const OFFLINE = "オフラインです。未送信の変更1件は、オンラインに復帰したら送信します。";
+    const STALE = `未送信の変更が1件あります。${STALE_AFTER_DAYS}日以上残っているものがあるため、通信の状態とサーバを確認してください。`;
     Object.assign(fakeSyncStatus, { pending: 1, heldBy: "offline" });
     await render(SyncStatus);
     await expect.element(calm).not.toBeEmptyDOMElement();
@@ -351,7 +351,7 @@ it.each([
   [
     "送信待ちが長く残っていても",
     { pending: 2, heldBy: "stale" },
-    `${STOPPED}未送信のメモは、更新した後に送信します。`,
+    `${STOPPED}未送信の変更は、更新した後に送信します。`,
   ],
   ["同期ボタンを押した結果があっても", { result: "done" }, STOPPED],
   // 端末に保存できないのは、新しい版に譲ったためのことがあり、更新すれば直るため
@@ -405,14 +405,14 @@ it("急ぎの知らせ(赤)は、すぐ読む囲み(alert)に、ふだんの知�
   const [calmRegion, urgentRegion] = [calm.element(), urgent.element()];
   await expect
     .element(calm)
-    .toHaveTextContent("オフラインです。未送信のメモ1件は、オンラインに復帰したら送信します。");
+    .toHaveTextContent("オフラインです。未送信の変更1件は、オンラインに復帰したら送信します。");
   await expect.element(urgent).toBeEmptyDOMElement();
 
   fakeSyncStatus.heldBy = "stale";
   await expect
     .element(urgent)
     .toHaveTextContent(
-      `未送信のメモが1件あります。${STALE_AFTER_DAYS}日以上残っているものがあるため、通信の状態とサーバを確認してください。`,
+      `未送信の変更が1件あります。${STALE_AFTER_DAYS}日以上残っているものがあるため、通信の状態とサーバを確認してください。`,
     );
   await expect.element(calm).toBeEmptyDOMElement();
   expect([calm.element(), urgent.element()]).toEqual([calmRegion, urgentRegion]);
@@ -543,7 +543,7 @@ describe("同期ボタンを押した結果", () => {
     await render(SyncStatus);
     await expect
       .element(notice)
-      .toHaveTextContent("未送信のメモが2件あります。自動で再送信しています。");
+      .toHaveTextContent("未送信の変更が2件あります。自動で再送信しています。");
   });
 
   it("結果が消えたら、知らせも消す", async () => {
@@ -592,10 +592,10 @@ describe("サーバのメモを一度も受け取り終えていない間", () =
     await expect.element(urgent).toBeEmptyDOMElement();
   });
 
-  it("送れていないメモもあれば、送れていない知らせに、受け取り終えていないことを足す", async () => {
+  it("送れていない変更もあれば、送れていない知らせに、受け取り終えていないことを足す", async () => {
     Object.assign(fakeSyncStatus, { pending: 1, online: false, heldBy: "offline" });
     await render(SyncStatus);
-    const unsent = "オフラインです。未送信のメモ1件は、オンラインに復帰したら送信します。";
+    const unsent = "オフラインです。未送信の変更1件は、オンラインに復帰したら送信します。";
     await expect
       .element(calm)
       .toHaveTextContent(`${unsent}メモの受け取りも、まだ終わっていません。`);
@@ -603,12 +603,12 @@ describe("サーバのメモを一度も受け取り終えていない間", () =
     await expect.element(calm).toHaveTextContent(unsent);
   });
 
-  it("送れていないメモが長く残っていれば、受け取り終えていないことを足しても、赤のまま伝える", async () => {
+  it("送れていない変更が長く残っていれば、受け取り終えていないことを足しても、赤のまま伝える", async () => {
     Object.assign(fakeSyncStatus, { pending: 1, heldBy: "stale", receiveFailing: true });
     await render(SyncStatus);
     await expect
       .element(urgent)
-      .toMatchTextContent(/^未送信のメモが1件あります。.*残っているものがあるため、.*受け取りも/);
+      .toMatchTextContent(/^未送信の変更が1件あります。.*残っているものがあるため、.*受け取りも/);
     await expect.element(calm).toBeEmptyDOMElement();
   });
 
@@ -641,13 +641,13 @@ describe("サーバのメモを受け取り終えた後", () => {
     await expectNoNotice();
   });
 
-  it("送れていないメモもあれば、送れていない知らせに、受け取り終えていないことを足す", async () => {
+  it("送れていない変更もあれば、送れていない知らせに、受け取り終えていないことを足す", async () => {
     Object.assign(fakeSyncStatus, { pending: 1, heldBy: "failing", receiveFailingLong: true });
     await render(SyncStatus);
     await expect
       .element(calm)
       .toHaveTextContent(
-        "未送信のメモが1件あります。自動で再送信しています。メモの受け取りも、まだ終わっていません。",
+        "未送信の変更が1件あります。自動で再送信しています。メモの受け取りも、まだ終わっていません。",
       );
   });
 });
