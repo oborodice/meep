@@ -51,7 +51,7 @@ Each of these gets one line under "Outside the viewpoint":
 
 Run these from the worktree's root before you start reading. The first four also read files that aren't committed yet. They look up what is the same in every audit, change nothing, and don't say whether what they print is right: that is yours to judge by the items.
 
-- **Dependencies**: `node <skills>/audit-architecture/scripts/dependencies.ts` prints which folder imports what, circles, packages, who uses what the runtimes share, what only one folder imports, and which files and exports no code imports. A name behind `import * as` counts as used.
+- **Dependencies**: `node <skills>/audit-architecture/scripts/dependencies.ts` prints which folder imports what, packages, who uses what the runtimes share, what only one folder imports, and which files and exports no code imports. A name behind `import * as` counts as used.
 - **Lint**: `node <skills>/audit-architecture/scripts/lint-gaps.ts` prints which imports Oxlint's configuration lets through, for each folder and for each file that differs from its folder.
 - **Written twice**: `node <skills>/audit-architecture/scripts/literals.ts` prints the texts and numbers that stand in the code of more than one file. It leaves out tests, markup, single words and numbers below 100: look for smaller limits, such as a number of days, yourself.
 - **Repetition**: a tool for repeated code lists the blocks of the same shape in two files, also where names and values differ. With jscpd, [Repeated blocks with jscpd](../audit/scripts/code/jscpd.md) gives the command and says how to read the list. Where the project has no such tool, look for the blocks while you read, and say so in the report.
@@ -63,7 +63,8 @@ What has to hold stands in the criteria. This is how to look:
 
 - **Which part depends on which**: `dependencies.ts` prints the imports. Leave out what lint already refuses.
   - For A1, take each folder, package and scheduled job that exists now, and find the entry that covers it. `lint-gaps.ts` tries the imports out and prints which ones pass: judge which of them should have been refused. It doesn't try the entry points (`fetch`, `indexedDB`, `reload`) or, of Node.js, the globals and the modules without `node:` (`"fs"`). Take out the exceptions one at a time and run the lint: an exception is needed when something is then reported, and should let through only that.
-  - Go through each circle that the script prints (A4), and for each pair of A6, name what goes each way.
+  - For A4, run the project's check for circles, such as Oxlint's `import/no-cycle`; without one, follow the imports by reading. Go through each circle that it reports or that an exception lets through, and through each that it doesn't see.
+  - For each pair of A6, name what goes each way.
   - For A7, list what each file does when it is merely imported, and follow who imports it.
   - For A10, see whose tests import each helper of the tests, and search the other folders of helpers for what it does.
   - For A64, take what "Files that no code imports" and "Exports that no other code imports" print.

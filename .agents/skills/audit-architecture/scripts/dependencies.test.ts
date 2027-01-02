@@ -68,18 +68,6 @@ it("features はいくつあってもよく、ほかは2段目までを1つの�
   ]);
 });
 
-it("輪になって読み込み合うファイルを、輪ごとに1度だけ出す。型だけの輪は、動かすときに消えるため出さない", () => {
-  const files = {
-    "a.ts": 'import "./b";',
-    "b.ts": 'import "./c";',
-    "c.ts": 'import "./a"; import type { D } from "./d";',
-    "d.ts": 'import "./c";',
-  };
-  expect(section("Files that import each other in a circle", files)).toEqual([
-    "a.ts -> b.ts -> c.ts -> a.ts",
-  ]);
-});
-
 it("ファイルが1つだけのフォルダを出す。テストは数えない", () => {
   const files = {
     "src/one/a.ts": "",
@@ -223,7 +211,7 @@ it("設定がなければ、一番上のフォルダのどれも見て、2段目
 });
 
 it("何もない見出しには、ないと出す", () => {
-  expect(section("Files that import each other in a circle", { "a.ts": "" })).toEqual(["(none)"]);
+  expect(section("What each folder imports from others", { "a.ts": "" })).toEqual(["(none)"]);
 });
 
 it("設定の形が違えば、理由を出して 1 で終わる", () => {
