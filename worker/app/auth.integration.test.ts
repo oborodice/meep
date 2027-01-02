@@ -7,7 +7,7 @@ import { devices, signInAttempts } from "../schema";
 import { currentBuild } from "../test/build";
 import { postSignIn, signInCookie } from "../test/sign-in";
 import { expectInvalid } from "../test/responses";
-import { PASSPHRASE_MAX_LENGTH, TOKEN_TTL_MS, USER_AGENT_MAX_LENGTH } from "./auth";
+import { TOKEN_TTL_MS, USER_AGENT_MAX_LENGTH } from "./auth";
 import { SOURCE_LIMIT } from "./sign-in-throttle";
 
 // 端末トークンの Cookie の名前。auth.ts の値は使わない(変えると、どの端末もサインアウトされるため、auth.ts で変わったら気付けるように)
@@ -133,9 +133,11 @@ describe("サインイン", () => {
   });
 
   it("パスフレーズは1000文字まで受け付けて照合する(JSON で一番大きくなる文字でも、大きさの上限で断らない)", async () => {
-    expect((await signIn("a".repeat(PASSPHRASE_MAX_LENGTH))).status).toBe(401);
+    expect((await signIn("a".repeat(1000))).status).toBe(401);
     // JSON では1文字が6バイト(\u0001)になる
-    expect((await signIn("\u0001".repeat(PASSPHRASE_MAX_LENGTH))).status).toBe(401);
+    expect((await signIn("\u0001".repeat(1000))).status).toBe(401);
+    // 「😀」も、1文字と数える(JS の length では2)
+    expect((await signIn("😀".repeat(1000))).status).toBe(401);
   });
 
   it.each([
@@ -162,7 +164,7 @@ describe("サインイン", () => {
 
   it.each([
     ["空", { passphrase: "" }],
-    ["1001文字", { passphrase: "a".repeat(PASSPHRASE_MAX_LENGTH + 1) }],
+    ["1001文字", { passphrase: "a".repeat(1001) }],
     ["文字でない", { passphrase: 1 }],
     ["ない", {}],
   ])("パスフレーズが%sなら、照合せずに 400(失敗にも数えない)", async (_, body) => {
