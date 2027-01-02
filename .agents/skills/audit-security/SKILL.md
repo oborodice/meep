@@ -71,8 +71,10 @@ What has to hold stands in the criteria. What to run or try for it:
 - **What stays on a device**: for 14.3.2, look in a real browser. `fetch(url, { cache: "only-if-cached", mode: "same-origin" })` in the page is answered only from its HTTP cache. Playwright's `route`, which `intercept` and `answerWith` use, turns the cache off.
 - **Secrets and hashing**: for 13.3.1, `build-contents.ts` marks the built files that hold a secret, and `secret-file-names.ts` searches the history for file names, not contents.
 - **Packages and the build**: for 15.1.1, take `npm audit` and the open alerts that `github-settings.ts` prints, and say for each whether it ships, runs in the build or neither. For 13.4.1, `build-contents.ts` lists what a deploy would send. For M16, read what a deploy sends, and ask of each line what a stranger or a second Worker could do with it.
-- **GitHub**: `action-pins.ts` prints what M12 needs, and `github-settings.ts` what M14 does.
 - **What an install brings in**: [A77 of `architecture`](../criteria/architecture.md#packages-adding-raising-and-removing-them) is yours, and goes in the line for M7. How long a version waits (A72) belongs to `audit-architecture`. Look up what the package manager can do of A77 at the version that the project uses.
+- **GitHub**: `github-settings.ts` prints what M14 needs, and `action-pins.ts` most of what M12 does. For the rest of M12:
+  - `gh api "advisories?ecosystem=actions&affects=<owner>/<name>"` prints an Action's published flaws: compare their versions with the pinned one.
+  - `gh api "repos/<owner>/<name>/contents/action.yml?ref=<commit>" -H "Accept: application/vnd.github.raw"` prints its `action.yml` at the pinned commit (`action.yaml` in some, and in the Action's own folder when it has one). Each `uses:` there is an Action that it uses in turn: look at that one the same way. With GitHub's lockfile, `.github/workflows/actions.lock` lists them all.
 
 ## For a person
 
