@@ -174,26 +174,6 @@ it("欄に入り切らない案内・選んだもの・本文を返す", async (
   ]);
 });
 
-it("欄は、aria-label、名札(label)の文字、属性の順に、初めにあるもので呼ぶ", async () => {
-  const small = 'style="width: 20px; height: 20px"';
-  await show(`<label>外の名札<input aria-label="呼び名" ${small}></label>
-    <label>名札<select ${small}><option>項目</option></select></label>
-    <label>項目の種類<select ${small}><option>項目</option></select></label>
-    <label><button ${small}>保存</button></label>
-    <label for="c">日付の順</label><select id="c" ${small}><option>日付</option></select><input id="a" type="email" ${small}>
-    <input name="b" placeholder="案内" ${small}><input ${small}>`);
-  expect((await smallTargets(tab)).map((line) => line.split(":")[0])).toEqual([
-    "<input> 呼び名",
-    "<select> 名札",
-    "<select> 項目の種類",
-    "<button> 保存",
-    "<select> 日付の順",
-    '<input id="a" type="email">',
-    '<input name="b" placeholder="案内">',
-    "<input>",
-  ]);
-});
-
 it("画面の右にはみ出した文字と、ページの広がりを返す", async () => {
   await show(`<p style="position: absolute; left: 1270px; width: 60px">はみ出す</p>`);
   expect(await cutText(tab)).toEqual([

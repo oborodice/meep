@@ -4,6 +4,7 @@ import { devtoolsOf, newDevice, SETTLE_MS, type Browser } from "../../audit/scri
 import { addContrastRatio } from "../../audit/scripts/contrast-ratio.ts";
 import { addIsClear } from "../../audit/scripts/is-clear.ts";
 import { addIsInert } from "../../audit/scripts/is-inert.ts";
+import { addNameOf } from "../../audit/scripts/name-of.ts";
 import { addTopAt, type TopAt } from "../../audit/scripts/top-at.ts";
 import { recordAnnouncements } from "./announcements.ts";
 
@@ -43,6 +44,7 @@ export async function newWatchedDevice(
   await device.addInitScript(addContrastRatio);
   await device.addInitScript(addIsClear);
   await device.addInitScript(addTopAt);
+  await device.addInitScript(addNameOf);
   await device.addInitScript(addHelpers);
   await device.addInitScript(recordAnnouncements);
   return device;
@@ -140,8 +142,7 @@ export async function coveredControls(tab: Page): Promise<string[]> {
       const seen = window.withTopAt((topAt) => window.pointsSeen(topAt, control));
       control.blur();
       before?.focus({ preventScroll: true });
-      const name = control.ariaLabel ?? control.textContent.trim().slice(0, 30);
-      return seen < 9 ? [`<${control.localName}> ${name}, ${seen} of 9 points seen`] : [];
+      return seen < 9 ? [`${window.nameOf(control)}, ${seen} of 9 points seen`] : [];
     });
   });
 }

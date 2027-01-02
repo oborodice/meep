@@ -70,7 +70,7 @@ it("文字の色は、自分の文字を持つ要素とアイコンだけを測�
   expect(await contrast(tab, "main *")).toEqual([
     "21.00 <p> 中の文字",
     "21.00 <svg> 閉じる",
-    "21.00 <input> ",
+    "21.00 <input>",
   ]);
 });
 
@@ -78,7 +78,9 @@ it("案内の文字は、出ているものだけを、その色で測る", asyn
   await show(`<style>input::placeholder { color: rgb(0 0 0 / 0.5) }</style>
     <input placeholder="案内" style="background: white">
     <input placeholder="隠れた案内" value="打った文字">`);
-  expect(await contrast(tab, "main input", "placeholder")).toEqual(["4.00 <input> 案内"]);
+  expect(await contrast(tab, "main input", "placeholder")).toEqual([
+    '4.00 <input placeholder="案内">',
+  ]);
 });
 
 it("絵の上の文字は、後ろの一番悪い所と比べる", async () => {

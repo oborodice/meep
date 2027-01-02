@@ -73,8 +73,10 @@ export async function contrast(
       function nameOf(element: Element): string {
         const button = element.closest("button");
         const disabled = button?.disabled || button?.ariaDisabled === "true" ? " (disabled)" : "";
-        const text = element.textContent.trim() || element.getAttribute("placeholder") || "";
-        return `<${element.localName}> ${button?.ariaLabel ?? text.slice(0, 30)}${disabled}`;
+        const name = button?.ariaLabel
+          ? `<${element.localName}> ${button.ariaLabel}`
+          : window.nameOf(element);
+        return name + disabled;
       }
 
       const found: { ratio: number; name: string }[] = [];
