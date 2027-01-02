@@ -1,9 +1,10 @@
 // .oxlintrc.json が止めない import を並べる。止めるべきものかは決めない(スキル criteria の architecture の A1)
 import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
-import { dirname, join, posix, resolve } from "node:path";
+import { dirname, join, posix } from "node:path";
 import { readArgs, showUsage } from "../../working-rules/scripts/args.ts";
 import { printFailure } from "../../working-rules/scripts/failure.ts";
+import { commandOf } from "../../working-rules/scripts/project.ts";
 import {
   readSettings,
   type Settings,
@@ -107,12 +108,9 @@ function refusedLines(shell: Shell, config: string, sources: Map<string, string>
       mkdirSync(join(folder, dirname(path)), { recursive: true });
       writeFileSync(join(folder, path), source);
     }
-    const oxlint = resolve("node_modules/.bin/oxlint");
-    const { output } = shell.attempt(oxlint, ["--format=json"], folder);
-    if (!output.startsWith("{")) {
-      const reason = output || "it was stopped, or isn't installed (npm ci)";
-      throw new Error(`oxlint didn't run: ${reason}`);
-    }
+    const { output } = shell.attempt(commandOf("oxlint"), ["--format=json"], folder);
+    if (!output.startsWith("{"))
+      throw new Error(`oxlint didn't run: ${output || "it was stopped"}`);
     const { diagnostics } = JSON.parse(output) as { diagnostics: Diagnostic[] };
     // どの規則が止めても、止めたことに変わりはない
     return new Set(

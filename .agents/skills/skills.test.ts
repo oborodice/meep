@@ -53,18 +53,41 @@ it("スキルの文と、スクリプトの言葉のコマンドは、スキル�
   expect(fixed.map(([path]) => path)).toEqual([]);
 });
 
-// 一覧にないパッケージは、入れるかを先に聞けない
-it("スクリプトがプロジェクトから読み込むパッケージは、どれも working-rules の一覧にある", () => {
+describe("スクリプトが使うものの、working-rules の一覧", () => {
   const folder = new URL(".agents/skills/", root);
-  const names = readdirSync(folder, { recursive: true, encoding: "utf8" })
+  const code = readdirSync(folder, { recursive: true, encoding: "utf8" })
     .filter((path) => path.endsWith(".ts") && !path.endsWith(".test.ts"))
     .map((path) => readFileSync(new URL(path, folder), "utf8"))
-    .flatMap((code) => [...code.matchAll(/fromProject(?:<[^;]*?>)?\(\s*"([^"]+)"/g)])
-    .map(([, name]) => name.replace("svelte/compiler", "svelte"));
-  const listed = [...read("working-rules").matchAll(/^ {4}- (`[^:]*`):/gm)].flatMap(([, line]) =>
-    [...line.matchAll(/`([^`]+)`/g)].map(([, name]) => name),
-  );
-  expect(new Set(names)).toEqual(new Set(listed));
+    .join("\n");
+  const allIn = (text: string, pattern: RegExp) =>
+    [...text.matchAll(pattern)].map(([, found]) => found);
+  const page = read("working-rules");
+
+  // 一覧にないパッケージは、入れるかを先に聞けない。from は、スクリプトが書き出すファイルの import も拾う
+  it("プロジェクトから読み込むパッケージと、動かす道具は、どれもある", () => {
+    const names = allIn(
+      code,
+      /(?:\bfromProject(?:<[^;]*?>)?\(\s*|\bcommandOf\(|\bfrom )"([^."][^":]*)"/g,
+    ).map((name) => name.replace("svelte/compiler", "svelte"));
+    const listed = allIn(page, /^ {4}- (`[^:]*`):/gm).flatMap((line) => allIn(line, /`([^`]+)`/g));
+    expect(new Set(names)).toEqual(new Set(listed));
+  });
+
+  // 一覧に書くまでもないもの: どの Unix にもあるコマンドと、smoke-test が自分の文で挙げる jq
+  const UNLISTED = ["cp", "jq", "ln", "mkdir", "rm", "tar"];
+
+  // npx 等でじかに動かすと、上のテストに見えない
+  it("ほかに動かすコマンドは、PC にあるもので、どれもある", () => {
+    const started = allIn(
+      code,
+      /(?:\.(?:read|run|attempt|succeeds)|(?<![.\w])(?:exec|spawn)\w*)\(\s*([^\s,()]+)(?=,|\()/g,
+    );
+    // command は、渡されたものをそのまま動かす口(shell.ts 等)
+    const names = started.filter((name) => !["commandOf", "command"].includes(name));
+    const machine = /^- \*\*What a script needs of the machine\*\*.*$/m.exec(page)?.[0] ?? "";
+    const known = [...allIn(machine, /`([a-z]+)`/g), ...UNLISTED];
+    expect(new Set(names)).toEqual(new Set(known.map((name) => `"${name}"`)));
+  });
 });
 
 // 監査はトークンを多く使い、issue を立てるため、エージェントが自分で始めないようにする

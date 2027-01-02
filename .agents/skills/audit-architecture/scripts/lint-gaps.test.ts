@@ -95,7 +95,7 @@ it("lint の設定のファイルがなければ、そう言って 1 で終わ�
 
 it.each([
   ["言葉を残して止まれば、その言葉", "bad config", "bad config"],
-  ["入っていなければ、入れ方", "", "npm ci"],
+  ["何も残さずに止まれば、止められたこと", "", "it was stopped"],
 ])("oxlint が%sを出して 1 で終わり、書いたファイルを残さない", (_, output, reason) => {
   const { shell, readFile } = repository(FILES);
   const folders: string[] = [];

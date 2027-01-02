@@ -25,15 +25,20 @@ The skills, and what their scripts print, name a script as in `node <skills>/wor
 - **Otherwise write it in full**, such as `/home/me/.agents/skills`, also for a worktree that holds no copy of the skills.
 - **`main` in these pages is the default branch**, whatever its name. The scripts ask git for it.
 - A command without `<skills>` runs a script of the project itself.
+- **What a script needs of the machine**: `git`, `npm`, `gh` for what is on GitHub, and Node.js from 24.14 on, or in 25 from 25.4 on. Some older ones print nothing and end as if all went well.
 - **What a script needs of the project** it reads there. Without it, the script does the rest, and its output says what it left out. One that can do nothing then stops and says what it lacks: go on without it.
-  - `package.json`: which of `npm run check`, `npm run lint` and `npm run format:check` the project has.
+  - `package.json`: which of `npm run check`, `npm run lint` and `npm run format:check` the project has, and `npm run build`, without which `build-contents.ts` stops.
   - `.agents/project/settings.json`: [what the project sets](#what-a-project-sets).
-  - Packages of the project, which no script installs. Without one, a script that needs it stops before it begins, also when it could do a part of its work, and its message gives the command that adds the package; `svelte` is different, as said below. Adding one changes the project, so ask whoever you work for first, or, when you can't, say in your report which scripts didn't run.
+  - Packages of the project, which no script installs. Without one, a script that needs it stops before it begins, also when it could do a part of its work, and its message gives the command that adds the package, or says that the project's packages aren't installed yet; `svelte` is different, as said below. Adding one changes the project, so ask whoever you work for first, or, when you can't, say in your report which scripts didn't run.
     - `acorn` and `@sveltejs/acorn-typescript`: they read the JavaScript and TypeScript that a script measures or searches. The same holds when one is too old. Only `what-to-read.ts` goes on without them, and says that it measured no function or file.
-    - `svelte`: it reads the components, and for `old-browsers.ts` the built CSS. No message asks for it. Without it, the lists leave both out and say so, `breaks.ts` and `texts.ts` stop at the first component, and `what-to-read.ts` measures no function or file when a component changed.
+    - `svelte`: it reads the components, and for `old-browsers.ts` the built CSS. No message gives the command that adds it. Without it, the lists leave both out and say so, `breaks.ts` and `texts.ts` stop at the first component, and `what-to-read.ts` measures no function or file when a component changed.
     - `playwright`: the scripts of the audits use the running app with it.
     - `typescript`: `old-browsers.ts` reads the built JavaScript with it.
     - `yaml`: `since-releases.ts` reads a description of the API in YAML with it.
+  - Tools of the project's own choice, run from its `node_modules/`. No message asks to add one: it says whether the project doesn't use the tool, or its packages aren't installed yet.
+    - `oxlint`: without it, `lint-gaps.ts` stops, and `test-spots.ts` leaves out what its rules for tests report.
+    - `vite`: without it, `parts.ts` stops.
+    - `vitest`: without it, `server-usage.ts` stops.
   - Code without an error in it. The lists name a file that can't be read as left out: read it yourself. `breaks.ts` and `texts.ts` stop at it, so run them again on the others.
   - `package.json` and `tsconfig.json`: the other names under which its files are imported, such as `@/…`.
 

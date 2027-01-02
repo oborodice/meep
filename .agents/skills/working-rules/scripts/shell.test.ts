@@ -58,6 +58,11 @@ describe("本物のシェル(realShell)", () => {
     expect(() => realShell.read("no-such-command", [], undefined, 60_000)).toThrow("ENOENT");
   });
 
+  // 何も出ないと、どのコマンドがないのか、呼んだスクリプトも言えない
+  it("attempt は、コマンドがなければ、その名前を出力に入れる", () => {
+    expect(realShell.attempt("no-such-command", []).output).toContain("no-such-command ENOENT");
+  });
+
   it.each(["CLICOLOR_FORCE", "GH_FORCE_TTY"])(
     "read と attempt は、色を付けさせる %s だけを除いて、環境変数を渡す",
     (name) => {

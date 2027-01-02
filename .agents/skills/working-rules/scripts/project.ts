@@ -18,10 +18,37 @@ export const inProject = (path: string): string => join(projectRoot(), path);
 // 使うパッケージが、プロジェクトにないか、読み込めない
 export class NoPackage extends Error {}
 
+// package.json の中身(text)に並ぶパッケージの名前
+export function packagesIn(text: string): string[] {
+  const { dependencies, devDependencies } = JSON.parse(text) as Record<string, object | undefined>;
+  return Object.keys({ ...dependencies, ...devDependencies });
+}
+
+function isListed(name: string): boolean {
+  const path = inProject("package.json");
+  return existsSync(path) && packagesIn(readFileSync(path, "utf8")).includes(name);
+}
+
+// プロジェクトが選んだ道具(vite 等)のコマンドの場所。道具を選ぶのはプロジェクトなので、なくても、入れるようには勧めない。
+// npx では動かさない: プロジェクトにないものを取り寄せ、--no を付けても、npm のキャッシュに残る別の版を動かす
+export function commandOf(name: string): string {
+  const command = inProject(`node_modules/.bin/${name}`);
+  if (existsSync(command)) return command;
+  throw new Error(
+    isListed(name)
+      ? `the project's ${name}, which this script runs, isn't installed here yet: install its packages first (npm ci)`
+      : `the project doesn't use ${name}, which this script runs`,
+  );
+}
+
 // 足りないパッケージを入れるコマンドを勧める文。プロジェクトを変えるので、スクリプトは自分では入れない。
-// names には、svelte/compiler のような、中の道のりがあってもよい。svelte だけは勧めない: 部品を書くプロジェクトなら、もう入っている
+// names には、svelte/compiler のような、中の道のりがあってもよい。package.json に並ぶのにないものは、まだ入れていないだけ。
+// svelte だけは、足すようには勧めない: 部品を書くプロジェクトなら、もう並んでいる
 export function howToAdd(...names: string[]): string {
   const packages = names.map((name) => name.split("/", name.startsWith("@") ? 2 : 1).join("/"));
+  const missing = packages.filter((name) => isListed(name) && versionInProject(name) === undefined);
+  if (missing.length > 0)
+    return `. package.json lists ${missing.join(" and ")}: install the project's packages first (npm ci)`;
   if (packages.includes("svelte")) return "";
   return `. Once the project's owner agrees, this adds it: npm install -D ${packages.join(" ")}`;
 }
