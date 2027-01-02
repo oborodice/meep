@@ -186,25 +186,11 @@ describe.each([
   });
 });
 
-// スクリプトも、プロジェクトのスクリプトと、import でも道のりでも互いに指さなくなったスキル。監査のものは、終えたらここに足す
-const FREED_SCRIPTS = [
-  "audit-accessibility",
-  "audit-architecture",
-  "audit-bugs",
-  "audit-docs",
-  "audit-performance",
-  "audit-refactoring",
-  "audit-security",
-  "audit-tests",
-  "audit-usability",
-  "merge-pr",
-  "review-pr",
-  "smoke-test",
-  "work-issue",
-  "work-milestone",
-  "working-rules",
-];
 const skillsFolder = fileURLToPath(new URL(".agents/skills/", root));
+// スクリプトも、プロジェクトのスクリプトと、import でも道のりでも互いに指さないスキル。ここに残る audit-sync のほかの、どれも
+const FREED_SCRIPTS = skills.filter(
+  (skill) => skill !== "audit-sync" && existsSync(join(skillsFolder, skill, "scripts")),
+);
 // 道のりは、どれもスキルのフォルダから
 const readInSkills = (path: string) => readSource(join(skillsFolder, path));
 
@@ -268,20 +254,16 @@ describe.each(FREED_SCRIPTS)("スキル %s のスクリプト", (skill) => {
   });
 });
 
-it("プロジェクトのコードと設定は、外し終えたスキルのスクリプトを、import でも道のりでも指さない", () => {
+it("プロジェクトのコードと設定は、ほかのプロジェクトにも入れるスキルのスクリプトを、import でも道のりでも指さない", () => {
   const files = execFileSync("git", ["ls-files", "-z"], { cwd: root, encoding: "utf8" })
     .split("\0")
     .filter((path) => /\.(?:[jt]s|svelte|json|ya?ml|toml)$/.test(path))
     .filter((path) => !path.startsWith(".agents/skills/") && existsSync(new URL(path, root)));
-  const pointing = (path: string) =>
-    // ここだけのスクリプトは、まだ外し終えていないスキルも指さない
-    path.startsWith(".agents/project/")
-      ? /skills>?\/[\w-]+\/scripts\//
-      : new RegExp(`skills>?/(?:${FREED_SCRIPTS.join("|")})/`);
+  const pointing = new RegExp(`skills>?/(?:${FREED_SCRIPTS.join("|")})/`);
   expect(files).toEqual(expect.arrayContaining(["scripts/deploy.ts", ".github/workflows/ci.yml"]));
-  expect(
-    files.filter((path) => pointing(path).test(readFileSync(new URL(path, root), "utf8"))),
-  ).toEqual([]);
+  expect(files.filter((path) => pointing.test(readFileSync(new URL(path, root), "utf8")))).toEqual(
+    [],
+  );
 });
 
 // ほかのスキルは、ここの外に入ることがある。監査のうち、ここに残る audit-sync も、ここだけのスクリプトも、それなしで動くように
@@ -298,9 +280,13 @@ it("ここに残るスクリプトは、ほかのスキルのものを、import 
     // import も、文の中の相対の道のりも。文では、そのファイルのフォルダから
     const relatives = (code.match(/\.\.?\/[\w./-]+\.ts\b/g) ?? [])
       .map((target) => join(dirname(file), target))
-      .filter((path) => path.startsWith(skillsFolder) && !path.startsWith(own));
-    const named = code.match(/skills>?\/(?!audit-sync\/)[\w-]+\/[\w./-]*/g) ?? [];
-    return [...relatives, ...named].map((found) => `${relative(skillsFolder, file)}: ${found}`);
+      .filter((path) => path.startsWith(skillsFolder))
+      .map((path) => `skills/${relative(skillsFolder, path)}`);
+    const named = code.match(/skills>?\/[\w-]+\/[\w./-]*/g) ?? [];
+    // audit-sync のスクリプトどうしは、指してよい
+    const isOwn = (found: string) => file.startsWith(own) && /^skills>?\/audit-sync\//.test(found);
+    const wrong = [...relatives, ...named].filter((found) => !isOwn(found));
+    return wrong.map((found) => `${relative(skillsFolder, file)}: ${found}`);
   });
   expect(staying.map((file) => basename(file))).toEqual(
     expect.arrayContaining(["app.ts", "random-operations.ts"]),
