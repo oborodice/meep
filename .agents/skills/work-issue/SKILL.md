@@ -102,6 +102,7 @@ If the change alters the UI, take the "before" screenshots now (see [Screenshots
 
 Implement the change and its tests. When it grows beyond what you weighed in [step 1](#1-read-the-record), here or through what the reviews of step 5 find, weigh it again. When it is no longer worth it, go back to the smaller change if that still solves the reported problem; otherwise it is a question, as in step 1.
 
+- Before you build a way that nothing settles yet, also one that the issue or the plan proposes, follow [Choosing a way](../working-rules/SKILL.md#choosing-a-way).
 - When the change fixes a mistake, finish the search for the same one elsewhere ([step 1](#1-read-the-record)) before you answer the headings below: a further place can concern more of them.
 - Before you write, read the detailed rules that stand in no document of `docs/`, the items of the [criteria](../criteria/SKILL.md). `node <skills>/review-pr/scripts/what-to-read.ts --headings` lists their headings. Answer each for the change that you plan, its tests included, as the list says, in a file in your scratchpad folder (step 2).
   - Then `node <skills>/review-pr/scripts/what-to-read.ts --answers <file>` prints the items under the headings that the change concerns. An item is worded for the whole codebase: write the numbers of those that your change can touch, with their viewpoint, to another file there, and write the change by them. Step 5 holds the diff against that file.

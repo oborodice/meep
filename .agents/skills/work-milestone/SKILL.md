@@ -60,6 +60,8 @@ Read each issue with its comments, and the open pull requests, and see whether w
 - waits for another issue or pull request
 - isn't worth its code, or is already solved: say why, and let the maintainer decide
 
+Before you show a plan, or propose a way at any other time, follow [Choosing a way](../working-rules/SKILL.md#choosing-a-way) for each way in it that nothing settles yet, also one that an issue proposes, and give the result with it.
+
 Divide what can be planned into pull requests by the rules in [Commits, pull requests and issues](../working-rules/records.md). What changes the same lines goes one after the other, and a move goes before a rewrite. The plan gives for each pull request:
 
 - its issues, whole or which part

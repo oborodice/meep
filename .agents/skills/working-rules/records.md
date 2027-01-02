@@ -16,6 +16,7 @@ What holds in one project only stands in `.agents/project/working-rules.md` in t
 - The larger the diff, the less thoroughly it gets reviewed: when a pull request grows large, the parts that are useful alone, such as moved code or a script, go in pull requests of their own that come first.
 - A pull request gets one label by the rule for issues below. It goes by all that the pull request changes, not by the labels of the issues that it closes. One by a person or by Dependabot may go without.
 - An issue holds work not done yet, standing on its own: what is wrong, where, how often it occurs and what it does then, how it was found, and a proposal, under the headings of its [template](#templates).
+  - Before it proposes a way that nothing settles yet, follow [Choosing a way](SKILL.md#choosing-a-way).
   - It has one label, the first that fits: `documentation` for a change only to documents (README, SECURITY.md, `docs/`, AGENTS.md, the text of the skills and the criteria), `bug` for something broken, `enhancement` for anything else.
   - An agent opens it with `node <skills>/working-rules/scripts/open-issue.ts --label <label> <body-file> '<title>'`.
   - The record of an audit is the exception: a closed issue without a label or a template, which the audit's own script makes.

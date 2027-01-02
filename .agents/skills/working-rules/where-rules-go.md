@@ -63,7 +63,7 @@ That breaking a rule costs little is no such reason: it makes the finding a low 
 
 ## What each skill holds
 
-- **working-rules**: the rules that several skills share, apart from the criteria and those in `audit/`, and in `templates/` what a pull request, an issue and the draft of an advisory look like where the project has no template. Its `SKILL.md` says who does the work that a skill hands on, and [Private findings](private-findings.md) which findings stay out of public places, and where they go.
+- **working-rules**: the rules that several skills share, apart from the criteria and those in `audit/`, and in `templates/` what a pull request, an issue and the draft of an advisory look like where the project has no template. Its `SKILL.md` says what to look at before choosing a way and who does the work that a skill hands on, and [Private findings](private-findings.md) which findings stay out of public places, and where they go.
 - **work-issue**: how the agent's work proceeds. Instead of stating rules, it points at working-rules and `docs/`, and has the agent pick the items of the criteria by their headings. What only its agent does, such as locking its worktree, goes at the step where it does it, or, when it is only for the fix of a severe security flaw, in `severe-flaw.md`.
 - **review-pr**: how a review goes and, in its script, how the criteria are picked by their headings, for whoever writes a change too. It states no rule for the change itself.
 - **merge-pr**: how an approved pull request is merged, what has to hold before that, and what to do with each result. What counts as an approval, and what it outlasts, stands in AGENTS.md too, since it also holds while this skill isn't open: who changes one of the two changes the other.

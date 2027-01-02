@@ -55,6 +55,8 @@ Say also how often the problem occurs and what it does then, so that the maintai
 
 `docs/` wins over an outside reference: what follows `docs/` and breaks no item is no finding, unless you show harm that the reason there doesn't weigh. Security is the exception: report the difference, and quote the reason given.
 
+Where your proposal brings in a way that nothing settles yet, follow [Choosing a way](../working-rules/SKILL.md#choosing-a-way), and name the sources in the proposal. Go by the documents and the code for what is settled: past decisions are compared [later](SKILL.md#5-compare-with-past-decisions).
+
 A reason in a comment or in `docs/` for breaking an item takes no finding away, unless the item grants the exception ([A change that breaks an item](../criteria/SKILL.md#a-change-that-breaks-an-item)): report it, and quote the reason. Whether the maintainer agreed is looked up [later](SKILL.md#5-compare-with-past-decisions).
 
 ## What isn't reported
