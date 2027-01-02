@@ -16,7 +16,8 @@
 <LiveRegion shown={errors.length > 0} urgent bind:element={region}>
   <!-- モーダルの dialog の後ろ・止めた所で変わった文は、読めるようになったときに入れ直して読ませる(reread.svelte.ts) -->
   {#key reread.count}
-    <ul>
+    <!-- role="list" は、Safari の VoiceOver に並びと伝えるため(行頭の印を消した並びは、付けないと、並びとして読まない) -->
+    <ul role="list">
       {#each errors as message, i (i)}
         <ErrorLine tag="li">{message}</ErrorLine>
       {/each}

@@ -210,8 +210,9 @@
 {/if}
 <!-- 行は、プログラムからだけ選べる(Tab ではたどらない)。スマホで、キーボードを出さずにカードを選ぶため(追加したカード・「完了」を押したカード・
      消えたカードの隣等。card-list-focus.ts)。書いていたカードがほかで消されたときは、打ち続けたキーで隣のメモを書き換えないよう、PC でも行を選ぶ。
-     キーボードで来たときの外側の線が、カードの角に沿うよう、行の角もカードと同じに丸める -->
-<ul class="space-y-2" bind:this={list}>
+     キーボードで来たときの外側の線が、カードの角に沿うよう、行の角もカードと同じに丸める。
+     role="list" は、Safari の VoiceOver に並びと伝えるため(行頭の印を消した並びは、付けないと、並びとして読まない) -->
+<ul class="space-y-2" role="list" bind:this={list}>
   {#each shown.rows as entry (entry.id)}
     <li class="rounded-box" tabindex="-1">{@render item(entry)}</li>
   {/each}

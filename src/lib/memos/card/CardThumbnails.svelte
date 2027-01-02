@@ -141,10 +141,12 @@
        文字が 32px で、画面の幅が 360px に足りないスマホ(320px 等)では、2つでも真ん中を覆うが、
        画像のほかの所を押せば開くため、1つずつにはしない -->
   <div class="@container">
-    <!-- 枠だけの間は、中が空の並びになるため、読み上げに出さない -->
+    <!-- 枠だけの間は、中が空の並びになるため、読み上げに出さない。
+         role="list" は、Safari の VoiceOver に並びと伝えるため(行頭の印を消した並びは、付けないと、並びとして読まない) -->
     <ul
       bind:this={list}
       class="grid grid-cols-4 gap-2 @max-[19.5rem]:grid-cols-3 @max-[17rem]:grid-cols-2"
+      role="list"
       aria-label="添付した画像"
       aria-hidden={images.length === 0 || undefined}
     >
