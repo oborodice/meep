@@ -1,6 +1,6 @@
 ---
 name: audit-usability
-description: Audit what someone who uses the app sees and has to understand (wording, both themes, sizes from a small phone to a wide window, touch, waiting, empty and failed states, what an action tells and how it is undone, older browsers) against criteria drawn from Apple's and Material's guidelines and what the project decided, and report findings with evidence. Only a person starts it, or the audit skill.
+description: Audit what someone who uses the app sees and has to understand (wording, both themes, sizes from a small phone to a wide window, touch, waiting, empty and failed states, what an action tells and how it is undone, older browsers) against criteria drawn from Apple's guidelines, Nielsen's heuristics and what the project decided, and report findings with evidence. Only a person starts it, or the audit skill.
 argument-hint: "[changed since <commit>]"
 disable-model-invocation: true
 ---
@@ -25,7 +25,7 @@ A rule of the UI document that is broken is a finding by itself: quote the rule.
 
 Not a finding:
 
-- a difference from Apple's or Material's guidelines without its harm
+- a difference from a guide without its harm
 - a color, a space, a word or an order that you would have chosen differently
 - a habit of another app that this one doesn't follow, when nothing here leads one to expect it
 - something that a comment or the UI document decides on purpose, unless you show harm that the reason doesn't weigh or, where it breaks an item, any harm
@@ -119,7 +119,7 @@ What has to hold stands in the criteria. "The pictures" are those of the tour, a
   - For U2, write down each noun and verb for what the app holds and does, with the texts that use it. For U4, find in the code every cause that leads to each message. For U6, cover each sentence in turn. For U8, press each button, and compare.
 - **Sizes and places**: the tour measures U15, U18, U19, U20 and U22; the pictures show whether what it printed is seen. For U21, measure the gap on both sides wherever a picture leaves a doubt. For U25, write 40 lines, committing a [conversion](../audit/running-the-app.md#typing-through-an-ime) in each, in the field for a new entry and in the last entry.
 - **Looks and states**:
-  - For U30, use `lookChange` with the mouse held down on each kind of control, and with the mouse over it. Hold the mouse down on a phone too: a touch that a script holds down doesn't set `:active`, so nothing would seem to change. Move the mouse off the control before you let go, or it counts as a click. For U32, list each element that reacts to a press, then what looks as if it did and doesn't.
+  - For U30, use `lookChange` with the mouse held down on each kind of control, and with the mouse over it. Hold the mouse down on a phone too: a touch that a script holds down doesn't set `:active`, so nothing would seem to change. Move the mouse off the control before you let go, or it counts as a click. Drag slowly what can be dragged or swiped, with the mouse and with touch, and take a picture halfway. For U32, list each element that reacts to a press, then what looks as if it did and doesn't.
   - For U33, compare the computed styles. For U34, go through each use. For U35, search the app's code for colors written out. For U37, take screenshots during a slowed load.
 - **Waiting, and what comes by itself**: use `holdAnswers`, `slowDown` and a large photo to make each wait last. For U43 and U44, `watchShifts` names what moved by itself.
 - **Nothing there, and failures**: for U46, use `failReads`. For U47, cause each failure from each of those places.
@@ -143,5 +143,8 @@ Chromium with touch turned on is no phone, and neither Safari nor Firefox. List 
 
 ## The references
 
-- The UI document comes first. Apple's [Human Interface Guidelines](https://developer.apple.com/design/human-interface-guidelines/) and [Material Design](https://m3.material.io/) give sizes, times and what a text should say; [Nielsen's heuristics](https://www.nngroup.com/articles/ten-usability-heuristics/) fill what these leave open. The numbers of the items are the criteria's own.
+- The UI document comes first.
+- Apple's [Human Interface Guidelines](https://developer.apple.com/design/human-interface-guidelines/) say how texts, sizes, looks, waits and questions should be. They were chosen because their rules are concrete and kept up, by the maker of one of the two systems that nearly all phones run.
+- [Nielsen's heuristics](https://www.nngroup.com/articles/ten-usability-heuristics/) cover what an action tells and finding one's way, much of which Apple leaves to its system. They were chosen because they hold for any system and were drawn from 249 problems that had been found. Where both speak of the same thing, Apple's guidelines hold, since they are more concrete, except where [left-out.md](left-out.md) says otherwise.
+- [Nielsen's limits of 1 and 10 seconds](https://www.nngroup.com/articles/response-times-3-important-limits/) and [Google's advice on touch targets](https://support.google.com/accessibility/android/answer/7101858) are there for their numbers: how long a wait may stay without a sign or a way on, and the space between targets.
 - [left-out.md](left-out.md) says what was left out of these and why. A second user, a help page, sharing entries or a native app would change that.

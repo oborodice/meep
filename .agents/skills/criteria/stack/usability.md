@@ -21,5 +21,5 @@
 ## Other browsers
 
 - **U70** (browsers): Nothing needed is missing in the oldest browsers that the app supports.
-- **U71** (browsers): What browsers draw differently is drawn by the app, or fine either way: the fields, the select and its list, the file picker, `dialog` and popovers, scrollbars, the focus ring, the gray flash of a tap. Styles settle each of these that the app uses.
+- **U71** (browsers): What browsers draw differently is settled by a style, or either look does no harm. Look at each of these that the app uses: the fields, the select and its list, the file picker, `dialog` and popovers, scrollbars, the focus ring, the gray flash of a tap.
 - **U72** (browsers): Heights that mean "the screen" follow the bars of a phone's browser (not `vh`, `h-screen` or `100%` on the page): nothing needed is hidden while the bars show.

@@ -13,6 +13,7 @@ It is [UI.md](../../../docs/UI.md).
 ## Apple's Human Interface Guidelines
 
 - **17pt as the size of text**: UI.md decided on 16px.
+- **How far a wait is**: in the first sync, the server doesn't say how many memos are left. While an image is sent or the app signs out, the app doesn't learn how much has gone.
 - **A Clear button in text fields**: a feature that doesn't exist, and undoing a memo's text does.
 
 ## Material Design
@@ -22,6 +23,7 @@ It is [UI.md](../../../docs/UI.md).
 
 ## Nielsen's heuristics
 
+- **N1, that something changed or went away elsewhere**: shown only when something would be lost: when the memo that is being typed in goes, or the place where an image was being attached. Someone who only looks at a memo loses nothing by it. That a category on screen was deleted is only read out. What another tab shows then is T3 of `audit-sync`.
 - **N10, help and documentation**: there is no help page, and nobody but the owner uses a Meep.
 
 ## Left to the others
