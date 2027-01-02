@@ -1,6 +1,6 @@
 ---
 name: audit-security
-description: Audit the app's security against criteria chosen from OWASP ASVS 5.0 and what it leaves out (GitHub Actions, the supply chain, the PWA), and report findings with evidence. Only a person starts it, or the audit skill.
+description: Audit the app's security against criteria chosen from OWASP ASVS 5.0 and GitHub's secure use reference, and for what they leave out (installing packages, the PWA, deploying, coding agents), and report findings with evidence. Only a person starts it, or the audit skill.
 argument-hint: "[changed since <commit>]"
 disable-model-invocation: true
 ---
@@ -15,6 +15,7 @@ Read these next, and follow them:
 
 - [common.md](../audit/common.md): how to go through the criteria, what a finding needs, and the report
 - the items, which `node <skills>/review-pr/scripts/what-to-read.ts --viewpoint security` prints from [criteria/security.md](../criteria/security.md), [stack/security.md](../criteria/stack/security.md) and the project's own criteria
+- [stack.md](stack.md), for the tools named there that the project uses
 - the project's documents on how the app is built, and on what someone who runs a copy does
 
 ## Who attacks
@@ -70,7 +71,10 @@ What has to hold stands in the criteria. What to run or try for it:
 - **What stays on a device**: for 14.3.2, look in a real browser. `fetch(url, { cache: "only-if-cached", mode: "same-origin" })` in the page is answered only from its HTTP cache. Playwright's `route`, which `intercept` and `answerWith` use, turns the cache off.
 - **Secrets and hashing**: for 13.3.1, `build-contents.ts` marks the built files that hold a secret, and `secret-file-names.ts` searches the history for file names, not contents.
 - **Packages and the build**: for 15.1.1, take `npm audit` and the open alerts that `github-settings.ts` prints, and say for each whether it ships, runs in the build or neither. For 13.4.1, `build-contents.ts` lists what a deploy would send. For M16, read what a deploy sends, and ask of each line what a stranger or a second Worker could do with it.
-- **GitHub**: `action-pins.ts` prints what M12 needs, and `github-settings.ts` what M14 does.
+- **What an install brings in**: [A77 of `architecture`](../criteria/architecture.md#packages-adding-raising-and-removing-them) is yours, and goes in the line for M7. How long a version waits (A72) belongs to `audit-architecture`. Look up what the package manager can do of A77 at the version that the project uses.
+- **GitHub**: `github-settings.ts` prints what M14 needs, and `action-pins.ts` most of what M12 does. For the rest of M12:
+  - `gh api "advisories?ecosystem=actions&affects=<owner>/<name>"` prints an Action's published flaws: compare their versions with the pinned one.
+  - `gh api "repos/<owner>/<name>/contents/action.yml?ref=<commit>" -H "Accept: application/vnd.github.raw"` prints its `action.yml` at the pinned commit (`action.yaml` in some, and in the Action's own folder when it has one). Each `uses:` there is an Action that it uses in turn: look at that one the same way. With GitHub's lockfile, `.github/workflows/actions.lock` lists them all.
 
 ## For a person
 
@@ -84,5 +88,7 @@ What the platform does in front of a deployed app (TLS, plain HTTP, its own limi
 
 ## The references
 
-- [OWASP ASVS 5.0.0](https://github.com/OWASP/ASVS/tree/v5.0.0_release/5.0/en), levels 1 and 2, gives the numbers. The criteria put them in other words; when an item is unclear, read the requirement there. [left-out.md](left-out.md) says which ones were left out and why.
-- For a fix, the [Cheat Sheets](https://cheatsheetseries.owasp.org/).
+- **The app and its server**: [OWASP ASVS 5.0.0](https://github.com/OWASP/ASVS/tree/v5.0.0_release/5.0/en), levels 1 and 2, which gives the numbers. Level 1 is the minimum, and of level 2 ASVS says that "most applications should be striving to achieve this level". Level 3 isn't taken as a whole: it is for showing the highest level of security, mostly defense in depth. Three items ask something of it: M2 (14.2.8), 11.2.1 (11.2.4) and 15.1.2 (15.2.4). The criteria put the requirements in other words; when an item is unclear, read the requirement there.
+- **Workflows** (M9 to M14): GitHub's [secure use reference](https://docs.github.com/en/actions/reference/security/secure-use), chosen because it is by the maker, and ASVS leaves out how an app is built in CI. It has no versions: read it anew in each run.
+- [left-out.md](left-out.md) says what was left out of the two, and why. What a guide on a single tool adds stands in [stack.md](stack.md).
+- For a fix, OWASP's [Cheat Sheets](https://cheatsheetseries.owasp.org/).

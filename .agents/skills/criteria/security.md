@@ -1,13 +1,13 @@
 # Security
 
-The numbers are requirements of [OWASP ASVS 5.0.0](https://github.com/OWASP/ASVS/tree/v5.0.0_release/5.0/en), levels 1 and 2. Those that begin with `M` are these criteria's own, for what ASVS doesn't ask; each says in brackets, or above its group, where it comes from or what it is about. Where the text says who is allowed or what is right, it is the reference's view: a project may differ on purpose, and that difference is what to report.
+The numbers are requirements of [OWASP ASVS 5.0.0](https://github.com/OWASP/ASVS/tree/v5.0.0_release/5.0/en), levels 1 and 2. Those that begin with `M` are these criteria's own, for what ASVS doesn't ask at these levels; each says in brackets, or above its group, where it comes from or what it is about. Where the text says who is allowed or what is right, it is the reference's view: a project may differ on purpose, and that difference is what to report.
 
 ## Signing in
 
 - **6.1.1, 6.3.1**: Guessing the password is slowed enough for one that a person would choose. Work out how many tries a day get through, from one address and from many. Then the other side: what a stranger can do with wrong tries to keep the owner out, and for how long.
 - **2.3.4**: Tries sent at the same moment can't get past the count.
 - **4.1.3, 15.3.4**: The address that is counted comes from something that the client can't set. Try IPv6 forms, a missing header and one sent by the client.
-- **6.2.1, 6.2.4, 6.2.12**: A short, common or leaked password is refused, or whoever sets it is at least warned there. The same for the API's token and for guesses at it.
+- **6.2.1, 6.2.4, 6.2.12**: A password that is short, common, leaked or expected, such as the app's name, is refused, or whoever sets it is at least warned there. Short is under 15 characters where the password is the only factor, and under 8 otherwise. Nobody has to mix kinds of characters ([NIST SP 800-63B-4](https://pages.nist.gov/800-63-4/sp800-63b.html), section 3.1.1.2, for both). The same holds for the API's token, and guesses at it are slowed as 6.1.1, 6.3.1 ask for the password.
 - **6.3.2, 13.2.3**: Nothing deploys with the example value of a secret, or with an empty secret that lets everyone in.
 - **6.2.5, 6.2.8, 6.2.9**: Any characters and at least 64 of them work, and the password is compared exactly as typed: nothing trims, cuts or changes it on the way, from where it is set to the comparison. This holds for every ASCII punctuation mark, alone, in pairs and before letters.
 - **6.2.6, 6.2.7**: The field hides what is typed, and pasting and password managers work.
@@ -60,7 +60,7 @@ The token is the one that a device gets by signing in.
 - **5.2.2, 1.3.4**: Only the types of image that the app needs are stored, judged by the contents and not by what the sender says; SVG and HTML are refused. Try a file that starts like an allowed type and goes on as something else, and open it as a page of its own.
 - **5.3.2**: Where an image is stored comes from checked values only, and nobody can replace an image that exists.
 - **5.4.1**: No file name from outside is kept or used for a download.
-- **M2** (location in photos): No path sends or stores a photo with its location: try a small image, a pasted and a dropped one.
+- **M2** (ASVS 14.2.8, level 3; location in photos): No path sends or stores a photo with its location: try a small image, a pasted and a dropped one.
 
 ## What stays on a device
 
@@ -93,7 +93,7 @@ The token is the one that a device gets by signing in.
 
 - **15.1.1, 15.2.1**: No package has a known flaw that the app can reach. A security fix doesn't wait as other updates may, and what is left waiting still has a reason.
 - **13.4.1, 13.4.2, 15.2.3**: Only the built app is deployed: no source maps among the files that are served (`assets/`), no tests, no development code and nothing from the working folder.
-- **M7** (Top 10:2025, A03): What runs during the install and the deploy on the machine of whoever deploys the app, next to their login at the host and the secrets: install scripts, downloads without a hash, configuration that is run as code.
+- **M7** (Top 10:2025, A03): What runs during the install and the deploy on the machine of whoever deploys the app, next to their login at the host and the secrets: install scripts, downloads without a hash, configuration that is run as code. A new package's name comes from its own documentation or repository, not from memory: strangers register names that look like a known one, or that agents make up.
 - **M8** (Top 10:2025, A08): What someone checks out to deploy is what was released: who can move a tag, and would the update notice?
 
 ## GitHub

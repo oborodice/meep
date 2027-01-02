@@ -2,7 +2,7 @@
 
 ## Signing in
 
-- **4.1.3, 15.3.4** (Cloudflare): The address comes from something only Cloudflare sets.
+- **4.1.3, 15.3.4** (Cloudflare): The address comes from `CF-Connecting-IP`, which Cloudflare sets. `X-Forwarded-For` can begin with what the client sent, since Cloudflare only adds to it.
 
 ## Staying signed in
 
@@ -51,6 +51,7 @@
 ## Packages and the build
 
 - **15.1.2** (npm): `package-lock.json` pins every package to the npm registry with a hash. What ships is under `dependencies`.
+- **M7** (npm): What `architecture` A77 asks, npm does by `min-release-age` (how long: A72 there), and by `allow-git` and `allow-remote`, set to `none`. `min-release-age-exclude` names only packages whose security fix is still too new.
 - **M16** (Cloudflare, what a deploy sends): The settings, bindings and secrets that arrive at Cloudflare open nothing beyond the app. That goes for every address under which the app answers, a secret sent as plain text, a binding that no code uses, and what Cloudflare chooses by itself for what isn't sent. What was once set and is gone from `cloudflare.config.ts` doesn't stay behind.
 
 ## GitHub
@@ -60,6 +61,6 @@
 - **M9** (GitHub Actions): No workflow runs code or uses files from a stranger's pull request with a token that can write or with a secret: look for `pull_request_target`, `workflow_run`, `issue_comment`, shared caches and artifacts.
 - **M10** (GitHub Actions): Each job's token has only what it needs, and doesn't stay where a later step can read it: `actions/checkout` uses `persist-credentials: false`.
 - **M11** (GitHub Actions): No `${{ }}` with a value that a stranger can set (a title, a branch name, a body) is inside a `run:` or a script.
-- **M12** (GitHub Actions): Each Action is pinned to a commit SHA. That commit belongs to its own repository, is the version that the comment says, and is still maintained. The tools that workflows download are pinned too. A new Action is added at the newest release that has been out as long as a new package has to be (`architecture` A72).
+- **M12** (GitHub Actions): Each Action is pinned to a commit SHA, and so is each Action that it uses in turn; GitHub's lockfile for workflows does both. That commit belongs to its own repository, is the version that the comment says, is still maintained and has no published flaw: Dependabot gives no alert for an Action pinned to a SHA. The tools that workflows download are pinned too. A new Action is added at the newest release that has been out as long as a new package has to be (`architecture` A72).
 - **M13** (GitHub, Dependabot): What reaches `main` without a person looking: follow a bad version of a package from its release to `main` through the cooldown, CI and any automatic merge, and see what each would stop. Could someone else's commit take the same way?
 - **M14** (GitHub): The settings match: the rules on `main` and on tags, the default token, who may run workflows, secret scanning, Dependabot alerts, and a way to report a flaw privately.
