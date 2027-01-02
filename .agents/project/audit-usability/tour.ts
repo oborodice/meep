@@ -25,6 +25,9 @@ interface State {
 const LONG_NAME = "とても長い名前のカテゴリ".repeat(5).slice(0, 50);
 const EMPTY_NAME = "空のカテゴリ";
 const LINK = "https://example.com/a/very/long/path/without/any/place/to/break?with=a&long=query";
+// 切れる所のない言葉(U20)と、それで始まり、終わりだけが違う名前(U19)
+const LONG_WORD = "Donaudampfschifffahrtsgesellschaft".repeat(3);
+const ALIKE_NAMES = ["1", "2"].map((end) => LONG_WORD.slice(0, 49) + end);
 const LONG_TEXT = `会議の記録\n${"決まったことと、次までにすることを書く。".repeat(40)}`;
 const WITH_IMAGES = "写真を付けたメモ";
 const API = "**/api/app/**";
@@ -71,13 +74,14 @@ export async function fill(tab: Page): Promise<void> {
     Array.from({ length: 8 }, (_, i) => ({ body: `短いメモ${i + 1}\n2行目` })),
   );
   await app.sendMemos(tab, [
-    { body: "捨てたメモ", trashedAt: Date.now() },
+    { body: `捨てたメモ${LONG_WORD}`, trashedAt: Date.now() },
     { body: LONG_TEXT, trashedAt: Date.now() },
   ]);
-  for (const name of [EMPTY_NAME, LONG_NAME]) await app.addCategory(tab, name);
+  for (const name of [EMPTY_NAME, ...ALIKE_NAMES, LONG_NAME]) await app.addCategory(tab, name);
   await app.write(tab, "カテゴリに入れたメモ");
   await app.goTo(tab, "全てのメモ");
-  for (const body of [LONG_TEXT, `リンクのあるメモ\n${LINK}`]) await app.write(tab, body);
+  for (const body of [LONG_TEXT, `リンクのあるメモ\n${LONG_WORD}\n${LINK}`])
+    await app.write(tab, body);
   await files.attach(app.composer(tab), [
     await files.drawImage(tab, 1200, 800),
     await files.drawImage(tab, 300, 2400, { color: "white" }),
@@ -274,7 +278,7 @@ export const states: State[] = [
     name: "category-deleting",
     show: async (tab) => {
       const menu = await app.openMenu(tab);
-      const remove = app.deleteCategoryButton(menu, LONG_NAME);
+      const remove = app.deleteCategoryButton(menu, ALIKE_NAMES[0]!);
       await remove.hover();
       await remove.click();
       await app.dialog(tab).waitFor();

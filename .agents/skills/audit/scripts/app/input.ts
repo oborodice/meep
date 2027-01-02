@@ -1,6 +1,7 @@
 // 人の手の動きを、本物に近い形で起こすための道具(1文字ずつ打つ・IME での変換・ゆっくり押す・続けて2度押す・
 // キーを押し続ける)。使い方は ../../running-the-app.md
 import type { Locator, Page } from "playwright";
+import { addNameOf } from "../name-of.ts";
 import { devtoolsOf } from "./app.ts";
 
 // 欄の終わりに、人のように1文字ずつキーで打つ。gap(ms)は、キーの間。アプリが、打つ手が止まったと見なす長さより
@@ -62,7 +63,7 @@ export async function pressSlowly(target: Locator, ms = 150): Promise<void> {
 }
 
 // 画面の同じ所を、gap(ms)あけて2度押す(タッチの端末なら、指で触れる)。
-// 2度目を押す前にそこにあったもの(found)と、画面に届いた2度の間(gap。ms)を返す。
+// 2度目が届いたもの(found)と、画面に届いた2度の間(gap。ms)を返す。
 // 間は、触れたとき(pointerdown)から次に触れるときまで。渡した長さより、2度目が画面に届くまでの分だけ長い。
 // 画面の時計で待つため、時計を止めたタブ(tab.clock.pauseAt)では終わらない。
 // click() を2度呼ぶと、動いたボタンを追いかけて押すため、別の物を押す間違いが隠れる
@@ -82,32 +83,35 @@ export async function pressTwice(
     await tab.mouse.down({ clickCount });
     await tab.mouse.up({ clickCount });
   };
-  // 触れたときを、画面の中で覚える(こちらで計ると、画面とのやりとりにかかる時間も混ざる)
-  const touched = await tab.evaluateHandle(() => {
-    const times: number[] = [];
-    const note = (event: PointerEvent) => times.push(event.timeStamp);
+  await tab.evaluate(addNameOf);
+  // 触れたときと、届いたものを、画面の中で覚える(こちらで計ると、画面とのやりとりにかかる時間も混ざる)。
+  // 点の下にあるもの(elementFromPoint)は見ない: 指では、Chromium が、少し横のボタンに届ける
+  const touched = await tab.evaluateHandle((element) => {
+    const touches: { at: number; found: string }[] = [];
+    const note = ({ timeStamp, target }: PointerEvent) => {
+      const hit = target as Element;
+      const thing = hit.closest("a, button, input, textarea") ?? hit;
+      // 名前は、押したことで変わる前に読む
+      const found = element.contains(hit) ? "the same" : window.nameOf(thing);
+      touches.push({ at: timeStamp, found });
+    };
     addEventListener("pointerdown", note, { capture: true });
-    return { times, stop: () => removeEventListener("pointerdown", note, { capture: true }) };
-  });
+    return { touches, stop: () => removeEventListener("pointerdown", note, { capture: true }) };
+  }, element);
   if (!touch) await tab.mouse.move(x, y);
   await press(1);
-  // 残りを画面の中で待ち、そのまますぐに見る(待つのと見るのを分けると、その間のやりとりだけ、2度目が遅れる)
-  const found = await touched.evaluate(
-    async ({ times }, { element, x, y, gap }) => {
-      const left = times[0] + gap - performance.now();
-      if (left > 0) await new Promise((resolve) => setTimeout(resolve, left));
-      const hit = document.elementFromPoint(x, y);
-      if (element.contains(hit)) return "the same";
-      const thing = hit?.closest("a, button, input, textarea") ?? hit;
-      return `<${thing?.localName}> ${thing?.ariaLabel ?? thing?.textContent.trim().slice(0, 30)}`;
-    },
-    { element, x, y, gap },
-  );
+  // 残りは、画面の中で待つ
+  await touched.evaluate(async ({ touches }, gap) => {
+    const left = touches[0].at + gap - performance.now();
+    if (left > 0) await new Promise((resolve) => setTimeout(resolve, left));
+  }, gap);
   await press(2);
-  const real = await touched.evaluate(({ times, stop }) => {
+  const second = await touched.evaluate(({ touches: [first, second], stop }) => {
     stop();
-    return times[1] - times[0];
+    return second && { found: second.found, gap: Math.round(second.at - first.at) };
   });
   await touched.dispose();
-  return { found, gap: Math.round(real) };
+  if (!second)
+    throw new Error("The second press didn't reach the page: an <iframe> may have taken it");
+  return second;
 }

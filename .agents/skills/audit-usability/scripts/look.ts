@@ -3,6 +3,7 @@
 import type { Page } from "playwright";
 import { addIsClear } from "../../audit/scripts/is-clear.ts";
 import { addIsInert } from "../../audit/scripts/is-inert.ts";
+import { addNameOf } from "../../audit/scripts/name-of.ts";
 import { addTopAt } from "../../audit/scripts/top-at.ts";
 
 // 見えている文字の1行
@@ -22,7 +23,6 @@ declare global {
       controls: () => HTMLElement[];
       textLines: (within?: Element) => TextLine[];
       isShown: (element: Element) => boolean;
-      nameOf: (element: Element) => string;
     };
   }
 }
@@ -36,26 +36,6 @@ function addLookHelpers(): void {
     for (let e: Element | null = element; e; e = e.parentElement)
       if (e.clientWidth <= 1 && getComputedStyle(e).overflow === "hidden") return false;
     return true;
-  };
-  // 名札の文字。中にある欄の、自分の文字(選ぶ欄の項目等)は入れない
-  const textBeside = (label: Element, field: Element) => {
-    const walker = document.createTreeWalker(label, NodeFilter.SHOW_TEXT);
-    let text = "";
-    while (walker.nextNode())
-      if (!field.contains(walker.currentNode)) text += walker.currentNode.textContent;
-    return text.trim();
-  };
-  const nameOf = (element: Element) => {
-    // labels があるのは、欄とボタンだけ
-    const label = (element as Partial<HTMLInputElement>).labels?.[0];
-    const named = (label && textBeside(label, element)) || element.textContent;
-    const text = element.ariaLabel ?? named.trim().replace(/\s+/g, " ");
-    if (text) return `<${element.localName}> ${text.slice(0, 30)}`;
-    // 名前のない欄どうしを、見分けられるように
-    const marks = ["id", "name", "type", "placeholder"]
-      .filter((name) => element.hasAttribute(name))
-      .map((name) => ` ${name}="${element.getAttribute(name)}"`);
-    return `<${element.localName}${marks.join("")}>`;
   };
   const controls = () =>
     [
@@ -110,7 +90,7 @@ function addLookHelpers(): void {
     }
     return lines;
   };
-  window.look = { controls, textLines, isShown, nameOf };
+  window.look = { controls, textLines, isShown };
 }
 
 // 画面の中で動く道具を用意してから、use を画面の中で動かす
@@ -118,6 +98,7 @@ export async function inPage<T, A>(tab: Page, use: (arg: A) => T | Promise<T>, a
   await tab.evaluate(addIsInert);
   await tab.evaluate(addIsClear);
   await tab.evaluate(addTopAt);
+  await tab.evaluate(addNameOf);
   await tab.evaluate(addLookHelpers);
   return tab.evaluate(use as (arg: unknown) => T | Promise<T>, arg);
 }
@@ -152,7 +133,7 @@ export async function smallTargets(tab: Page, least = 44): Promise<string[]> {
         const down = reach(0, -1) + reach(0, 1) + 1;
         // 1px の間の数え方で、半端な所にある物は、1px まで小さく出る
         if (across + 1 >= least && down + 1 >= least) return [];
-        return [`${window.look.nameOf(control)}: ${across} × ${down}`];
+        return [`${window.nameOf(control)}: ${across} × ${down}`];
       }),
     least,
   );
@@ -186,7 +167,7 @@ export async function coveredText(tab: Page): Promise<string[]> {
               if (hit.contains(element) && !isWithin(element, x, y)) continue;
               // 同じボタンの中の物は、組にして見せている
               if (element.closest("button, a, label")?.contains(hit)) continue;
-              found.add(`${line.text} is under ${window.look.nameOf(hit)}`);
+              found.add(`${line.text} is under ${window.nameOf(hit)}`);
             }
           }
         }
@@ -221,11 +202,9 @@ export async function cutText(tab: Page): Promise<string[]> {
             ? field.selectedOptions[0]?.label
             : value || placeholder;
         if (field.localName !== "textarea" && shown && canvas.measureText(shown).width > room + 1)
-          found.add(
-            `${window.look.nameOf(field)}: "${shown.slice(0, 30)}" is wider than its field`,
-          );
+          found.add(`${window.nameOf(field)}: "${shown.slice(0, 30)}" is wider than its field`);
         if (field.localName === "textarea" && field.scrollHeight > field.clientHeight + 1)
-          found.add(`${window.look.nameOf(field)}: holds more than its height shows`);
+          found.add(`${window.nameOf(field)}: holds more than its height shows`);
       }
       const { scrollWidth, clientWidth } = document.documentElement;
       if (scrollWidth > clientWidth)
@@ -267,7 +246,7 @@ export async function nearlyAligned(tab: Page, most = 4): Promise<string[]> {
           // 0.5px までは、端数の丸めで出る
           if (least > 0.5 && least <= most)
             found.add(
-              `${window.look.nameOf(parts[i])} and ${window.look.nameOf(part)}: ${least.toFixed(1)}px off`,
+              `${window.nameOf(parts[i])} and ${window.nameOf(part)}: ${least.toFixed(1)}px off`,
             );
         }
       }

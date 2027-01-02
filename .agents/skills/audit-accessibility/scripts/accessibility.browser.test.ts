@@ -102,11 +102,15 @@ it("送れば全部が見えるものは除いて、切れているものと、�
     <div style="position: relative; width: 90px; height: 90px">
       <button aria-label="隠れた" style="width: 90px; height: 90px"></button>
       <div style="position: absolute; inset: 0 0 30px; background: red"></div></div>
+    <div style="position: relative; width: 90px; height: 90px">
+      <input placeholder="案内" style="box-sizing: border-box; width: 90px; height: 90px">
+      <div style="position: absolute; inset: 0 0 30px; background: red"></div></div>
     <div inert><button style="width: 0">押せない</button></div>
     <button style="visibility: hidden">見えない</button>`);
   expect(await coveredControls(tab)).toEqual([
     "<button> 切れた, 3 of 9 points seen",
     "<button> 隠れた, 3 of 9 points seen",
+    '<input placeholder="案内">, 3 of 9 points seen',
   ]);
 });
 

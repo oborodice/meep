@@ -79,7 +79,7 @@ The pictures of a phone are at 320 and 390px, in the light theme and in the dark
 
 Look at every picture of a phone. Where the page's viewport tag has no `initial-scale`, Chromium makes a page that is wider than the screen smaller to fit, so that its picture looks almost right: go by the printed line `The page is …px wider than the screen`. Of the wide ones, look at those that show what a phone doesn't, and at another only when the tour printed something at 768 or 1440px that the phone doesn't have.
 
-These, in [`look.ts`](scripts/look.ts), are each given a tab. Note the states and widths where each thing was found. The tour names three of them and says how many more there are: for the rest, run it again with only the states that you suspect.
+These, in [`look.ts`](scripts/look.ts), are each given a tab. Note the states and widths where each thing was found, which the tour prints in full:
 
 - **Targets under 44px** (`smallTargets`): the area that takes the press, found by trying the points around the middle of each control, so an area wider than the drawing counts. Where something around the control takes the press for it, such as a card around its text, the printed size is too small. Links with the class `link` within a sentence are left out.
 - **Text under something else** (`coveredText`): text that is still covered after scrolling it to the middle of the screen, and what covers it.
@@ -93,7 +93,7 @@ Take screenshots at other sizes and in other states with a script of your own, a
 [`shifts.ts`](scripts/shifts.ts) watches what moves, and [`compare-pictures.ts`](scripts/compare-pictures.ts) compares what is seen:
 
 - `watchShifts(tab)` starts watching, and returns a function: each call gives what has changed its place since the last one, from where to where (x, y, width, height), and whether that was within half a second after a press or a key. Scrolling, and what is moved by `transform`, don't count.
-- `lookChange(target, act)` compares pictures of the target and the 6px around it before and after `act`: how many of the pixels changed, and the contrast between before and after at the one that changed most. "Nothing changed" settles an item; a small change needs your eyes. An icon that moves by half a pixel gives a high contrast too: take a picture before and after, and look at both, before you take it for the change.
+- `lookChange(target, act)` compares pictures of the target and the 6px around it before and after `act`: how many of the pixels changed, and two contrasts between before and after: the one that half of the changed pixels reach, and that of the one that changed most. An icon that moves by half a pixel makes the second high: for the change of a surface, go by the first. When only a small share of the pixels changed, the surface stayed as it was, and both speak of the icon. "Nothing changed" settles an item; a small change needs your eyes.
 - `contrastBetween(tab, a, b)` gives the contrast between the colors at two points of the screen, such as a picture and what is around it (U29), or a button that can't be used and one that can (U31).
 
 ### Judging the list

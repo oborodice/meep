@@ -26,7 +26,7 @@ export async function watchShifts(tab: Page): Promise<() => Promise<string[]>> {
         for (const { hadRecentInput, sources } of entries as Shift[])
           for (const { node, previousRect: from, currentRect: to } of sources) {
             const element = node instanceof Element ? node : node?.parentElement;
-            const name = element ? window.look.nameOf(element) : "(gone)";
+            const name = element ? window.nameOf(element) : "(gone)";
             const place = ({ x, y, width, height }: DOMRect) => [x, y, width, height].join(" ");
             const cause = hadRecentInput ? "just after input" : "by itself";
             shifts.push(`${name}: ${place(from)} -> ${place(to)}, ${cause}`);

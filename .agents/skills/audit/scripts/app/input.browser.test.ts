@@ -29,7 +29,7 @@ describe.each([
     expect(await pressed()).toBe("残る残る");
   });
 
-  it("1度目でボタンが動けば、追いかけずに同じ所を押し、そこにあったものを返す", async () => {
+  it("1度目でボタンが動けば、追いかけずに同じ所を押し、2度目が届いたものを返す", async () => {
     await page.tab.evaluate(() => (document.title = ""));
     await show(
       `<button aria-label="消える" onclick="setTimeout(() => this.remove())">×</button>
@@ -65,6 +65,26 @@ describe.each([
     const { gap } = await pressTwice(page.tab.getByRole("button", { name: "固まる" }), 290);
     expect(gap).toBeGreaterThanOrEqual(300);
     expect(gap).toBeLessThan(500);
+  });
+});
+
+describe("指で2度押す", () => {
+  let page: SmallPage;
+  beforeAll(async () => {
+    page = await openSmallPage((browser) => newDevice(browser, PHONE));
+  });
+  afterAll(() => page?.close());
+
+  it("点の下ではなく少し横のボタンに届けば、そのボタンを、押して変わる前の名前で返す", async () => {
+    const at = (left: number) =>
+      `position: absolute; left: ${left}px; top: 100px; width: 40px; height: 40px`;
+    // 1度目で消えるボタンの真ん中は、左から120px。次のボタンは、その6px右から始まる
+    await page.show(`<button style="${at(126)}" aria-label="次" onpointerdown="this.ariaLabel = '押した後'"
+        onclick="document.title = '次に届いた'"></button>
+      <button style="${at(100)}" onclick="setTimeout(() => this.remove())">消える</button>`);
+    const { found } = await pressTwice(page.tab.getByText("消える"));
+    expect(found).toBe("<button> 次");
+    expect(await page.tab.title()).toBe("次に届いた");
   });
 });
 

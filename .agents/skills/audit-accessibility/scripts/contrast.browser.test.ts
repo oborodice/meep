@@ -70,7 +70,7 @@ it("文字の色は、自分の文字を持つ要素とアイコンだけを測�
   expect(await contrast(tab, "main *")).toEqual([
     "21.00 <p> 中の文字",
     "21.00 <svg> 閉じる",
-    "21.00 <input> ",
+    "21.00 <input>",
   ]);
 });
 
@@ -78,7 +78,9 @@ it("案内の文字は、出ているものだけを、その色で測る", asyn
   await show(`<style>input::placeholder { color: rgb(0 0 0 / 0.5) }</style>
     <input placeholder="案内" style="background: white">
     <input placeholder="隠れた案内" value="打った文字">`);
-  expect(await contrast(tab, "main input", "placeholder")).toEqual(["4.00 <input> 案内"]);
+  expect(await contrast(tab, "main input", "placeholder")).toEqual([
+    '4.00 <input placeholder="案内">',
+  ]);
 });
 
 it("絵の上の文字は、後ろの一番悪い所と比べる", async () => {
@@ -90,6 +92,16 @@ it("絵の上の文字は、後ろの一番悪い所と比べる", async () => {
 it("線は、要素の外の面と比べる", async () => {
   await show(`<button style="border: 2px solid black; background: black">黒い</button>`);
   expect(await contrast(tab, "main button", "borderTopColor")).toEqual(["21.00 <button> 黒い"]);
+});
+
+it.each([
+  ["borderTopColor", "border"],
+  ["outlineColor", "outline"],
+] as const)("%s は、線を引いていない要素では測らない", async (property, line) => {
+  await show(`<button style="${line}: 2px none black">なし</button>
+    <button style="${line}: 0 solid black">太さ0</button>
+    <button style="${line}: 2px solid black">あり</button>`);
+  expect(await contrast(tab, "main button", property)).toEqual(["21.00 <button> あり"]);
 });
 
 it("画面の外にあるものの線も、その要素の薄さを入れて測る", async () => {

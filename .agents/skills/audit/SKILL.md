@@ -57,7 +57,7 @@ Add nothing about past issues, past audits or what was decided on purpose: an ag
 
 Go through the reports first:
 
-- Run `node <skills>/audit/scripts/missing-items.ts <viewpoint> <report.md>` on each. It lists the items of the criteria that have no line in the report: have the specialist add them.
+- Run `node <skills>/audit/scripts/missing-items.ts <viewpoint> <report.md>` on each. It lists the items of the criteria that have no line in the report: have the specialist add them. When the person asked only for single items, that holds only for those of them that it lists.
 - Treat a line under "Outside the viewpoint" as a finding when it names a problem, and one under "Items" when it names a problem that no finding holds. It belongs to the viewpoint that it names; when it names none or that one has no skill, to the viewpoint of the specialist who wrote it.
 - Merge findings with the same cause, not those that only share a fix or that their viewpoint's SKILL.md keeps apart, as `audit-tests` does with each guard. The merged one is private or in doubt when any part is. It belongs to one viewpoint: the one that rated it most severe, and of several, the first in the list of viewpoints at the top. That one's severity levels hold for it, and it counts toward that one's five in [step 6](#6-open-the-issues).
 
