@@ -49,10 +49,11 @@ function flatten(value: Yaml, path = ""): Map<string, string> {
   );
 }
 
+const readerOf = (file: string): { parse(text: string): unknown } =>
+  file.endsWith(".json") ? JSON : fromProject("yaml");
+
 function specChanges(before: string, after: string, file: string): string[] {
-  const { parse } = file.endsWith(".json")
-    ? JSON
-    : fromProject<{ parse(text: string): Yaml }>("yaml");
+  const { parse } = readerOf(file);
   const [old, now] = [flatten(parse(before) as Yaml), flatten(parse(after) as Yaml)];
   return [...new Set([...old.keys(), ...now.keys()])].flatMap((path) => {
     const [from, to] = [old.get(path), now.get(path)];
@@ -145,6 +146,8 @@ function printChanges(shell: Shell, settings: Settings): void {
   const leftOut = parts.filter(([, compare]) => !compare).map(([title]) => title);
   if (leftOut.length === parts.length)
     throw new Error(`Nothing to compare: ${SETTINGS_FILE} names none of ${leftOut.join(", ")}`);
+  // 読むパッケージがなければ、何も出さずに止まる
+  if (apiDescription) readerOf(apiDescription);
   if (leftOut.length > 0)
     console.log(`Left out, since ${SETTINGS_FILE} doesn't name it: ${leftOut.join(", ")}`);
   for (const tag of tags.split("\n")) {

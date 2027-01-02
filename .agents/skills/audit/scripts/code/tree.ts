@@ -1,7 +1,8 @@
 // コードを構文の木にして読む。TypeScript も Svelte も、同じ形(ESTree)の木になる
 import { failureText } from "../../../working-rules/scripts/failure.ts";
-import { fromProject, lacksPackage } from "../../../working-rules/scripts/project.ts";
+import { fromProject, NoPackage } from "../../../working-rules/scripts/project.ts";
 import type { CodeFile } from "./code-files.ts";
+import { parseCode } from "./parser.ts";
 
 export interface Node {
   type: string;
@@ -94,13 +95,14 @@ export function treeOf({ path, source }: CodeFile): Tree {
       comments: [...comments, ...inMarkup, ...(css?.comments ?? [])],
     };
   }
-  const { parseSync } = fromProject<Partial<typeof import("vite")>>("vite");
-  if (!parseSync) throw lacksPackage("vite (from version 8)");
-  // .js には、JSX を書くプロジェクトがある
-  const options = path.endsWith(".js") ? ({ lang: "jsx" } as const) : {};
-  const { program, comments, errors } = parseSync(path, source, options);
-  if (errors.length > 0) throw new Error(`${path}: ${errors[0].message}`);
-  return { roots: [program], comments };
+  try {
+    const { program, comments } = parseCode(path, source);
+    return { roots: [program], comments };
+  } catch (error) {
+    // パッケージがないのは、ファイルのせいではない
+    if (error instanceof NoPackage) throw error;
+    throw new Error(`${path}: ${failureText(error)}`);
+  }
 }
 
 // 木にできるファイルだけを返し、できないもの(Svelte のないプロジェクトの部品、知らない書き方)は、わけと並べてエラーの出力に出す。
@@ -124,9 +126,7 @@ export function readable(files: CodeFile[]): CodeFile[] {
 export function* visit(node: Node, parents: Node[] = []): Generator<Visit> {
   yield { node, parents };
   const inside = [...parents, node];
-  for (const value of Object.values(node)) {
-    for (const next of Array.isArray(value) ? value : [value]) {
-      if (isNode(next)) yield* visit(next, inside);
-    }
-  }
+  const nodes = Object.values(node).flat().filter(isNode);
+  // 木を作る道具が中身を並べる順は、書いてある順とは限らない(f<A>(b) の <A> を、b の後に置く等)
+  for (const next of nodes.sort((a, b) => a.start - b.start)) yield* visit(next, inside);
 }

@@ -85,6 +85,7 @@ export const main = (
       usage: USAGE,
       args,
       read: () => read("few", "many", "prepare", "fill", "start", "openFilled", "actions"),
+      usesBrowser: true,
       slows: true,
       picksActions: true,
     },

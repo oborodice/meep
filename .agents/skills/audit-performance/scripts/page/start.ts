@@ -167,7 +167,13 @@ export const main = (
     "openFilled",
   ] as const;
   return runOnPort(
-    { usage: USAGE, args, read: () => read("few", "many", ...names), slows: true },
+    {
+      usage: USAGE,
+      args,
+      read: () => read("few", "many", ...names),
+      usesBrowser: true,
+      slows: true,
+    },
     async (app, port) => report(app, await measure(app, port)),
   );
 };

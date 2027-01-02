@@ -12,6 +12,7 @@ import {
   type CodeFile,
 } from "../../audit/scripts/code/code-files.ts";
 import { printList } from "../../audit/scripts/print-list.ts";
+import { needParser } from "../../audit/scripts/code/parser.ts";
 import {
   child,
   children,
@@ -132,6 +133,7 @@ export function main(args: string[], shell: Shell, readFile = readSource): numbe
   const parsed = readArgs({}, ({ positionals }) => positionals.length === 0, args);
   if ("help" in parsed) return showUsage(USAGE, parsed);
   try {
+    needParser();
     const files = readTrees(shell, readFile);
     const nodes = (wanted: (found: Visit) => boolean) =>
       files.flatMap((file) => file.visits.filter(wanted).map(({ node }) => shown(file, node)));

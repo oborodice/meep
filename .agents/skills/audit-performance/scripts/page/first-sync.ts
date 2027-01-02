@@ -78,6 +78,7 @@ export const main = (
       usage: USAGE,
       args,
       read: () => read("few", "many", "prepare", "fill", "start", "signIn", "arrivals"),
+      usesBrowser: true,
     },
     async (app, port) => report(Object.keys(app.arrivals), await measure(app, port)),
   );

@@ -11,6 +11,8 @@ import {
 import { tmpdir } from "node:os";
 import { dirname, join } from "node:path";
 import { describe, expect, it, onTestFinished } from "vitest";
+import { readSource } from "./audit/scripts/code/code-files.ts";
+import { readImports } from "./audit/scripts/code/imports.ts";
 import { WRONG_ARGS } from "./working-rules/scripts/args.ts";
 
 // スクリプトは、リポジトリの一番上で、Claude Code が通る道のり(シンボリックリンクの .claude/skills/)を通して動かす
@@ -93,6 +95,138 @@ describe("スキルのスクリプトが勧めるコマンド", () => {
   });
 });
 
+// NODE_PATH があると、PC に入れたパッケージも、プロジェクトのもののように見つかる
+const ONLY_PROJECT = { ...process.env, NODE_PATH: "" };
+
+// コードを読むパッケージ(audit/scripts/code/parser.ts)がないときに勧めるコマンド
+const INSTALL = "npm install -D acorn @sveltejs/acorn-typescript";
+
+describe("コードを読むスクリプト", () => {
+  const read = (path: string) => readSource(join(import.meta.dirname, path));
+  const reads = (path: string, seen = new Set<string>()): boolean => {
+    if (path === "audit/scripts/code/parser.ts") return true;
+    if (seen.has(path)) return false;
+    seen.add(path);
+    return readImports([path], read).some(
+      ({ file, types }) => file !== undefined && !types && reads(file, seen),
+    );
+  };
+  // ほかの仕事もする what-to-read.ts は、残りを出す(下で確かめる)
+  const readers = scripts.filter(
+    (path) => path !== "review-pr/scripts/what-to-read.ts" && reads(path),
+  );
+
+  it("拾う", () => {
+    expect(readers).toContain("audit-refactoring/scripts/measure.ts");
+  });
+
+  // 何もない一覧や、途中までの一覧を出すと、調べて何もなかったように見える
+  it.each(readers)(
+    "%s は、パッケージがなければ、何も出さず、入れるコマンドを言って失敗する",
+    (script) => {
+      const top = mkdtempSync(join(tmpdir(), "without-"));
+      onTestFinished(() => rmSync(top, { recursive: true, force: true }));
+      writeFileSync(join(top, "A.svelte"), "<p>あ</p>");
+      writeFileSync(join(top, "a.ts"), "let a: string;");
+      spawnSync("git", ["init", "-q"], { cwd: top });
+      // 引数にファイルが要るもの
+      const files = /\/(?:breaks|texts)\.ts$/.test(script) ? ["A.svelte", "a.ts"] : [];
+      const { status, stdout, stderr } = spawnSync(
+        process.execPath,
+        [join(root, SKILLS, script), ...files],
+        { cwd: top, encoding: "utf8", timeout: START_LIMIT, env: ONLY_PROJECT },
+      );
+      expect({ status, stdout }).toEqual({ status: 1, stdout: "" });
+      expect(stderr).toContain(INSTALL);
+    },
+  );
+});
+
+describe("ほかのパッケージを使うスクリプトは、それがなければ、始める前に、入れるコマンドを言って失敗する", () => {
+  function run(script: string, args: string[], files: Record<string, string>) {
+    const top = mkdtempSync(join(tmpdir(), "without-"));
+    onTestFinished(() => rmSync(top, { recursive: true, force: true }));
+    for (const [path, text] of Object.entries({
+      "package.json": '{ "type": "module" }',
+      ...files,
+    })) {
+      mkdirSync(dirname(join(top, path)), { recursive: true });
+      writeFileSync(join(top, path), text);
+    }
+    const git = (...of: string[]) =>
+      spawnSync("git", ["-c", "user.name=a", "-c", "user.email=a@example.com", ...of], {
+        cwd: top,
+      });
+    git("init", "-q");
+    git("add", "-A");
+    git("commit", "-q", "--no-verify", "--no-gpg-sign", "-m", "Start");
+    git("tag", "v1.0.0");
+    const { status, stdout, stderr } = spawnSync(
+      process.execPath,
+      [join(root, SKILLS, script), ...args],
+      { cwd: top, encoding: "utf8", timeout: START_LIMIT, env: ONLY_PROJECT },
+    );
+    return { status, stdout, stderr, top };
+  }
+
+  // 用意(prepare)は、手元のデータを消す
+  const PREPARE = `import { writeFileSync } from "node:fs";
+    export const prepare = () => writeFileSync("prepared", "");`;
+  const exported = (names: string) =>
+    [PREPARE, ...names.split(" ").map((name) => `export const ${name} = {};`)].join("\n");
+  const PARTS = "few many fill start signIn openFilled arrivals screens firstScreen entry requests";
+  const APP = {
+    ".agents/project/audit-performance/app.ts": `${exported(PARTS)}
+      export const actions = { edit: 1 };`,
+  };
+  const TOUR = {
+    ".agents/project/audit-usability/tour.ts": `${exported("start enter fill")}
+      export const states = [];`,
+  };
+  const SETTINGS = ".agents/project/settings.json";
+  const BUILD = {
+    [SETTINGS]: '{ "oldestBrowsers": "a.md", "servedFiles": "out" }',
+    "a.md": "- Safari 18 or later\n- Chrome 128 or later\n- Firefox 125 or later",
+    "out/a.css": "a {}",
+    "a.ts": "a;",
+  };
+
+  it.each<[string, string, string[], Record<string, string>]>([
+    ["playwright", "audit-performance/scripts/page/first-sync.ts", ["4599"], APP],
+    ["playwright", "audit-performance/scripts/page/idle.ts", ["4599"], APP],
+    ["playwright", "audit-performance/scripts/page/start.ts", ["4599"], APP],
+    ["playwright", "audit-performance/scripts/page/use.ts", ["4599", "edit"], APP],
+    ["playwright", "audit-usability/scripts/tour.ts", ["4599", "pictures"], TOUR],
+    ["typescript", "audit-usability/scripts/old-browsers.ts", ["data"], BUILD],
+    [
+      "yaml",
+      "audit-architecture/scripts/since-releases.ts",
+      [],
+      { [SETTINGS]: '{ "apiDescription": "api.yaml" }', "api.yaml": "a: 1" },
+    ],
+  ])("%s: %s", (name, script, args, files) => {
+    const { status, stdout, stderr, top } = run(script, args, files);
+    expect(stderr).toContain(`this adds it: npm install -D ${name}\n`);
+    expect({ status, stdout }).toEqual({ status: 1, stdout: "" });
+    expect(existsSync(join(top, "prepared"))).toBe(false);
+  });
+
+  it("ブラウザを使わない server-cpu.ts は、playwright がなくても、用意に進む", () => {
+    const { stderr, top } = run("audit-performance/scripts/server/server-cpu.ts", ["4599"], APP);
+    expect(stderr).not.toContain("playwright");
+    expect(existsSync(join(top, "prepared"))).toBe(true);
+  });
+
+  it("JSON の API の説明は、yaml がなくても比べる", () => {
+    const files = { [SETTINGS]: '{ "apiDescription": "api.json" }', "api.json": '{ "a": 1 }' };
+    const { status, stdout } = run("audit-architecture/scripts/since-releases.ts", [], files);
+    expect({ status, stdout }).toEqual({
+      status: 0,
+      stdout: expect.stringContaining("(no change)"),
+    });
+  });
+});
+
 // スキルの外のプロジェクトで、スキルの置き場所(ここ)のファイルを、そのプロジェクトのものと取り違えないか
 describe("パッケージもここの決まりもない、ほかのプロジェクトで動かす what-to-read.ts", () => {
   function elsewhere(files: Record<string, string>) {
@@ -116,7 +250,12 @@ describe("パッケージもここの決まりもない、ほかのプロジェ�
     commit({ "a.js": "a();" });
     return (...args: string[]) => {
       const script = join(import.meta.dirname, "review-pr/scripts/what-to-read.ts");
-      const options = { cwd: top, encoding: "utf8", timeout: START_LIMIT } as const;
+      const options = {
+        cwd: top,
+        encoding: "utf8",
+        timeout: START_LIMIT,
+        env: ONLY_PROJECT,
+      } as const;
       return spawnSync(process.execPath, [script, ...args], options).stdout;
     };
   }
@@ -124,25 +263,22 @@ describe("パッケージもここの決まりもない、ほかのプロジェ�
   it("測れないと言って、残りを出す。ここだけの観点(sync)は出さない", () => {
     const printed = elsewhere({})("--base", "main");
     expect(printed).toContain("Functions and files not measured");
+    expect(printed).toContain(INSTALL);
     expect(printed).toContain("\n- security, ");
     expect(printed).not.toContain("\n- sync, ");
   });
 
-  it("vite が古くても、測れないと言う", () => {
+  it("コードを読むパッケージを読み込めなければ、コードのせいにせず、わけと入れるコマンドを1度だけ言う", () => {
     const run = elsewhere({
-      "node_modules/vite/package.json": '{ "main": "index.js" }',
-      "node_modules/vite/index.js": "exports.version = 7;",
-    });
-    expect(run("--base", "main")).toContain("lacks the package vite (from version 8)");
-  });
-
-  it("vite を読み込めなければ、コードのせいにせず、そのわけを1度だけ言う", () => {
-    const run = elsewhere({
-      "node_modules/vite/package.json": '{ "main": "index.js" }',
-      "node_modules/vite/index.js": 'throw new Error("no native binding");',
+      "node_modules/acorn/package.json": '{ "version": "8.19.2", "main": "index.js" }',
+      "node_modules/acorn/index.js": 'throw new Error("cut off");',
+      "node_modules/@sveltejs/acorn-typescript/package.json":
+        '{ "version": "1.0.13", "main": "index.js" }',
+      "node_modules/@sveltejs/acorn-typescript/index.js": "",
     });
     const printed = run("--base", "main");
-    expect(printed.split("vite can't be loaded: no native binding")).toHaveLength(2);
+    expect(printed.split("acorn can't be loaded: cut off")).toHaveLength(2);
+    expect(printed.split(INSTALL)).toHaveLength(2);
     expect(printed).not.toContain("can't be parsed");
   });
 

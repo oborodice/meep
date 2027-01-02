@@ -10,6 +10,7 @@ import {
   type CodeFile,
 } from "../../audit/scripts/code/code-files.ts";
 import { printList } from "../../audit/scripts/print-list.ts";
+import { needParser } from "../../audit/scripts/code/parser.ts";
 import { text, treeOf, visit, writtenParts, type Node } from "../../audit/scripts/code/tree.ts";
 
 const USAGE = `usage: node <skills>/audit-usability/scripts/texts.ts <path>...
@@ -45,6 +46,7 @@ export function main(args: string[], shell: Shell, readFile = readSource): numbe
   if ("help" in read) return showUsage(USAGE, read);
   const paths = read.positionals;
   try {
+    needParser();
     const files = codeFiles(shell).filter((path) => !isTest(path) && isUnder(path, paths));
     if (files.length === 0) throw new Error(`No code at ${paths.join(", ")}.`);
     for (const path of files) {

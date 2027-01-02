@@ -13,6 +13,7 @@ import {
 } from "../../audit/scripts/code/code-files.ts";
 import { type ImportedPath, importedPathIn } from "../../audit/scripts/code/import-paths.ts";
 import { printList } from "../../audit/scripts/print-list.ts";
+import { needParser } from "../../audit/scripts/code/parser.ts";
 import {
   child,
   children,
@@ -365,6 +366,7 @@ export function main(args: string[], shell: Shell, readFile = readSource): numbe
   const parsed = readArgs({}, ({ positionals }) => positionals.length === 0, args);
   if ("help" in parsed) return showUsage(USAGE, parsed);
   try {
+    needParser();
     const files = readable(readCode(shell, readFile));
     for (const [title, lines] of Object.entries(findUnused(files, readFile)))
       printList(title, lines);

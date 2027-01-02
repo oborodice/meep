@@ -28,9 +28,13 @@ The skills, and what their scripts print, name a script as in `node <skills>/wor
 - **What a script needs of the project** it reads there. Without it, the script does the rest, and its output says what it left out. One that can do nothing then stops and says what it lacks: go on without it.
   - `package.json`: which of `npm run check`, `npm run lint` and `npm run format:check` the project has.
   - `.agents/project/settings.json`: [what the project sets](#what-a-project-sets).
-  - The packages `vite` (from version 8) and `svelte`: they read the JavaScript, TypeScript and Svelte that a script measures or searches. Without `svelte`, its components are left out.
-  - The package `playwright`: the scripts of the audits use the running app with it.
-  - The packages `svelte` and `typescript`: `old-browsers.ts` reads with them what was built, the CSS and the JavaScript.
+  - Packages of the project, which no script installs. Without one, a script that needs it stops before it begins, also when it could do a part of its work, and its message gives the command that adds the package; `svelte` is different, as said below. Adding one changes the project, so ask whoever you work for first, or, when you can't, say in your report which scripts didn't run.
+    - `acorn` and `@sveltejs/acorn-typescript`: they read the JavaScript and TypeScript that a script measures or searches. The same holds when one is too old. Only `what-to-read.ts` goes on without them, and says that it measured no function or file.
+    - `svelte`: it reads the components, and for `old-browsers.ts` the built CSS. No message asks for it. Without it, the lists leave both out and say so, `breaks.ts` and `texts.ts` stop at the first component, and `what-to-read.ts` measures no function or file when a component changed.
+    - `playwright`: the scripts of the audits use the running app with it.
+    - `typescript`: `old-browsers.ts` reads the built JavaScript with it.
+    - `yaml`: `since-releases.ts` reads a description of the API in YAML with it.
+  - Code without an error in it. The lists name a file that can't be read as left out: read it yourself. `breaks.ts` and `texts.ts` stop at it, so run them again on the others.
   - `package.json` and `tsconfig.json`: the other names under which its files are imported, such as `@/…`.
 
 ## What holds in one project only
@@ -48,7 +52,7 @@ The project's own [criteria](../criteria/SKILL.md) are in `.agents/project/crite
 - `shared`, such as `"shared"`: the top folder with the code that several runtimes use. Without it, `dependencies.ts` leaves out who uses what it exports.
 - `features`, such as `["app/features"]`: folders in which each folder counts as a part of its own. Elsewhere, `dependencies.ts` tells parts apart down to the second level.
 - `lintWithin`, such as `["server"]`: top folders that have rules on what may import what inside them, so that `lint-gaps.ts` tries out each file and folder there. Without it, it tries out each top folder as a whole.
-- `apiDescription`, such as `"api.yaml"`: the description of the public API. One in YAML needs the package `yaml` in the project. Without it, `since-releases.ts` leaves the API out, as it does with each of the next three.
+- `apiDescription`, such as `"api.yaml"`: the description of the public API. One in YAML needs the package `yaml` in the project. Without this setting, `since-releases.ts` leaves the API out, as it does with each of the next three.
 - `migrations`, such as `"migrations/*.sql"`: the files of the migrations, as a pattern for git.
 - `keptNames`, such as `"myapp"`: how the names begin that the app's devices keep, such as those of its cookies and databases.
 - `databaseVersion`, such as `"DB_VERSION"`: the constant with the version of the database on a device.

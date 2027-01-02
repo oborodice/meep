@@ -9,6 +9,7 @@ import {
   readSource,
   type CodeFile,
 } from "../../audit/scripts/code/code-files.ts";
+import { needParser } from "../../audit/scripts/code/parser.ts";
 import {
   literal,
   readable,
@@ -65,6 +66,7 @@ export function main(args: string[], shell: Shell, readFile = readSource): numbe
   const read = readArgs({}, ({ positionals }) => positionals.length === 0, args);
   if ("help" in read) return showUsage(USAGE, read);
   try {
+    needParser();
     const code = readCode(shell, readFile).filter(({ path }) => !isTest(path));
     const all = readable(code).flatMap((file) =>
       literalsOf(file).map((found) => ({ path: file.path, ...found })),

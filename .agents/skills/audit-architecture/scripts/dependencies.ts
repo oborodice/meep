@@ -16,6 +16,7 @@ import {
   readSource,
   type ReadFile,
 } from "../../audit/scripts/code/code-files.ts";
+import { needParser } from "../../audit/scripts/code/parser.ts";
 import { exportsOf, readImports, type Import } from "../../audit/scripts/code/imports.ts";
 import { readable } from "../../audit/scripts/code/tree.ts";
 
@@ -249,6 +250,7 @@ export function main(
   const read = readArgs({}, ({ positionals }) => positionals.length === 0, args);
   if ("help" in read) return showUsage(USAGE, read);
   try {
+    needParser();
     printDependencies(shell, readFile, settings());
     return 0;
   } catch (error) {

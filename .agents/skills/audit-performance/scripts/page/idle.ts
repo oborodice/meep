@@ -83,6 +83,7 @@ export const main = (
       usage: USAGE,
       args,
       read: () => read("few", "many", "prepare", "fill", "start", "openFilled", "screens"),
+      usesBrowser: true,
     },
     async (app, port) => report(await measure(app, port)),
   );

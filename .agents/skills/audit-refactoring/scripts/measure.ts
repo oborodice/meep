@@ -12,13 +12,14 @@ import {
 } from "../../audit/scripts/code/code-files.ts";
 import { functionsIn, type MeasuredFunction } from "../../audit/scripts/code/functions.ts";
 import { codeLines } from "../../audit/scripts/code/tokens.ts";
+import { needParser } from "../../audit/scripts/code/parser.ts";
 import { child, literal, nameOf, readable, type Node } from "../../audit/scripts/code/tree.ts";
 
 const USAGE = `usage: node <skills>/audit-refactoring/scripts/measure.ts
 Prints the files that change most often, the largest files, folders and functions, deeply nested
 functions, and those with many or boolean parameters. Lines are counted without comments and blank
-lines. Tests are left out. When git can't read the history, or the project lacks what reads its code (vite
-from version 8), prints the rest and ends with an error.`;
+lines. Tests are left out. When git can't read the history, or every file has an error in it, prints the
+rest and ends with an error. Without the packages that read the code, prints only which are missing.`;
 
 // 大きさの順に並べる表の、行の数
 export const SHOWN = 20;
@@ -117,6 +118,7 @@ export function main(args: string[], shell: Shell, readFile = readSource): numbe
   const parsed = readArgs({}, ({ positionals }) => positionals.length === 0, args);
   if ("help" in parsed) return showUsage(USAGE, parsed);
   try {
+    needParser();
     const files = readCode(shell, readFile).filter(({ path }) => !isTest(path));
     const changesCounted = printMostChanged(files, shell);
     const measured = measurable(files);
