@@ -4,6 +4,8 @@ This guide is for what only Meep's maintainer does: releasing, and fixing a seve
 
 ## Releasing
 
+The commands of this section run in a clone of this repository, not of a fork.
+
 Releases are numbered by [semantic versioning](https://semver.org). Before 1.0, a release may ask self-hosters to do more than the usual [update steps](INSTALL.md#updating), such as resetting a device's data, and may [break `/api/v1`](../AGENTS.md#hard-rules).
 
 Dependabot's patch and minor updates merge by themselves once CI passes, without anyone reading them. So first read what changed since the last release. Write its tag, such as `v0.2.0`, in place of `<last>`. The second command lists the updates, with links to release notes and commits, and the last one every package version that the last release didn't have:
@@ -63,20 +65,20 @@ A branch or a pull request here shows the flaw to everyone. So the fix is made a
 
 Until step 4, nothing about this work goes in this repository or another public place. The name of the branch doesn't hint at the flaw. Until step 4, every `gh pr` command takes `-R <fork>`, or it acts on this repository.
 
+Once the maintainer asks for the fix, an agent starts the fork and does steps 2 and 3 by the [`work-issue`](../.agents/skills/work-issue/SKILL.md) skill, without asking again. Then it waits.
+
+One message from the maintainer that approves the fork's pull request and says to publish it covers steps 4 to 6: a `work-issue` agent does step 4 until CI passes, and the session that talks with the maintainer merges and does the rest.
+
 The steps:
 
 1. The draft is made when the flaw is found: by the maintainer, by an agent as [Private findings](../.agents/skills/working-rules/private-findings.md) says, or from a private report that the maintainer accepts. The maintainer then decides whether to keep it, close it, have it opened as an issue or have it fixed.
 2. The fix, its test and the raised version ([Releasing](#releasing)) go in one pull request in the fork, and the maintainer sees the text of the release notes with it. Whoever reviews it on GitHub has to be a collaborator on the advisory.
 3. CI doesn't run in the fork. Whoever writes the fix fetches this repository's whole history and tags, runs the commands of the jobs `static` and `test` in [`ci.yml`](../.github/workflows/ci.yml) (the check for leftover fixup commits works only in CI), and names the results in the pull request.
-4. The pull request waits in the fork until the maintainer says when to publish it. Then the branch is moved onto the present `main`, the updates that merged since are read ([Releasing](#releasing)), step 3 is repeated, and the same branch goes into an ordinary pull request here, which is merged once CI passes.
+4. The pull request waits in the fork until the maintainer says when to publish it. Then the agent moves the branch onto the present `main`, reads the updates that merged since ([Releasing](#releasing)), repeats step 3, and opens an ordinary pull request here with the same branch. The session that talks with the maintainer merges it once CI passes.
    - From that push on, the flaw can be seen: that is why nothing is pushed here earlier, and why steps 4 to 6 follow each other without a pause.
    - The title, the body and the commit messages say what the change does, not how to use the flaw.
-5. Right after the merge, tag and publish the release, with a line at the top of its notes that it fixes a severe security flaw.
-6. Once the release is out, the advisory's text is rewritten for people who run Meep: what is affected, how bad it is and what to update to, without the steps to repeat the flaw. With that text, the affected versions and the fixed one, it is published. This deletes the fork, whose pull request is never merged.
-
-Once the maintainer asks for the fix, an agent starts the fork and does steps 2 and 3 by the [`work-issue`](../.agents/skills/work-issue/SKILL.md) skill, without asking again. Then it waits.
-
-One message from the maintainer that approves the fork's pull request and says to publish it covers steps 4 to 6: a `work-issue` agent does step 4 until CI passes, and the session that talks with the maintainer merges and does the rest.
+5. Right after the merge, the session tags and publishes the release, with a line at the top of its notes that it fixes a severe security flaw.
+6. Once the release is out, the session rewrites the advisory's text for people who run Meep: what is affected, how bad it is and what to update to, without the steps to repeat the flaw. With that text, the affected versions and the fixed one, it publishes the advisory. This deletes the fork, whose pull request is never merged.
 
 As with [any approval](../AGENTS.md#hard-rules), a change of the content needs a new one, except a fix that CI needs once the branch is pushed here and that leaves the meaning as it is: the agent makes it at once, and the maintainer is told.
 

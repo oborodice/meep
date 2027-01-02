@@ -131,7 +131,7 @@ npx cf workers versions list --worker meep
 
 ### Logs
 
-To watch requests and errors as they happen, run this. If you changed `resourceName`, write yours in place of `meep`:
+To watch requests and errors as they happen, run this in your clone. If you changed `resourceName`, write yours in place of `meep`:
 
 ```sh
 npx cf observability tail --worker meep
@@ -141,14 +141,14 @@ To look back, open the Worker in the Cloudflare dashboard. [**Observability**](h
 
 ### Changing a secret
 
-To change `PASSPHRASE` or `API_TOKEN`, or to replace a forgotten one, edit [`.dev.vars.production`](#secrets-devvarsproduction) and run `npm run deploy` again.
+To change `PASSPHRASE` or `API_TOKEN`, or to replace a forgotten one, edit [`.dev.vars.production`](#secrets-devvarsproduction) in your clone and run `npm run deploy` there again.
 
 - If someone else may have known the passphrase, also [sign every device out](#locking-out-a-lost-device): changing the passphrase alone leaves them signed in.
 - Whoever has the `API_TOKEN` can read your memos and move them to the trash, until you change it. Requests to `/api/v1` in the [logs](#logs) that none of your tools made are a sign that it leaked.
 
 ### Locking out a lost device
 
-A device stays signed in until it goes unused for 90 days; changing the passphrase doesn't end it. To lock a device out, delete its row in the `devices` table. First, find the database ID and list the devices. The ID is the `uuid` that the first command shows for the database named `meep`, or your `resourceName`; write it in place of `<database-id>` in the others:
+A device stays signed in until it goes unused for 90 days; changing the passphrase doesn't end it. To lock a device out, delete its row in the `devices` table. The commands run in your clone. First, find the database ID and list the devices. The ID is the `uuid` that the first command shows for the database named `meep`, or your `resourceName`; write it in place of `<database-id>` in the others:
 
 ```sh
 npx cf d1 list
@@ -180,7 +180,7 @@ Before you set it back:
 1. On every device you can reach, open Meep and press 「同期」. Do this last on the device that you will send the memos from again.
 2. Leave Meep open on that device and close it on the others. Write nothing until the database is back.
 
-Then list the latest changes, set the database back, and see which number it is at now:
+Then, in your clone, list the latest changes, set the database back, and see which number it is at now:
 
 - In place of `<database-id>`, write the `uuid` that the first command shows for the database named `meep`, or your `resourceName`.
 - In place of `<time>`, write a time in UTC just before the damage, such as `2026-12-24T09:00:00Z`. Memos that were written after that time and then damaged don't show properly in the list.
@@ -216,7 +216,7 @@ Once the database is back:
 
 ### Recreating the D1 database
 
-If you deleted the D1 database by mistake, don't run `npm run deploy`, which would create an empty one. Within 7 days, `npx cf d1 undelete <database-id>` brings it back with its memos; answer Yes when it asks.
+If you deleted the D1 database by mistake, don't run `npm run deploy`, which would create an empty one. Within 7 days, `npx cf d1 undelete <database-id>`, run in your clone, brings it back with its memos; answer Yes when it asks.
 
 If you ever delete the D1 database and create it again, its memos are gone and every device is signed out. The devices' copies are all that is left, and signing out deletes them. The images are still in the R2 bucket, but the daily job deletes them after 7 days if no memo on the server has them. So follow these steps within 7 days:
 
