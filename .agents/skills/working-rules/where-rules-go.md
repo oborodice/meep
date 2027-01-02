@@ -71,4 +71,4 @@ That breaking a rule costs little is no such reason: it makes the finding a low 
 - **smoke-test**: which changes to how agents work are tried out before their merge, and how. That they have to be stands in AGENTS.md.
 - **The audit skills**: how to look for what breaks the criteria, what counts as a finding and how it is checked. For what the project decided, they go by `docs/`, and state no rule of their own.
   - `audit/common.md`: what every specialist needs, and review-pr with them.
-  - A specialist's own folder: what only that one needs. Its `left-out.md` accounts for what the audit doesn't ask, which nobody needs who writes or reviews a change.
+  - A specialist's own folder: what only that one needs. Its `left-out.md` accounts for what the audit doesn't ask, which nobody needs who writes or reviews a change. Its `stack.md`, where it has one, holds what is so only with the tools named there.

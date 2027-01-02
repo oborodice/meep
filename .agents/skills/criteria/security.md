@@ -93,7 +93,7 @@ The token is the one that a device gets by signing in.
 
 - **15.1.1, 15.2.1**: No package has a known flaw that the app can reach. A security fix doesn't wait as other updates may, and what is left waiting still has a reason.
 - **13.4.1, 13.4.2, 15.2.3**: Only the built app is deployed: no source maps among the files that are served (`assets/`), no tests, no development code and nothing from the working folder.
-- **M7** (Top 10:2025, A03): What runs during the install and the deploy on the machine of whoever deploys the app, next to their login at the host and the secrets: install scripts, downloads without a hash, configuration that is run as code.
+- **M7** (Top 10:2025, A03): What runs during the install and the deploy on the machine of whoever deploys the app, next to their login at the host and the secrets: install scripts, downloads without a hash, configuration that is run as code. A new package's name comes from its own documentation or repository, not from memory: strangers register names that look like a known one, or that agents make up.
 - **M8** (Top 10:2025, A08): What someone checks out to deploy is what was released: who can move a tag, and would the update notice?
 
 ## GitHub

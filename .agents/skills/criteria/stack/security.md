@@ -51,6 +51,7 @@
 ## Packages and the build
 
 - **15.1.2** (npm): `package-lock.json` pins every package to the npm registry with a hash. What ships is under `dependencies`.
+- **M7** (npm): What `architecture` A77 asks, npm does by `min-release-age` (how long: A72 there), and by `allow-git` and `allow-remote`, set to `none`. `min-release-age-exclude` names only packages whose security fix is still too new.
 - **M16** (Cloudflare, what a deploy sends): The settings, bindings and secrets that arrive at Cloudflare open nothing beyond the app. That goes for every address under which the app answers, a secret sent as plain text, a binding that no code uses, and what Cloudflare chooses by itself for what isn't sent. What was once set and is gone from `cloudflare.config.ts` doesn't stay behind.
 
 ## GitHub

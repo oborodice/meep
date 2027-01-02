@@ -42,7 +42,7 @@ Each of these gets one line under "Outside the viewpoint":
 - whether a case is worth its code, also one that several files share (C77): `audit-refactoring`
 - a sentence in `docs/` or a skill, or a comment about another place, that isn't true, unless the code is what breaks the rule: `audit-docs`. An untrue comment about the code beside it: `audit-refactoring`
 - a mistake that a person meets on one device: `audit-bugs`; one that needs a lost request, a second device or an old version: the project's own viewpoint for these, if it has one
-- a way for a stranger to read, change or stop something: `audit-security`
+- a way for a stranger to read, change or stop something, and what the package manager holds back or refuses (A77): `audit-security`
 - speed, size and what the platform's plan allows: `audit-performance`
 - whether deploying, updating and the scheduled jobs work: `audit-operations`
 - a break that no test catches, when the change that causes it stays within one file: `audit-tests`
