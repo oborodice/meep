@@ -15,17 +15,17 @@ Reviews keep each change to the rules, and still miss things; an audit looks for
 
 Each viewpoint is a skill of its own, in `audit-<viewpoint>/` next to this skill's folder. The arguments:
 
-- the viewpoints to run, or `all`, which includes the project's own. Without one, list what there is and ask.
-  - `accessibility`: the keyboard, screen readers, contrast, zoom and motion
+- the viewpoints to run, or `all`, which includes the project's own. Where the project has no screen, `all` leaves out `accessibility` and `usability`; where nobody runs it on a server, it takes only parts 7 and 8 of `operations` (releases and licenses), as if the person had asked for those items alone. `performance` runs in any project. Without a viewpoint, list what there is and ask.
+  - `accessibility`: the keyboard, screen readers, contrast, zoom and motion. Needs a screen.
   - `architecture`: how files and folders depend on each other, what is written twice, and what releases promised
   - `bugs`: mistakes on one device with a working connection, and in the scripts
   - `docs`: whether what README, `docs/`, AGENTS.md and the skills say is true and can be followed, and whether it reads well
-  - `operations`: deploying, updating and running a copy of the app, and what its owner can do when something goes wrong
-  - `performance`: how long the user waits, and what each request costs, with little data and with much
+  - `operations`: deploying, updating and running a copy of the app, and what its owner can do when something goes wrong. Needs someone who runs it on a server, apart from parts 7 and 8.
+  - `performance`: how long the user waits, and what each request costs, with little data and with much. Needs someone who waits for it.
   - `refactoring`: code that is hard to read or change within one file or component, and special cases that aren't worth their code
   - `security`: attackers, secrets and what the app's users install
   - `tests`: what the tests and CI let through, tests that are unsteady, slow or can't fail, and how they are written
-  - `usability`: what someone sees and has to understand: wording, sizes, both themes, waiting, failures and older browsers
+  - `usability`: what someone sees and has to understand: wording, sizes, both themes, waiting, failures and older browsers. Needs a screen.
 - `changed`: only what changed since the viewpoint's last audit, instead of the whole codebase.
 - `dry-run`: post nothing on GitHub. Do every step, and put the issues, the draft advisories and the record in your report instead.
 
