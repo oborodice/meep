@@ -63,16 +63,21 @@ function recopy(textareas: HTMLTextAreaElement[]): void {
   for (const [to, layout] of copies) writeTextLayout(to, layout);
 }
 
+// 見張りに渡す関数。followTextLayout の中に書かない。中で作った関数は、使わなくても、そのときの textarea と to を
+// 持ち続ける(返す関数と同じ囲みの中にあるため)。大きさの見張り(resizes)は作り直さず、文字の設定の見張りも、
+// 付いていく入力欄がある間は続くため、見張りを作ったときの入力欄が、消えた後も、周りの画面ごとメモリに残る
+const recopyResized = (entries: ResizeObserverEntry[]) =>
+  recopy(entries.map((entry) => entry.target as HTMLTextAreaElement));
+const recopyAll = () => recopy([...followed.keys()]);
+
 // textarea の文字の並び方を to に写し、その後も写し続ける。返す関数でやめる
 export function followTextLayout(textarea: HTMLTextAreaElement, to: HTMLElement): () => void {
   copyTextLayout(textarea, to);
   followed.set(textarea, to);
-  resizes ??= new ResizeObserver((entries) =>
-    recopy(entries.map((entry) => entry.target as HTMLTextAreaElement)),
-  );
+  resizes ??= new ResizeObserver(recopyResized);
   resizes.observe(textarea);
   // 文字の間等は、入力欄の大きさを変えないことがある(高さを決めた入力欄等)
-  stopWatchingStyle ??= onTextStyleChange(() => recopy([...followed.keys()]));
+  stopWatchingStyle ??= onTextStyleChange(recopyAll);
   return () => {
     followed.delete(textarea);
     resizes!.unobserve(textarea);
