@@ -163,7 +163,7 @@ export const syncStatus = {
     return writesFailing || imageSaveFailed;
   },
   // ownSaveFailed のうち、書けずに書き直しを待っているメモ・カテゴリ・書きかけがあるか(edit-locks.ts)。
-  // 画像は含めない(書き直さず、書けなかったときに外して伝え終えているため)
+  // メモの画像は含めない(書き直さず、書けなかったときに外して伝え終えているため)。書きかけの画像は、書き直すため、書きかけの分に含む
   get writesFailing(): boolean {
     return writesFailing;
   },
@@ -172,7 +172,7 @@ export const syncStatus = {
     if (!value && isClosed()) return;
     writesFailing = value;
   },
-  // 画像を書けなかったか。画像は書き直さず、メモから外し、付けた欄がどの画像が付かなかったかを知らせるため、
+  // メモの画像を書けなかったか。メモの画像は書き直さず、メモから外し、付けた欄がどの画像が付かなかったかを知らせるため、
   // 次に何かを保存できたら下ろす(書き直しを待つものがないのに、出したままにしないように)
   setImageSaveFailed(value: boolean): void {
     imageSaveFailed = value;
