@@ -6,8 +6,10 @@
   "plugins": ["unicorn", "typescript", "oxc", "import"],
   "rules": {
     // 輪になって読み込み合うファイルを止める。読み込む順によって、まだ入っていない値を読みうるため。import type だけの輪は、動かすときに消えるため許す。
-    // 見つけない輪は、動的な import() を通るものと、import { type … } を通るもの(型だけに見えるが、ファイルの読み込みは残る)
+    // 見つけない輪は、動的な import() を通るものと、export { type … } from を通るもの(型だけに見えるが、ファイルの読み込みは残る)
     "import/no-cycle": ["error", { "ignoreTypes": true }],
+    // 型だけの import { type … } を止め、import type と書かせる。上と同じく、ファイルの読み込みは残るのに、それを通る輪を no-cycle が見つけないため
+    "typescript/no-import-type-side-effects": "error",
     // import を足すと付く既定の規則。読み込む名前があるかは、型の確認が見る
     "import/default": "off",
     "import/namespace": "off"
