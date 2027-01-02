@@ -28,13 +28,19 @@ const RETRY_MAX_MS = 5 * MINUTE_MS;
 // 1回に1リクエストを送るため、一日中表に出すと1台で1日に約1.7万で、Workers の無料枠(1日10万)に5台まで収まる(6台では超える)
 export const PULL_INTERVAL_MS = 5 * SECOND_MS;
 // 表にある間、読めなかった画像の読み直しを、この間隔で頼む。一定間隔の受け取りはタブのうち1つだけが行い、
-// 画像が届いてもほかのタブには何も知らされないため、表にあるどのタブでも頼む
+// 画像が届いたことはほかのタブに知らされないため、表にあるどのタブでも頼む
 // (受け取るたびに頼むと、読めない画像1枚ごとに、リクエストが1つずつ増えるため、受け取りより長くする)
 export const IMAGE_RETRY_MS = 30 * SECOND_MS;
 export const POLL_LOCK = "meep-poll";
 // 積んでからこれだけたっても送れていなければ(遅い回線・ほかのタブが送っている最中)、送れていないと数える。
 // 操作の流れが途切れずに待てるとされる長さ(https://www.nngroup.com/articles/response-times-3-important-limits/)
 export const COUNT_DELAY_MS = SECOND_MS;
+
+// 受け取った結果。page: 1ページ受け取れ、まだ続きがある、notStored: 届いたが、端末に書けなかった。利用者の操作を待つ失敗(サインインが要る・画面が古い)は含めない
+type ReceiveResult = "received" | "page" | "failed" | "notStored";
+// 受け取った結果を、ほかのタブに知らせる通り道。一定間隔の受け取りはタブのうち1つだけが行うため、知らせないと、ほかのタブは、
+// 受け取れていないことにも、また受け取れたことにも気付かない。自分が送った知らせは自分には届かない
+const receiveResults = new BroadcastChannel("meep-receive-result");
 
 // 送っている最中の処理(終わるまで待てるように持つ)
 let sending: Promise<boolean> | undefined;
@@ -45,6 +51,7 @@ let retryTimer: ReturnType<typeof setTimeout> | undefined;
 let pulling: Promise<boolean> | undefined;
 let pullTimer: ReturnType<typeof setInterval> | undefined;
 let imageTimer: ReturnType<typeof setInterval> | undefined;
+let failingTimer: ReturnType<typeof setInterval> | undefined;
 // 次に受け取れたときに、読めなかった画像の読み直しを頼むか
 let retryImagesOnPull = false;
 // 一定間隔の受け取りをやめるときに、ロックを手放す(待っている間なら、待つのをやめる)
@@ -85,6 +92,11 @@ export function startSync(): void {
     void syncStatus.refresh();
     if (!failed) resetRetry();
     else if (document.visibilityState === "visible") retryLater();
+  });
+  receiveResults.addEventListener("message", ({ data }: MessageEvent<ReceiveResult>) => {
+    // 初めての受け取りをほかのタブが終えたときは、このタブがメモを読み終えるまで入れない(次の受け取りで入る)。
+    // 先に入れると、もう受け取ったのに「メモを受け取っています。」が一瞬出るため
+    if (data !== "received" || memos.received) showReceiveResult(data);
   });
   addEventListener("online", () => void requestSend());
   // オフラインの間に閉じても、つながったら送れるように、先に頼んでおく
@@ -154,11 +166,15 @@ function updatePolling(): void {
 
 // 一定間隔で受け取るのは、表にあるタブのうち、ロックを持つ1つだけにする。受け取った番号は端末で1つのため、
 // ほかのタブが受け取っても何も来ず、リクエストが増えるだけ。持つタブが裏に回る・閉じると、待っていたタブが代わる。
-// 読めなかった画像の読み直しは、ロックを待っているタブでも一定間隔で頼む(IMAGE_RETRY_MS)
+// 読めなかった画像の読み直し(IMAGE_RETRY_MS)と、受け取れていない長さを数えるのは、ロックを待っているタブでも行う
 function startPolling(): void {
   stopPolling();
   // オフラインでも、受け取りが失敗している間(サーバの 500 等)でも頼む。ほかのタブが読んで端末に残した画像は、通信せずに読めるため
   imageTimer = setInterval(() => LoadedImage.retryFailed(), IMAGE_RETRY_MS);
+  failingTimer = setInterval(() => {
+    // 初めての受け取りの間は数えない(別の知らせ(first-receipt.svelte.ts)が出ていて、受け取り終えたとたんに、こちらが一瞬出るため)
+    if (memos.received) syncStatus.addReceiveFailingTime(PULL_INTERVAL_MS);
+  }, PULL_INTERVAL_MS);
   const stop = new AbortController();
   pollStop = stop;
   navigator.locks
@@ -167,11 +183,7 @@ function startPolling(): void {
       // (Chromium と Node.js で確かめた)ため、テストでは通らない。確かめていないブラウザが呼んだときの備えに残す
       // (持ち続けると、ほかの表のタブが代われないため)
       if (stop.signal.aborted) return;
-      pullTimer = setInterval(() => {
-        // 初めての受け取りの間は数えない(別の知らせ(first-receipt.svelte.ts)が出ていて、受け取り終えたとたんに、こちらが一瞬出るため)
-        if (memos.received) syncStatus.addReceiveFailingTime(PULL_INTERVAL_MS);
-        void poll();
-      }, PULL_INTERVAL_MS);
+      pullTimer = setInterval(() => void poll(), PULL_INTERVAL_MS);
       return new Promise<void>((resolve) => stop.signal.addEventListener("abort", () => resolve()));
     })
     .catch((error: unknown) => {
@@ -184,6 +196,7 @@ function stopPolling(): void {
   pollStop?.abort();
   clearInterval(pullTimer);
   clearInterval(imageTimer);
+  clearInterval(failingTimer);
 }
 
 // 送ることも受け取ることもしない間か。サインインが要る間(送っても 401 になるだけ。サインインし直したら resumeSync で再開する)と、
@@ -291,7 +304,7 @@ async function receive(): Promise<boolean> {
     await takeUpUnsaved();
     // 残した本文を重ねた後に外す(重ねていない本文がある間は、外すのを待つため、先に呼ぶと、次に受け取るまで画像が残る)
     await memos.finishRemoval();
-    syncStatus.received();
+    announceReceiveResult("received");
     // 受け取れたなら、読めなかった画像も読めるかもしれない(ほかの端末から届いた・オンラインに戻った・サインインし直した)
     if (retryImagesOnPull) {
       retryImagesOnPull = false;
@@ -301,10 +314,34 @@ async function receive(): Promise<boolean> {
   } catch (error) {
     if (!askUser(error)) {
       console.error(error);
-      syncStatus.setReceiveFailing(true);
+      announceReceiveResult("failed");
     }
     return false;
   }
+}
+
+// 受け取った結果を、このタブの同期の状態に入れる。ほかのタブが受け取った結果も入る(受け取ったものと番号は、端末で1つのため)
+function showReceiveResult(result: ReceiveResult): void {
+  switch (result) {
+    case "received":
+      syncStatus.received();
+      return syncStatus.setReceiveFailing(false);
+    case "page":
+      return syncStatus.setReceiveFailing(false);
+    case "notStored":
+      // この後に "failed" も知らせる(receive)
+      return syncStatus.setReceiveSaveFailed();
+    case "failed":
+      return syncStatus.setReceiveFailing(true);
+    default:
+      result satisfies never;
+  }
+}
+
+// 受け取った結果を、このタブに入れ、ほかのタブにも知らせる。端末の保存を譲った後(新しい版・サインアウト)の失敗は、このタブだけのことのため知らせない
+function announceReceiveResult(result: ReceiveResult): void {
+  showReceiveResult(result);
+  if (!isClosed()) receiveResults.postMessage(result);
 }
 
 // 閉じたタブが保存し終えずに残した文字を、受け取り終えた後に重ねる(take-up-just-typed.ts)。空にして離れたまま消し終えなかったメモも、
@@ -363,7 +400,7 @@ async function receivePage(): Promise<boolean> {
     await storeReceived(applyRemoteMemos(page.memos, page.memosSeq, page.more)),
     page.more,
   );
-  syncStatus.setReceiveFailing(false);
+  if (page.more) announceReceiveResult("page");
   return page.more;
 }
 
@@ -373,7 +410,7 @@ async function storeReceived<T>(write: Promise<T>): Promise<T> {
     return await write;
   } catch (error) {
     // 接続を閉じた後(新しい版・サインアウトに譲った)は、書けないのが当たり前のため、知らせない
-    if (!isClosed()) syncStatus.setReceiveSaveFailed();
+    if (!isClosed()) announceReceiveResult("notStored");
     throw error;
   }
 }
