@@ -28,6 +28,7 @@ From T43 on, files named without another word are where most of the code that th
 [[Checking that a test catches a break](../../../docs/TESTING.md#checking-that-a-test-catches-a-break) in TESTING.md.]
 
 - **T37** (Meep): The contracts are `data-memo-id` and the stored values.
+- **T30** (Meep): The class of a text that only a screen reader gets is `sr-only`.
 
 ## How they are written
 

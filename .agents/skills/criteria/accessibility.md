@@ -21,6 +21,7 @@ The numbers are success criteria of [WCAG 2.2](https://www.w3.org/TR/WCAG22/), l
 - **4.1.2**: Every control has a name, the role that fits what it does, and its state: open or closed, chosen, current, not available, busy, wrong. The state changes when the control does. Look for a control inside another, one with a name but no role, and one that is hidden from the tree but takes the focus.
 - **1.1.1**: Every icon, image and mark that says something says it in words too, and only once; decoration stays silent. Text only for screen readers spells out symbols: "image 2 of 5", not "2/5".
 - **1.3.1**: What the look says is in the tree: headings, lists, groups with their names, a label with its field, a hint or an error with what it explains, times.
+  - (HTML): Times are in `<time>`. There is one `main`, and landmarks can be told apart. A list that isn't inside a `<nav>` and whose bullets CSS takes away has `role="list"`: otherwise Safari no longer tells a screen reader that it is a list.
 - **1.3.2**: Read from top to bottom, the tree makes sense in the order it has. Look at what is drawn over the page, and at what CSS puts in another place than it has in the tree.
 - **2.4.4, 2.4.6**: A name says what it is for without the rest of the screen: which entry, which image, a new tab. Headings and labels too. Names stay useful when the entry is empty or the same as another.
 - **2.5.3**: The name of every control starts with the visible text on it, so that voice control can use it.
@@ -69,6 +70,7 @@ Both themes, and what changes in each: chosen, focused, hovered, pressed, disabl
 - **2.2.1**: What goes away after a time (the undo button, results, signing out by itself) can be reached some other way, or waits while the person is on it.
 - **2.2.2, 2.3.1**: Nothing moves for more than five seconds, except while something is really going on, and nothing flashes.
 - **M7**: With reduced motion, nothing slides, spins or fades. What spun has a still sign instead.
+  - (CSS): Reduced motion applies to every `transition`, `animation`, `@keyframes` and scroll, those that a package brings along included.
 
 ## The same everywhere
 

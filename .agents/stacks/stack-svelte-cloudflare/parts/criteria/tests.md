@@ -17,7 +17,7 @@
 
 ## Passing for the wrong reason
 
-- **T30** (Vitest, browsers, Tailwind): `toBeVisible` passes for a text that only a screen reader gets (`sr-only`). That a text shows on the screen, or doesn't, is seen from the size of its box. `toEqual` compares own properties, and a `Blob` or a `DOMRect` keeps its values behind methods and getters, so it passes for different ones too: compare `Blob`s by their contents (`text()`) and `DOMRect`s by their `toJSON()`.
+- **T30** (Vitest, browsers): `toBeVisible` passes for a text that only a screen reader gets. That a text shows on the screen, or doesn't, is seen from the size of its box. `toEqual` compares own properties, and a `Blob` or a `DOMRect` keeps its values behind methods and getters, so it passes for different ones too: compare `Blob`s by their contents (`text()`) and `DOMRect`s by their `toJSON()`.
 - **T31** (Vitest): `expect.element`, `expect.poll`, `vi.waitFor` and `vi.waitUntil` try again until they pass, so one that waits for something to be absent passes once a timer has taken it away. A fake clock doesn't prevent that: each new try moves its time on. That something never came is checked once, with a plain `expect`, after the page is drawn, or with a time limit shorter than the timer's.
 
 ## How they are written

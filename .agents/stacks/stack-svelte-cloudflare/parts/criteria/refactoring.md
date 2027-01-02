@@ -15,7 +15,6 @@
 ## Comments
 
 - **C42** (Svelte, CSS, browsers): A frame let pass, `untrack`, `queueMicrotask`, a way around a browser and `!important` look wrong or needless too: each has its reason beside it.
-- **C45** (CSS, Tailwind): A comment or a test's name describes a class by what it does, not by its name: a name goes stale when the class changes, and where Tailwind reads the file, it turns the word into CSS.
 
 ## Types
 
@@ -24,10 +23,6 @@
 - **C50** (TypeScript): Fields that only come together, or that exclude each other, are a union of shapes, not several optional fields.
 - **C51** (TypeScript): A concept that is used in several places has a named type: a shape or union that is written out twice has a name, or is taken from its source (`Pick`, `typeof`, `satisfies`, a schema).
 - **C53** (TypeScript): `null` and `undefined` mean different things in a file, or only one of them is used.
-
-## Offered, and dead
-
-- **C61** (CSS, Tailwind): Every class, variable and rule that `src/app.css` defines has an effect: something in `src/` uses it, and no later rule always wins over it. The reverse holds too: every class in the markup has an effect.
 
 ## Components
 

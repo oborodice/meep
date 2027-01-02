@@ -94,6 +94,7 @@ Every change to code, since a comment near it may no longer be true.
 - **C43**: No comment does the work of a name, a type or a function: a heading over a stretch that C1 makes a function, a list of which combinations are allowed, a word explained at each use.
 - **C44**: A reason stands once. Where several comments in a file repeat one, it belongs at the declaration.
 - **C45**: A comment stands on its own: what it relies on is in the repository, not in an issue, a pull request or a conversation. A link to a published source, such as a guideline, is fine. None tells how the code used to be, unless that explains why it is as it is.
+  - (CSS): A comment or a test's name describes a class by what it does, not by its name: a name goes stale when the class changes.
 - **C46**: No code is commented out, and no note of unfinished work stands without a reason why it waits.
 
 ## Form
@@ -119,6 +120,7 @@ Every change that adds something for others to use, such as a function, a member
 - **C58**: Code for older data or versions says which release still needs it, and that release can still be updated from.
 - **C59**: Every returned value and callback is of use to a caller: none is always ignored, always the same or always empty.
 - **C60**: What has one use has a reason beside it: a function, class or component that only passes on what it gets, and an option, type parameter or layer.
+- **C61** (CSS): Every class, variable and rule that the app's CSS defines has an effect: something in the app uses it, and no later rule always wins over it. The reverse holds too: every class in the markup has an effect.
 
 ## Worth
 

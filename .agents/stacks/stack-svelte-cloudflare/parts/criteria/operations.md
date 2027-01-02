@@ -1,11 +1,11 @@
 # Operations: with the tools in round brackets
 
-Where the platform is Cloudflare, the server is a Worker, the database D1, and the file storage an R2 bucket. A deploy there needs Node.js, which runs the scripts, npm and `cf`; mise installs Node.js.
+Where the platform is Cloudflare, the server is a Worker, the database D1, and the file storage an R2 bucket. A deploy there needs Node.js, which runs the scripts, npm and `cf` or `wrangler`.
 
 ## Part 1: the first deploy
 
 - **K8** (Cloudflare): The names are those of a Worker, a database and a bucket. Try capitals, an underscore and one that is too long.
-- **K13** (Cloudflare): That is the Worker, the database, the bucket, the daily trigger and the secrets, as `cloudflare.config.ts` declares them. The next deploy would undo a setting made in the dashboard.
+- **K13** (Cloudflare): That is the Worker, the database, the bucket, the daily trigger and the secrets, as `cloudflare.config.ts` or `wrangler.jsonc` declares them. The next deploy would undo a setting made in the dashboard.
 
 ## Part 2: updates
 
