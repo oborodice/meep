@@ -17,7 +17,9 @@ export function openCardAttachments(
   isSelected: IsSelected,
 ): Attachments {
   const entry = shared.get(memoId) ?? {
-    attachments: new Attachments(() => attached(memoId)),
+    // () => attached(memoId) と書かない。ビルドで縮めると、openCardAttachments の中身が MemoCard.svelte の中に移り、
+    // その関数も、カードの中で作ったものになるため(上の理由)。テストは縮めずに動かすため、書き替えても失敗しない
+    attachments: new Attachments(attached.bind(null, memoId)),
     cards: new Set(),
   };
   shared.set(memoId, entry);
