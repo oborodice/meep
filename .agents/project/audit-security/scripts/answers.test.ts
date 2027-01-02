@@ -50,7 +50,7 @@ it("サインインか画像を断られたら、番号と一緒に投げる", a
     "fetch",
     async () => new Response(null, { status: 429, headers: { "retry-after": "840" } }),
   );
-  await expect(answers(URL)).rejects.toThrow(/^Not signed in: 429; wait 840 seconds/);
+  await expect(answers(URL)).rejects.toThrow(/^Not signed in: 429\. .* wait 840 seconds/);
   serve(204, 400);
   await expect(answers(URL)).rejects.toThrow("The image wasn't stored: 400");
 });

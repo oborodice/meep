@@ -1,8 +1,6 @@
 // サーバにあるものを、外部用の API で読む。画面を開くスクリプトの中で使う(../trying-out.md)
 import type { Page } from "playwright";
-
-// 監査の道具が、手元のサーバに渡す鍵
-const API_TOKEN = "local";
+import { API_TOKEN } from "../../audit/scripts/app.ts";
 
 // path は /api/v1/ より後(memos?category=<ID> 等)
 export async function readApi(tab: Page, path = "memos"): Promise<unknown> {
