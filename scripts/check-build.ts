@@ -41,6 +41,10 @@ function assetProblems(assets: string): string[] {
   if (!html.includes('<script src="/theme.js"></script>') || !files.includes("theme.js"))
     problems.push("theme.js: missing, or index.html doesn't run it before the first paint");
 
+  // ないと、初めて開いたときに、サインイン画面が出るのが1往復遅れる
+  if (!/<link rel="modulepreload"[^>]* href="\/assets\/start-/.test(html))
+    problems.push("index.html: doesn't preload the app, so the first visit waits longer for it");
+
   if (!files.includes("icon.svg")) problems.push("icon.svg: missing, so the tab has no icon");
 
   if (!files.includes("licenses.txt"))

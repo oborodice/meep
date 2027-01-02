@@ -9,6 +9,7 @@ import { worktreesIn } from "./scripts/worktree.ts";
 import { buildId } from "./vite/build-id.ts";
 import { classicScript } from "./vite/classic-script.ts";
 import { licenses } from "./vite/licenses.ts";
+import { preloadApp } from "./vite/preload-app.ts";
 
 // アプリの設定。既定値(app.config.ts)に、自分の設定(app.config.local.ts。あれば)を重ねる
 const appConfig = await loadAppConfig();
@@ -39,6 +40,8 @@ export default defineConfig({
     }),
     // 描画の前にテーマを当てるスクリプト(index.html の head で読む)
     classicScript("theme.js", "src/lib/theme/apply-before-render.ts"),
+    // 入口の後に読み込むアプリも、先に取りに行く行(index.html の head に足す)
+    preloadApp(),
     // アプリに入れたパッケージのライセンスの文
     licenses("licenses.txt", import.meta.dirname),
     // Worker の環境の名前を worker にする(既定は ssr)。ssr のままだと、Svelte のプラグインが ssr の設定に足す外部のパッケージ

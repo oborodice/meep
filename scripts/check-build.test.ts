@@ -24,7 +24,7 @@ beforeEach(() => {
     _headers:
       "# script-src で 'wasm-unsafe-eval' を許す\n/*\n  Content-Security-Policy: default-src 'self'; script-src 'self' 'wasm-unsafe-eval'; img-src data:\n",
     "index.html":
-      '<title>100% Notes</title><script type="module" src="/assets/index.js"></script><script src="/theme.js"></script>',
+      '<title>100% Notes</title><script type="module" src="/assets/index.js"></script><link rel="modulepreload" crossorigin href="/assets/app-name-abc.js"><link rel="modulepreload" crossorigin href="/assets/start-abc.js"><script src="/theme.js"></script>',
     "manifest.webmanifest": '{"id":"/"}',
     "sw.js": `precache(${JSON.stringify(CACHED.map((url) => ({ revision: null, url })))})`,
   };
@@ -62,6 +62,16 @@ describe("main", () => {
       "index.html がテーマのスクリプトを読まない",
       () => replace("assets/index.html", '<script src="/theme.js"></script>', ""),
       "theme.js: missing",
+    ],
+    [
+      "index.html が、アプリを先に取りに行かない",
+      () =>
+        replace(
+          "assets/index.html",
+          '<link rel="modulepreload" crossorigin href="/assets/start-abc.js">',
+          "",
+        ),
+      "index.html: doesn't preload the app",
     ],
     [
       "テーマのスクリプトがモジュールになっている",
