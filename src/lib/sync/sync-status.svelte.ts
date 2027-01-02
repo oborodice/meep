@@ -1,4 +1,4 @@
-import { getOutbox, isClosed, type OutboxEntry } from "#shared/db";
+import { getOutbox, isClosed, OpenTimedOutError, type OutboxEntry } from "#shared/db";
 import { DAY_MS, MINUTE_MS } from "#shared/time";
 import { ShownFor } from "../shown-for.svelte";
 import { STALE_AFTER_DAYS } from "./stale";
@@ -13,6 +13,9 @@ export const RECEIVE_FAILING_LONG_MS = MINUTE_MS;
 // 送信待ちが、すぐには送れない理由。stale: STALE_AFTER_MS より長く残っている、offline: ブラウザがオフラインと見ている、
 // failing: 前に送ったときに失敗し、その後まだ送れていない(サインインが要る・画面が古いと分かったときは、立ても下ろしもしない)
 export type HeldBy = "stale" | "offline" | "failing";
+
+// 起動したときに、端末から読み込めなかった理由。timedOut: データベースを開くのを待ちきれなかった(ほかのタブが待たせていることがある)
+export type LoadFailure = "timedOut" | "other";
 
 // 送信待ちにあるメモ・カテゴリの ID。画像は数えない(件数は、書いたものの数で伝えるため。
 // 画像はメモより先に送るため、画像が残っている間は、たいていそのメモも残っている)
@@ -31,7 +34,7 @@ let outdated = $state(false);
 let writesFailing = $state(false);
 let imageSaveFailed = $state(false);
 let receiveSaveFailed = $state(false);
-let loadFailed = $state(false);
+let loadFailure = $state<LoadFailure | null>(null);
 // offline: できなかったと分かったときに、オフラインだった
 export type SyncResult = "done" | "failed" | "offline";
 // 同期ボタンを押してどうなったか。送れなかった(受け取っていない)・送れたが受け取れなかったを分ける
@@ -182,12 +185,12 @@ export const syncStatus = {
     receiveSaveFailed = true;
   },
 
-  // 起動したときに、端末に保存したメモ・カテゴリを読み込めなかったか。読み込み直すまで戻らない
-  get loadFailed(): boolean {
-    return loadFailed;
+  // 起動したときに、端末に保存したメモ・カテゴリを読み込めなかった理由。null なら、失敗していない。読み込み直すまで、null には戻らない
+  get loadFailure(): LoadFailure | null {
+    return loadFailure;
   },
-  setLoadFailed(): void {
-    loadFailed = true;
+  setLoadFailed(error: unknown): void {
+    loadFailure = error instanceof OpenTimedOutError ? "timedOut" : "other";
   },
 
   // このメモが、送れるのを待っているか(送信待ちにあり、すぐには送れない)。カードの印に使う。

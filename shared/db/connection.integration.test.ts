@@ -313,17 +313,17 @@ describe("ブラウザが接続を閉じたとき", () => {
     expect(await tab.getAllMemos()).toEqual([memo("a")]);
   });
 
-  it("開くのを待たされたら(ほかのタブが、サインアウトで消すのを待たせている等)、失敗にする。待たされなくなったら、開き直して保存できる", async () => {
+  it("開くのを待たされたら(ほかのタブが、サインアウトで消すのを待たせている等)、待ちきれなかったという失敗にする。待たされなくなったら、開き直して保存できる", async () => {
     vi.resetModules();
     const finishOpening = holdNextOpen();
     // 読み込むとすぐ開き、待ち始めるため、先に偽の時計にする
     useFakeTimeouts();
     const tab = await import("../db");
-    const reading = tab.getAllMemos().catch(() => "failed");
+    const reading = tab.getAllMemos().catch((error: unknown) => error);
     await vi.advanceTimersByTimeAsync(OPEN_WAIT_MS - 1);
     expect(await Promise.race([reading, "waiting"])).toBe("waiting");
     await vi.advanceTimersByTimeAsync(1);
-    expect(await reading).toBe("failed");
+    expect(await reading).toBeInstanceOf(tab.OpenTimedOutError);
     await tab.putMemo(memo("a"));
     expect(await tab.getAllMemos()).toEqual([memo("a")]);
     // 遅れて開いた接続は、新しい版を待たせないように閉じる

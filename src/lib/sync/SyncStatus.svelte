@@ -45,10 +45,13 @@
     action?: "update" | "reload";
   }
 
+  // 止まったタブは、利用者にしか動かせないため、そのタブが待たせていることがあるときに、知らせの文に続ける
+  const SHOW_OR_CLOSE_OTHER_TABS =
+    "ほかのタブでも開いているときは、そのタブを表示するか閉じてください。";
+
   // 送れていない知らせは、未送信のメモ・画像があるときだけ出す。送れている・送っている途中(すぐ終わる)は何も出さない。
   // 送信待ちが STALE_AFTER_DAYS(日)より長く残っていたら、理由を問わず目立たせて出す(裏で詰まっていることに気付けるように)。
-  // ほかのタブを長く待っているときは、その前に出す(待っている間は、つながっても、送り直しても送れず、
-  // 止まったタブは利用者にしか動かせないため)。
+  // ほかのタブを長く待っているときは、その前に出す(待っている間は、つながっても、送り直しても送れないため)。
   // サーバのメモを一度も受け取り終えていない間(新しい端末)は、送れていない知らせの次に、受け取っていること・受け取れていないことを出す(メモが消えた・並んでいるメモで全部だと思われないように)。
   // 受け取り終えたことのある端末では、長く受け取れていないときだけ、同じ所に出す(並んでいるメモが、古いままかもしれないため)。
   // 同期ボタンを押した結果は、どの知らせもないときだけ、しばらく出す(どれも、結果より詳しいため。ほかの知らせが出たままなら、
@@ -117,14 +120,15 @@
   }
 
   function loadFailedNotice(): Notice | null {
-    if (!syncStatus.loadFailed) return null;
+    if (!syncStatus.loadFailure) return null;
+    const otherTabs = syncStatus.loadFailure === "timedOut" ? SHOW_OR_CLOSE_OTHER_TABS : "";
     // 保存にも失敗していたら、データベースを開けていないことが多く、打った内容は残らない。
     // 保存の失敗の知らせは、これの後ろに隠れるため、ここで伝える(残っていると思って再読み込みし、打った内容をなくさないように)
     const unsaved = syncStatus.ownSaveFailed
       ? "新しく書いた内容も、この端末に保存できていません。"
       : "";
     return {
-      text: `この端末に保存したメモを読み込めませんでした。${unsaved}`,
+      text: `この端末に保存したメモを読み込めませんでした。${otherTabs}${unsaved}`,
       urgent: true,
       action: "reload",
     };
@@ -145,7 +149,7 @@
   function waitingLongNotice(): Notice | null {
     if (!syncStatus.waitingLong) return null;
     return {
-      text: "同期に時間がかかっています。ほかのタブでも開いているときは、そのタブを表示するか閉じてください。",
+      text: `同期に時間がかかっています。${SHOW_OR_CLOSE_OTHER_TABS}`,
       urgent: syncStatus.heldBy === "stale",
     };
   }

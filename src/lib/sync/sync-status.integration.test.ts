@@ -262,6 +262,20 @@ it("ほかのタブを長く待っているかは、開いたときは立って�
   expect(seen).toEqual([false, true, false]);
 });
 
+describe("起動したときに、端末から読み込めなかった理由(loadFailure)", () => {
+  it("開いたときはなく、データベースを開くのを待ちきれなかったのか、ほかの失敗かを分けて、画面に伝わる", async () => {
+    const { syncStatus, watch, flushSync } = await load();
+    // 読み込み直した sync-status.svelte.ts と、同じものを使う
+    const { OpenTimedOutError } = await import("#shared/db");
+    const seen = watch(() => syncStatus.loadFailure);
+    syncStatus.setLoadFailed(new OpenTimedOutError());
+    flushSync();
+    syncStatus.setLoadFailed(new DOMException("Failed", "UnknownError"));
+    flushSync();
+    expect(seen).toEqual([null, "timedOut", "other"]);
+  });
+});
+
 describe("端末に保存できなかったか", () => {
   it("書けていないメモ・カテゴリと、書けなかった画像の、どちらかが残る間は立ったまま", async () => {
     const { syncStatus } = await load();

@@ -154,7 +154,9 @@ it.each([
     await expect.element(memoInput).toBeInTheDocument();
     await expect.poll(() => error).toHaveBeenCalledWith(new Error("IndexedDB is broken"));
     // 一覧が空に見えるだけにならないよう、読み込めなかったと知らせる(SyncStatus.svelte)
-    expect(fakeSyncStatus.setLoadFailed).toHaveBeenCalledOnce();
+    expect(fakeSyncStatus.setLoadFailed).toHaveBeenCalledExactlyOnceWith(
+      new Error("IndexedDB is broken"),
+    );
   },
 );
 

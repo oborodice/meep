@@ -15,7 +15,7 @@ export function start(target: HTMLElement) {
   // 画面は先に出し、保存済みのメモ・カテゴリは読み込めたら足す(開いたらすぐ書けるようにするため)
   const loadFailed = (error: unknown) => {
     console.error(error);
-    syncStatus.setLoadFailed();
+    syncStatus.setLoadFailed(error);
   };
   // 書く欄に、閉じたタブの書きかけを出してから、下にメモを並べる(先に並べると、書きかけの高さだけメモが後から下がり、
   // 並べる間、書きかけが出るのも遅れて、気付かずに打ち始めるため)。
