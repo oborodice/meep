@@ -150,10 +150,47 @@ describe("折りたたみ", () => {
     expect(onfocus).toHaveBeenCalled();
   });
 
+  it("書ける欄は、Tab で来たら、カーソルを本文の終わりに置く(続きを書き足せるように)", async () => {
+    await shown(ELEVEN_LINES);
+    await userEvent.tab();
+    await userEvent.keyboard("足す");
+    await expect.element(input).toHaveValue(`${ELEVEN_LINES}足す`);
+  });
+
   it("読むだけの欄は、選んでも全文を出さない", async () => {
     await shown(ELEVEN_LINES, { readonly: true });
     await userEvent.click(input);
     await expect.element(showAll).toBeInTheDocument();
+  });
+
+  it("読むだけの欄は、Tab で選んでも本文の頭を見せる(キーでは頭まで送り返せないため)。選ぶ前に、ほかの端末やタブで本文が変わっても", async () => {
+    const { changeTo } = await shown(lines(30), { readonly: true });
+    await userEvent.tab();
+    expect(document.activeElement).toBe(textarea());
+    expect(textarea().scrollTop).toBe(0);
+    await userEvent.tab();
+    await expect.element(showAll).toHaveFocus();
+    await changeTo(lines(31));
+    await userEvent.tab({ shift: true });
+    expect(document.activeElement).toBe(textarea());
+    expect(textarea().scrollTop).toBe(0);
+  });
+
+  it("読むだけの欄は、Tab で来たら、キーで頭から選べる(見えている所から写せるように)", async () => {
+    await shown(ELEVEN_LINES, { readonly: true });
+    await userEvent.tab();
+    await userEvent.keyboard("{Shift>}{End}{/Shift}");
+    expect(getSelection()?.toString()).toBe("1行目");
+  });
+
+  it("読むだけの欄で選んだ文字は、離れて戻っても選んだまま(写せるように)", async () => {
+    await shown(ELEVEN_LINES, { readonly: true });
+    await userEvent.tab();
+    const end = textarea().value.length;
+    textarea().setSelectionRange(3, end);
+    await userEvent.tab();
+    await userEvent.tab({ shift: true });
+    expect([textarea().selectionStart, textarea().selectionEnd]).toEqual([3, end]);
   });
 
   it("本文が変わったら(ほかの端末やタブの変更)、たたむかを確かめ直す", async () => {
