@@ -17,6 +17,7 @@ import {
   children,
   isFunction,
   literal,
+  readable,
   text,
   treeOf,
   visit,
@@ -49,12 +50,10 @@ interface Read extends CodeFile {
 }
 
 const readTrees = (shell: Shell, readFile: typeof readSource): Read[] =>
-  readCode(shell, readFile)
-    .filter(({ path }) => !isTest(path))
-    .map((file) => {
-      const { roots, comments } = treeOf(file);
-      return { ...file, visits: roots.flatMap((root) => [...visit(root)]), comments };
-    });
+  readable(readCode(shell, readFile).filter(({ path }) => !isTest(path))).map((file) => {
+    const { roots, comments } = treeOf(file);
+    return { ...file, visits: roots.flatMap((root) => [...visit(root)]), comments };
+  });
 
 const shown = ({ path, source }: CodeFile, { start, end }: Node) => {
   const code = source.slice(start, end).replace(/\s+/g, " ");

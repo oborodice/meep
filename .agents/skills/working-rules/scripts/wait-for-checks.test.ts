@@ -1,7 +1,5 @@
-import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from "node:fs";
-import { tmpdir } from "node:os";
-import { dirname, join } from "node:path";
-import { describe, expect, it, onTestFinished, vi } from "vitest";
+import { describe, expect, it, vi } from "vitest";
+import { SETTINGS_FILE } from "./settings.ts";
 import { fakeShell } from "./test/fake-shell.ts";
 import {
   check,
@@ -15,6 +13,7 @@ import {
   PASSED,
   UNNAMED_CI,
 } from "./test/checks.ts";
+import { startIn } from "./test/project.ts";
 import {
   CHECKS_START_TRIES,
   type Ci,
@@ -219,7 +218,7 @@ describe("必須の checks の名前がわからないとき", () => {
   it("ワークフローがあるのに1つも出なければ、何も待たないと決める書き方を添えて止める", async () => {
     const never = Array<string>(CHECKS_START_TRIES).fill("");
     await expect(waitFor(UNNAMED_CI, [...never, PASSED])).rejects.toThrow(
-      /^any checks on fed987 weren't seen[^]*put \[\] in /,
+      /^any checks on fed987 weren't seen[^]*set requiredChecks in .* to \[\]/,
     );
   });
 
@@ -259,34 +258,19 @@ it.each(["main", "first"])(
 );
 
 describe("readCi", () => {
-  // files を持つプロジェクトで読む
-  function ciOf(files: Record<string, string>) {
-    const top = mkdtempSync(join(tmpdir(), "ci-"));
-    onTestFinished(() => rmSync(top, { recursive: true, force: true }));
-    for (const [path, text] of Object.entries({ ".git": "", ...files })) {
-      mkdirSync(join(top, dirname(path)), { recursive: true });
-      writeFileSync(join(top, path), text);
-    }
-    vi.spyOn(process, "cwd").mockReturnValue(top);
+  const ciOf = (files: Record<string, string>) => {
+    startIn(files);
     return readCi();
-  }
-  const FILE = ".agents/project/working-rules/required-checks.json";
+  };
 
-  it("プロジェクトのファイルに、必須の checks の名前があれば、それを返す", () => {
-    expect(ciOf({ [FILE]: '["build", "e2e"]' })).toEqual(["build", "e2e"]);
-    expect(ciOf({ [FILE]: "[]" })).toEqual([]);
+  it("プロジェクトの設定に、必須の checks の名前があれば、それを返す", () => {
+    const named = (checks: string) => ({ [SETTINGS_FILE]: `{ "requiredChecks": ${checks} }` });
+    expect(ciOf(named('["build", "e2e"]'))).toEqual(["build", "e2e"]);
+    expect(ciOf(named("[]"))).toEqual([]);
   });
 
-  it.each(["{}", "[1]"])("ファイルの形が違えば(%s)、形を言って投げる", (text) => {
-    expect(() => ciOf({ [FILE]: text })).toThrow("has to be a JSON array of names");
-  });
-
-  it("JSON として読めなければ、ファイルの名前を言って投げる", () => {
-    expect(() => ciOf({ [FILE]: '["build",]' })).toThrow(`${FILE} can't be read`);
-  });
-
-  it("ファイルがなければ、ワークフローがあるかだけを返す", () => {
-    expect(ciOf({ ".github/workflows/ci.yml": "" })).toEqual(UNNAMED_CI);
+  it("名前がなければ、ワークフローがあるかだけを返す", () => {
+    expect(ciOf({ ".github/workflows/ci.yml": "", [SETTINGS_FILE]: "{}" })).toEqual(UNNAMED_CI);
     expect(ciOf({ ".github/workflows/README.md": "" })).toEqual(NO_CI);
     expect(ciOf({})).toEqual(NO_CI);
   });

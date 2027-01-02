@@ -1,9 +1,10 @@
-import { describe, expect, it } from "vitest";
+import { describe, expect, it, vi } from "vitest";
 import {
   child,
   isFunction,
   literal,
   nameOf,
+  readable,
   textOf,
   treeOf,
   visit,
@@ -50,6 +51,28 @@ describe("treeOf", () => {
 
   it("読めない TypeScript は、途中までの木にせず、ファイルの名前を付けて投げる", () => {
     expect(() => treeOf({ path: "broken.ts", source: "const = ;" })).toThrow(/^broken\.ts: /);
+  });
+});
+
+it("JSX は、.js にあっても読む", () => {
+  expect(() => treeOf({ path: "a.js", source: "const a = <p>b</p>;" })).not.toThrow();
+});
+
+describe("readable", () => {
+  const good = { path: "a.ts", source: "a;" };
+  const broken = { path: "b.ts", source: "const = ;" };
+
+  it("木にできないファイルを、わけと並べて出し、残りを返す", () => {
+    vi.spyOn(console, "error").mockImplementation(() => {});
+    expect(readable([good, broken])).toEqual([good]);
+    expect(console.error).toHaveBeenCalledExactlyOnceWith(
+      expect.stringMatching(/^Left out: b\.ts \(b\.ts: /),
+    );
+  });
+
+  it("1つもできなければ、わけを言って投げる", () => {
+    expect(() => readable([broken])).toThrow(/^b\.ts: /);
+    expect(readable([])).toEqual([]);
   });
 });
 

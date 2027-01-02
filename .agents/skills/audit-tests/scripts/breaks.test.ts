@@ -6,7 +6,9 @@ import { main } from "./breaks.ts";
 const TESTS = "src/a.test.ts\nsrc/B.browser.test.ts";
 
 const run = (choice: string, source: string, ...args: string[]) =>
-  main([choice, ...args], fakeShell([], { "git ls-files": TESTS }), () => source);
+  main([choice, ...args], fakeShell([], { "git ls-files": TESTS }), (path) =>
+    path.endsWith(".json") ? "" : source,
+  );
 
 const printed = () => vi.mocked(console.log).mock.calls.flat().map(String);
 

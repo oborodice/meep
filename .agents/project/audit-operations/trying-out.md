@@ -22,10 +22,10 @@ await worker.scheduled(createScheduledController(), broken).catch((error: unknow
 });
 ```
 
-With [`recorded.ts`](../../skills/audit-operations/scripts/recorded.ts), once the app is [built](../audit/running-the-app.md#build-it) and its server stopped:
+[`recorded.ts`](scripts/recorded.ts) runs the built Worker on the local data and returns what Cloudflare hands to a tail Worker. `startRecorded()` returns `fetch(path)` and `runDailyJobs()`, then `records()` for what came of them, and `stop()`. Once the app is [built](../audit/running-the-app.md#build-it) and its server stopped:
 
 ```ts
-import { startRecorded } from "./.agents/skills/audit-operations/scripts/recorded.ts";
+import { startRecorded } from "./.agents/project/audit-operations/scripts/recorded.ts";
 import { openD1 } from "./.agents/skills/audit/scripts/app/local-d1.ts";
 
 const d1 = openD1();

@@ -72,14 +72,14 @@ const FUNCTIONS = ["FunctionDeclaration", "FunctionExpression", "ArrowFunctionEx
 
 export const isFunction = (node: Node): boolean => FUNCTIONS.includes(node.type);
 
-// 木にするパッケージが、プロジェクトにないか、古いか、読み込めない
+// 読むためのパッケージが、プロジェクトにないか、古いか、読み込めない
 export class NoParser extends Error {}
 
 const lacks = (name: string) =>
-  new NoParser(`the project lacks the package ${name}, which these scripts read code with`);
+  new NoParser(`the project lacks the package ${name}, which this script needs to read its files`);
 
 // スキルはパッケージを持たないため、動かしたプロジェクトのものを使う。読むものがあるときだけ要る
-function fromProject<T>(name: string): T {
+export function fromProject<T>(name: string): T {
   const load = createRequire(inProject("package.json"));
   try {
     load.resolve(name);
@@ -118,9 +118,29 @@ export function treeOf({ path, source }: CodeFile): Tree {
   }
   const { parseSync } = fromProject<Partial<typeof import("vite")>>("vite");
   if (!parseSync) throw lacks("vite (from version 8)");
-  const { program, comments, errors } = parseSync(path, source);
+  // .js には、JSX を書くプロジェクトがある
+  const options = path.endsWith(".js") ? ({ lang: "jsx" } as const) : {};
+  const { program, comments, errors } = parseSync(path, source, options);
   if (errors.length > 0) throw new Error(`${path}: ${errors[0].message}`);
   return { roots: [program], comments };
+}
+
+// 木にできるファイルだけを返し、できないもの(Svelte のないプロジェクトの部品、知らない書き方)は、わけと並べてエラーの出力に出す。
+// 1つもできなければ、何もない結果にせず、投げる
+export function readable(files: CodeFile[]): CodeFile[] {
+  const problems = new Map<CodeFile, string>();
+  for (const file of files) {
+    try {
+      treeOf(file);
+    } catch (error) {
+      problems.set(file, failureText(error));
+    }
+  }
+  const [reason] = problems.values();
+  if (reason !== undefined && problems.size === files.length) throw new Error(reason);
+  for (const [why, left] of Map.groupBy(problems.keys(), (file) => problems.get(file)))
+    console.error(`Left out: ${left.map(({ path }) => path).join(", ")} (${why})`);
+  return files.filter((file) => !problems.has(file));
 }
 
 export function* visit(node: Node, parents: Node[] = []): Generator<Visit> {

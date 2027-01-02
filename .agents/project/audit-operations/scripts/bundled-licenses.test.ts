@@ -2,8 +2,8 @@ import { mkdirSync, mkdtempSync, readlinkSync, rmSync, writeFileSync } from "nod
 import { tmpdir } from "node:os";
 import { dirname, join } from "node:path";
 import { afterEach, beforeEach, expect, it, vi } from "vitest";
-import { WRONG_ARGS } from "../../working-rules/scripts/args.ts";
-import { fakeShell } from "../../working-rules/scripts/test/fake-shell.ts";
+import { WRONG_ARGS } from "../../../../scripts/args.ts";
+import { fakeShell } from "../../../../scripts/test/fake-shell.ts";
 import { main } from "./bundled-licenses.ts";
 
 const TOP = { "git rev-parse --show-toplevel": "/repo" };

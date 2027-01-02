@@ -1,17 +1,18 @@
 // CI の結果(コミットの checks)を待ち、通ったかと、落ちた job のログの終わりを返す。待たずに、今の結果だけを読むこともできる
-import { existsSync, readdirSync, readFileSync } from "node:fs";
-import { failureText, printFailure } from "./failure.ts";
+import { existsSync, readdirSync } from "node:fs";
+import { printFailure } from "./failure.ts";
 import { readList } from "./github-list.ts";
 import { inProject } from "./project.ts";
+import { readSettings, SETTINGS_FILE } from "./settings.ts";
 import type { Shell } from "./shell.ts";
 
 // 落ちた job のログは、終わりのこの行数だけを出す(落ちた理由は終わりに出る)
 const SHOWN_LINES = 60;
 // checks を見直す間
 export const CHECKS_PAUSE_MS = 10_000;
-// main に入る PR で必須の checks の名前を書いた、プロジェクトのファイル。JSON の、文字列の配列(["build", "test"])。
-// GitHub の設定で増やしたら、そこにも足す(そこにないものは待たずに、通ったとする)。空の配列なら、何も待たない
-const REQUIRED_FILE = ".agents/project/working-rules/required-checks.json";
+// main に入る PR で必須の checks の名前の、書いてある所。GitHub の設定で増やしたら、そこにも足す(そこにないものは待たずに、
+// 通ったとする)。空の並びなら、何も待たない
+const REQUIRED = `requiredChecks in ${SETTINGS_FILE}`;
 const WORKFLOWS = ".github/workflows";
 // push の直後は、CI がまだ checks を出していない。続けてこれだけ見直しても出なければ、CI が動いていない
 export const CHECKS_START_TRIES = 30;
@@ -38,23 +39,10 @@ const PASSING: Conclusion[] = ["success", "neutral", "skipped"];
 // ないか("none": ほかの所で動く CI の checks が出なければ、何も待たない)
 export type Ci = string[] | "all" | "none";
 
-function readRequired(file: string): string[] {
-  let required: unknown;
-  try {
-    required = JSON.parse(readFileSync(file, "utf8"));
-  } catch (error) {
-    throw new Error(`${REQUIRED_FILE} can't be read: ${failureText(error)}`);
-  }
-  if (Array.isArray(required) && required.every((name) => typeof name === "string")) {
-    return required;
-  }
-  throw new Error(`${REQUIRED_FILE} has to be a JSON array of names, such as ["build", "test"]`);
-}
-
 // 動かしたプロジェクトの CI を、そのファイルから読む
 export function readCi(): Ci {
-  const file = inProject(REQUIRED_FILE);
-  if (existsSync(file)) return readRequired(file);
+  const { requiredChecks } = readSettings();
+  if (requiredChecks) return requiredChecks;
   const workflows = inProject(WORKFLOWS);
   const isWorkflow = (name: string) => /\.ya?ml$/.test(name);
   return existsSync(workflows) && readdirSync(workflows).some(isWorkflow) ? "all" : "none";
@@ -136,7 +124,7 @@ function failedLog(shell: Shell, { id, url }: Check): string {
 
 const NO_CI =
   `no check ran: the project has no workflow in ${WORKFLOWS}/. ` +
-  `If its CI runs elsewhere, name its checks in ${REQUIRED_FILE}`;
+  `If its CI runs elsewhere, name its checks as ${REQUIRED}`;
 
 // 結果を決める checks が終わるのを待ち、待たなかったものも入れて全部を出す。待つもののないプロジェクトでは、通ったとする
 export async function waitForChecks(
@@ -150,7 +138,7 @@ export async function waitForChecks(
     return {
       passed: true,
       isUnchecked: true,
-      report: [`no check is awaited, as ${REQUIRED_FILE} says`],
+      report: [`no check is awaited, as ${REQUIRED} says`],
     };
   // CI のものがそろって見えなかった、続けての回数(まだ出ていないときと、読めなかったとき)
   let missing = 0;
@@ -184,7 +172,7 @@ export async function waitForChecks(
       // 名前のあるプロジェクトには勧めない: そこでは、CI が動かなかったか、名前が違う
       const hint =
         seen && ci === "all"
-          ? `. If no CI ever runs on such commits, put [] in ${REQUIRED_FILE}: no check is awaited then`
+          ? `. If no CI ever runs on such commits, set ${REQUIRED} to []: no check is awaited then`
           : "";
       throw new Error(
         `${names} on ${commit} weren't seen in ${missing} tries in a row: ` +

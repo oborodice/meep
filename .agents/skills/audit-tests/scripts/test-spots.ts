@@ -3,12 +3,12 @@ import { readArgs, showUsage } from "../../working-rules/scripts/args.ts";
 import { printFailure } from "../../working-rules/scripts/failure.ts";
 import { realShell, type Shell } from "../../working-rules/scripts/shell.ts";
 import {
-  importedPath,
   isTest,
   readCode,
   readSource,
   type CodeFile,
 } from "../../audit/scripts/code/code-files.ts";
+import { type ImportedPath, importedPathIn } from "../../audit/scripts/code/import-paths.ts";
 
 const USAGE = `usage: node <skills>/audit-tests/scripts/test-spots.ts
 Lists places in the tests and their helpers to look at one by one: what Oxlint's rules for tests
@@ -73,11 +73,11 @@ function show(title: string, lines: string[]): void {
 }
 
 // 差し替えたモジュールごとに、差し替えたファイル。リポジトリの外のもの(node:fs 等)は、書いたままの名前で出す
-function replacedModules(files: CodeFile[], known: ReadonlySet<string>): string[] {
+function replacedModules(files: CodeFile[], importedPath: ImportedPath): string[] {
   const users = new Map<string, string[]>();
   for (const { path, source } of files)
     for (const [, target] of source.matchAll(/\bvi\.mock\(\s*(?:import\()?"([^"]+)"/g)) {
-      const module = importedPath(path, target, known) ?? target;
+      const module = importedPath(path, target) ?? target;
       users.set(module, [...(users.get(module) ?? []), path]);
     }
   return [...users]
@@ -105,7 +105,7 @@ export function main(args: string[], shell: Shell, readFile = readSource): numbe
     for (const { title, pattern } of SPOTS) show(title, linesLike(tests, pattern));
     show(
       "Modules replaced with vi.mock",
-      replacedModules(tests, new Set(code.map(({ path }) => path))),
+      replacedModules(tests, importedPathIn(new Set(code.map(({ path }) => path)), readFile)),
     );
     return 0;
   } catch (error) {

@@ -95,9 +95,18 @@ it("3つ以上重なった分かれ道・繰り返しを出す", () => {
   expect(under("Branches, loops")).toEqual(["3 a.ts:1 deep"]);
 });
 
-it("読めないコードがあれば、どのファイルかを出して 1 で終わる", () => {
+it("読めるコードが1つもなければ、どのファイルかを出し、数えるだけの表は出して、エラーで終わる", () => {
   expect(run({ "broken.ts": "const = ;" })).toBe(1);
-  expect(console.error).toHaveBeenCalledWith(expect.stringContaining("broken.ts"));
+  expect(console.error).toHaveBeenCalledWith(
+    expect.stringMatching(/^Not measured: .*\(broken\.ts: /),
+  );
+  expect(under("Files changed")).toEqual(["0 broken.ts"]);
+  expect(printedLines().join("\n")).not.toContain("Largest files");
+});
+
+it("読めないファイルだけを除いて測る", () => {
+  expect(run({ "broken.ts": "const = ;", "a.jsx": "<p />;" })).toBe(0);
+  expect(under("Largest files")).toEqual(["1 a.jsx"]);
 });
 
 it("引数があれば、使い方を出す", () => {

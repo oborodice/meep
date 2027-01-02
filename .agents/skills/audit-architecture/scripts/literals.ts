@@ -1,4 +1,4 @@
-// 2つ以上のファイルに書かれた、同じ文字と数を並べる。よいかどうかは決めない(.agents/skills/criteria/**/architecture.md の「Written twice」)
+// 2つ以上のファイルに書かれた、同じ文字と数を並べる。よいかどうかは決めない(スキル criteria の architecture の「Written twice」)
 import { readArgs, showUsage } from "../../working-rules/scripts/args.ts";
 import { printFailure } from "../../working-rules/scripts/failure.ts";
 import { realShell, type Shell } from "../../working-rules/scripts/shell.ts";
@@ -9,7 +9,14 @@ import {
   readSource,
   type CodeFile,
 } from "../../audit/scripts/code/code-files.ts";
-import { literal, textOf, treeOf, visit, type Node } from "../../audit/scripts/code/tree.ts";
+import {
+  literal,
+  readable,
+  textOf,
+  treeOf,
+  visit,
+  type Node,
+} from "../../audit/scripts/code/tree.ts";
 
 const USAGE = `usage: node <skills>/audit-architecture/scripts/literals.ts
 Prints the texts and numbers that stand in the code of more than one file, with every place.
@@ -58,9 +65,10 @@ export function main(args: string[], shell: Shell, readFile = readSource): numbe
   const read = readArgs({}, ({ positionals }) => positionals.length === 0, args);
   if ("help" in read) return showUsage(USAGE, read);
   try {
-    const all = readCode(shell, readFile)
-      .filter(({ path }) => !isTest(path))
-      .flatMap((file) => literalsOf(file).map((found) => ({ path: file.path, ...found })));
+    const code = readCode(shell, readFile).filter(({ path }) => !isTest(path));
+    const all = readable(code).flatMap((file) =>
+      literalsOf(file).map((found) => ({ path: file.path, ...found })),
+    );
     const lines = [...Map.groupBy(all, ({ value }) => value)]
       .filter(([, uses]) => new Set(uses.map(({ path }) => path)).size > 1)
       .map(

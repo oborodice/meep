@@ -11,7 +11,7 @@ In a temporary test as under [What a job or a request uses](../audit/running-the
 - To fail only one step, pass on every other call to the real binding, as [`usage.ts`](../audit/scripts/usage.ts) does.
 - For a limit, throw the message that Cloudflare documents for it.
 
-The terminal shows more than Cloudflare records, such as the `cause` of an error. [`recorded.ts`](scripts/recorded.ts) runs the built Worker on the local data and returns what Cloudflare hands to a [tail Worker](https://developers.cloudflare.com/workers/observability/logs/tail-workers/): how each run ended, what was printed and what was thrown. [Build the app](../audit/running-the-app.md#build-it) first, stop its server, and use it in a script in the worktree's root: `startRecorded()` returns `fetch(path)` and `runDailyJobs()`, then `records()` for what came of them, and `stop()`. It expects the bindings to be called `DB` and `IMAGES`, and the secrets `PASSPHRASE` and `API_TOKEN`.
+The terminal shows more than Cloudflare records, such as the `cause` of an error. Cloudflare hands what it records to a [tail Worker](https://developers.cloudflare.com/workers/observability/logs/tail-workers/): how each run ended, what was printed and what was thrown. To read the same here, run the built Worker in Miniflare, on the local data and with a second Worker named under its `tails`, whose `tail(events)` keeps the events. [Build the app](../audit/running-the-app.md#build-it) first, and stop its server. The project's file may name a script for it.
 
 How the dashboard shows a record isn't seen here: list that for a person.
 

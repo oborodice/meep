@@ -2,8 +2,8 @@ import { expect, it } from "vitest";
 import { fakeShell } from "../../../working-rules/scripts/test/fake-shell.ts";
 import {
   codeFiles,
+  commonJsNote,
   foldersOf,
-  importedPath,
   isCode,
   isTest,
   lineAt,
@@ -11,15 +11,17 @@ import {
   readIfThere,
 } from "./code-files.ts";
 
-const LIST = "git ls-files --cached --others --exclude-standard --deduplicate *.ts *.svelte";
+const LIST = "git ls-files --cached --others --exclude-standard --deduplicate *.ts ";
 
 it("コードのファイルに、テストとまだコミットしていないものは入り、型だけのもの(.d.ts)は入らない", () => {
-  const shell = fakeShell([], { [LIST]: "src/a.ts\nsrc/a.test.ts\nsrc/b.d.ts\nsrc/C.svelte" });
-  expect(codeFiles(shell)).toEqual(["src/a.ts", "src/a.test.ts", "src/C.svelte"]);
+  const shell = fakeShell([], {
+    [LIST]: "src/a.ts\nsrc/a.test.ts\nsrc/b.d.ts\nsrc/C.svelte\nd.js",
+  });
+  expect(codeFiles(shell)).toEqual(["src/a.ts", "src/a.test.ts", "src/C.svelte", "d.js"]);
 });
 
 it("1つもなければ、何もない結果にせず、投げる", () => {
-  expect(() => codeFiles(fakeShell([], { [LIST]: "" }))).toThrow("git lists no *.ts or *.svelte");
+  expect(() => codeFiles(fakeShell([], { [LIST]: "" }))).toThrow("git lists no JavaScript");
 });
 
 it("ないファイルは undefined にし、あるのに読めなければ投げる", () => {
@@ -50,6 +52,8 @@ it.each([
   ["src/a.browser.test.ts", true],
   ["src/test/gate.ts", true],
   ["test/setup.ts", true],
+  ["tests/setup.js", true],
+  ["src/__tests__/a.js", true],
   ["src/a.ts", false],
   ["src/latest/a.ts", false],
   ["src/test.ts", false],
@@ -75,22 +79,15 @@ it("コードのファイルを、中身と並べて返す", () => {
   ]);
 });
 
+it("CommonJS で外に出すファイルがあれば、挙げる", () => {
+  const sources = ["module.exports = { a };", "if (a) exports.b = 1;", "export const exports = 1;"];
+  expect(commonJsNote(sources.map((source, i) => ({ path: `${i}.js`, source })))).toEqual([
+    "(left out: the exports in CommonJS of 0.js, 1.js)",
+  ]);
+  const typed = { path: "a.ts", source: 'const text = "module.exports = 1";' };
+  expect(commonJsNote([typed])).toEqual([]);
+});
+
 it("文字のある行を、1から数える", () => {
   expect(["a", "c"].map((letter) => lineAt("ab\ncd", "ab\ncd".indexOf(letter)))).toEqual([1, 2]);
-});
-
-it.each([
-  ["./b", "src/a/b.ts"],
-  ["./b.ts", "src/a/b.ts"],
-  ["../c.svelte", "src/c.svelte.ts"],
-  ["../D.svelte", "src/D.svelte"],
-  ["../e", "src/e/index.ts"],
-  ["#shared/f", "shared/f.ts"],
-])("import の %s は、%s を指す", (specifier, file) => {
-  expect(importedPath("src/a/a.ts", specifier, new Set([file]))).toBe(file);
-});
-
-it("コードでないファイルへの import は書いてある道のりのまま、パッケージは undefined を返す", () => {
-  expect(importedPath("src/a/a.ts", "../app.css", new Set())).toBe("src/app.css");
-  expect(importedPath("src/a/a.ts", "svelte", new Set())).toBeUndefined();
 });

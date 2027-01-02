@@ -20,8 +20,9 @@ const partFolders = (): string[] => [
 ];
 
 // 観点の名前の全部。criteria/ のすぐ下か、プロジェクトのフォルダにファイルを持つ。SKILL.md は観点ではない
-// own は、プロジェクトのフォルダ。ないプロジェクトもある
-export function allViewpoints(own = inProject(PROJECT)): string[] {
+export function allViewpoints(): string[] {
+  // ないプロジェクトもある
+  const own = inProject(PROJECT);
   const names = [CRITERIA, ...(existsSync(own) ? [own] : [])]
     .flatMap((folder) => readdirSync(folder))
     .filter((name) => name.endsWith(".md") && name !== "SKILL.md")

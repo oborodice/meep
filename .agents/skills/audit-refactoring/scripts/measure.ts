@@ -12,12 +12,13 @@ import {
 } from "../../audit/scripts/code/code-files.ts";
 import { functionsIn, type MeasuredFunction } from "../../audit/scripts/code/functions.ts";
 import { codeLines } from "../../audit/scripts/code/tokens.ts";
-import { child, literal, nameOf, type Node } from "../../audit/scripts/code/tree.ts";
+import { child, literal, nameOf, readable, type Node } from "../../audit/scripts/code/tree.ts";
 
 const USAGE = `usage: node <skills>/audit-refactoring/scripts/measure.ts
 Prints the files that change most often, the largest files, folders and functions, deeply nested
 functions, and those with many or boolean parameters. Lines are counted without comments and blank
-lines. Tests are left out. When git can't read the history, prints the rest and ends with an error.`;
+lines. Tests are left out. When git can't read the history, or the project lacks what reads its code (vite
+from version 8), prints the rest and ends with an error.`;
 
 // 大きさの順に並べる表の、行の数
 export const SHOWN = 20;
@@ -91,23 +92,38 @@ function printMostChanged(files: CodeFile[], shell: Shell): boolean {
   return true;
 }
 
+// 木にして測れるファイル。1つも測れなければ、足りないものと理由を出す
+function measurable(files: CodeFile[]): CodeFile[] | undefined {
+  try {
+    return readable(files);
+  } catch (error) {
+    console.error(`Not measured: the sizes of files and functions (${failureText(error)})`);
+    return undefined;
+  }
+}
+
+function printFunctions(files: CodeFile[]): void {
+  const functions = files.flatMap(functionsIn);
+  printTable(
+    "Longest functions (lines of code, inner functions included)",
+    longestFunctions(functions),
+  );
+  printTable(`Branches, loops and try nested ${MIN_DEPTH} deep or more`, deeplyNested(functions));
+  printTable(`More than ${MAX_PARAMS} parameters`, withManyParams(functions));
+  printTable("Boolean parameters", booleanParams(functions));
+}
+
 export function main(args: string[], shell: Shell, readFile = readSource): number {
   const parsed = readArgs({}, ({ positionals }) => positionals.length === 0, args);
   if ("help" in parsed) return showUsage(USAGE, parsed);
   try {
     const files = readCode(shell, readFile).filter(({ path }) => !isTest(path));
-    const functions = files.flatMap(functionsIn);
     const changesCounted = printMostChanged(files, shell);
-    printTable("Largest files (lines of code)", largestFiles(files));
+    const measured = measurable(files);
+    if (measured) printTable("Largest files (lines of code)", largestFiles(measured));
     printTable(`Folders over ${MAX_FOLDER_FILES} files, tests aside`, largeFolders(files));
-    printTable(
-      "Longest functions (lines of code, inner functions included)",
-      longestFunctions(functions),
-    );
-    printTable(`Branches, loops and try nested ${MIN_DEPTH} deep or more`, deeplyNested(functions));
-    printTable(`More than ${MAX_PARAMS} parameters`, withManyParams(functions));
-    printTable("Boolean parameters", booleanParams(functions));
-    return changesCounted ? 0 : 1;
+    if (measured) printFunctions(measured);
+    return changesCounted && measured ? 0 : 1;
   } catch (error) {
     printFailure(error);
     return 1;

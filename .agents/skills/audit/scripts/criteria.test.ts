@@ -1,12 +1,15 @@
 import { join, sep } from "node:path";
 import { describe, expect, it } from "vitest";
+import { startIn } from "../../working-rules/scripts/test/project.ts";
 import { allViewpoints, readCriteria } from "./criteria.ts";
 
-it("allViewpoints は、プロジェクトのフォルダがなければ、スキルにある観点だけを返す", () => {
-  const without = allViewpoints(join(import.meta.dirname, "no-such-folder"));
+it("allViewpoints は、スキルにある観点と、あれば、プロジェクトのフォルダにあるものを返す", () => {
+  startIn({});
+  const without = allViewpoints();
   expect(without).toContain("bugs");
-  expect(without).not.toContain("sync");
-  expect(allViewpoints()).toContain("sync");
+  expect(without).not.toContain("own");
+  startIn({ ".agents/project/criteria/own.md": "", ".agents/project/criteria/bugs.md": "" });
+  expect(allViewpoints()).toEqual([...without, "own"].toSorted());
 });
 
 describe("readCriteria", () => {
