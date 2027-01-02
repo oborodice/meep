@@ -1,6 +1,6 @@
 # Usability
 
-The numbers are the criteria's own. Each group names what it comes from: Apple's [Human Interface Guidelines](https://developer.apple.com/design/human-interface-guidelines/) (HIG) and [Material Design](https://m3.material.io/) for sizes, times and wording, then [Nielsen's heuristics](https://www.nngroup.com/articles/ten-usability-heuristics/) (N1 to N10 there, written out here) for what these leave open. The project's own document on the UI comes before all of them.
+Each group names what it comes from: Apple's [Human Interface Guidelines](https://developer.apple.com/design/human-interface-guidelines/) (HIG) for wording, sizes, looks, waiting and questions, and [Nielsen's heuristics](https://www.nngroup.com/articles/ten-usability-heuristics/) (N1 to N10 there, written out here) for what an action does and for finding one's way. The project's own document on the UI comes before both. A number is the criteria's own unless its item or the line under the heading names the source of that number.
 
 "Every screen" means each of its states, from a small phone (320px) to a wide window. An item is settled by what it says is right, not by whether another way would be nicer.
 
@@ -25,11 +25,11 @@ From HIG's [Writing](https://developer.apple.com/design/human-interface-guidelin
 
 ## Sizes and places
 
-From HIG's [Layout](https://developer.apple.com/design/human-interface-guidelines/layout) and [Accessibility](https://developer.apple.com/design/human-interface-guidelines/accessibility), and Material's [Structure](https://m3.material.io/foundations/designing/structure).
+From HIG's [Layout](https://developer.apple.com/design/human-interface-guidelines/layout), [Accessibility](https://developer.apple.com/design/human-interface-guidelines/accessibility) and [Buttons](https://developer.apple.com/design/human-interface-guidelines/buttons), which gives the 44px.
 
 - **U15**: On a touch screen, everything that takes a tap takes it on at least 44 × 44px, with the exceptions that the project has decided on.
 - **U16**: On each exception, tapping what lies beside or under the small target still works: what is left there for the tap is at least 24 × 24px (WCAG 2.5.8) in one piece, at 320px too.
-- **U17**: A button that removes something at once doesn't touch one that is pressed often: the areas that take the press are at least 8px apart (Material's space between targets), or the removal can be undone where one stands.
+- **U17**: A button that removes something at once doesn't touch one that is pressed often: the areas that take the press are at least 8px apart ([Google's advice for Android](https://support.google.com/accessibility/android/answer/7101858)), or the removal can be undone where one stands.
 - **U18**: Nothing covers text or a control that is in use. What lies over the page on purpose (a notice, a menu, a bubble, a badge) leaves free the line that is being written, and what it belongs to. The end of each list can be scrolled clear of the highest notice.
 - **U19**: Text that is cut off shows that there is more (… or a fade), and the whole can be read at that place, by touch as well: a tooltip alone doesn't count on a phone. Names that begin alike can be told apart.
 - **U20**: No screen scrolls sideways: text without a place to break stays inside the window, in every place that shows a URL, a word or a name.
@@ -39,15 +39,15 @@ From HIG's [Layout](https://developer.apple.com/design/human-interface-guideline
 - **U24**: No line of text is longer than the column that the project has set for it, and in a window of 2560px (a wide monitor) nothing that belongs to an entry stands outside it.
 - **U25**: At 320 × 568 (the smallest phone), the last line of a text being written and the button that ends writing fit on the screen together, above the highest notice. This holds for a new entry with nothing else on the screen and for the last one of a list: with little below the field, the page can jump.
 - **U26**: On both sides of each width at which the layout changes, nothing overlaps, and no name is cut shorter than at 390px.
-- **U27**: No text is smaller than 11px (the least that HIG's [Typography](https://developer.apple.com/design/human-interface-guidelines/typography) names for a phone), and none that has to be read to go on is smaller than 12px (Material's smallest running text).
+- **U27**: No text is smaller than 11px (the least that HIG's [Typography](https://developer.apple.com/design/human-interface-guidelines/typography) names for a phone), and none that has to be read to go on is smaller than 12px.
 - **U28**: The order fits the importance: what one came for is in view without scrolling on each phone size, and nothing that is rarely needed stands before it.
 
 ## Looks and states
 
-From HIG's [Dark Mode](https://developer.apple.com/design/human-interface-guidelines/dark-mode) and Material's [states](https://m3.material.io/foundations/interaction/states/overview). Contrast itself belongs to `audit-accessibility` (1.4.3, 1.4.11).
+From HIG's [Dark Mode](https://developer.apple.com/design/human-interface-guidelines/dark-mode), [Color](https://developer.apple.com/design/human-interface-guidelines/color), [Buttons](https://developer.apple.com/design/human-interface-guidelines/buttons), [Icons](https://developer.apple.com/design/human-interface-guidelines/icons), [Launching](https://developer.apple.com/design/human-interface-guidelines/launching) and [Gestures](https://developer.apple.com/design/human-interface-guidelines/gestures). Contrast itself belongs to `audit-accessibility` (1.4.3, 1.4.11).
 
 - **U29**: Whatever a light picture shows, the dark one shows too, and the reverse: edges, shadows, icons, frames, the end of a card. Look at images of several colors as well, as thumbnails and enlarged: each can be told from what is around it, and its buttons are seen on it.
-- **U30**: Pressing shows. Each kind of control changes its look before it is let go, and on a device with a mouse, also with the mouse over it. On a touch screen nothing stays behind after the tap.
+- **U30**: Pressing shows. Each kind of control changes its look before it is let go, and on a device with a mouse, also with the mouse over it. On a touch screen nothing stays behind after the tap. What is dragged or swiped follows the finger or the mouse, and shows before it is let go what that will do.
 - **U31**: What can't be used now looks different from what can, in the same way everywhere, and still legible. What makes it usable again is seen on the same screen, or follows from the screen by itself, such as a send button beside an empty field.
 - **U32**: What can be pressed looks it, and nothing else does. What reacts to a press has a frame, an underline, an icon or a row of a menu.
 - **U33**: Parts that do the same job, such as all menus, all dialogs or all text buttons, have the same frame, corners, shadow, padding, text size and color across all screens. Icons in the same kind of place have one size, and muted parts have one shade.
@@ -60,7 +60,7 @@ From HIG's [Dark Mode](https://developer.apple.com/design/human-interface-guidel
 
 ## Waiting, and what comes by itself
 
-From HIG's [Loading](https://developer.apple.com/design/human-interface-guidelines/loading), and the [limits of 0.1, 1 and 10 seconds](https://www.nngroup.com/articles/response-times-3-important-limits/).
+From HIG's [Loading](https://developer.apple.com/design/human-interface-guidelines/loading) and [Progress indicators](https://developer.apple.com/design/human-interface-guidelines/progress-indicators), and Nielsen's [limits of 0.1, 1 and 10 seconds](https://www.nngroup.com/articles/response-times-3-important-limits/).
 
 - **U39**: What the device can do by itself doesn't wait for the server: its result shows without waiting for an answer.
 - **U40**: A wait of more than a second shows that it goes on, where one pressed or where the result will be.
@@ -71,18 +71,18 @@ From HIG's [Loading](https://developer.apple.com/design/human-interface-guidelin
 
 ## Nothing there, and failures
 
-From HIG's [Writing](https://developer.apple.com/design/human-interface-guidelines/writing) and [Feedback](https://developer.apple.com/design/human-interface-guidelines/feedback), and N9.
+From HIG's [Writing](https://developer.apple.com/design/human-interface-guidelines/writing), [Feedback](https://developer.apple.com/design/human-interface-guidelines/feedback) and [Accessibility](https://developer.apple.com/design/human-interface-guidelines/accessibility), and N9.
 
 - **U45**: Each empty screen says what would be here, and how it gets there when the person does that; what it names is on the same screen, and works.
 - **U46**: Nothing there, not read yet and could not be read look different from each other: each list and each image, when reading fails, offline and with a failing server.
 - **U47**: A message is seen when it comes: beside what it is about, or at a place that is in view wherever one has scrolled to. This holds from the top, from the middle of a long list, and with a menu, a dialog or the viewer open.
-- **U48**: A message that asks for something stays until that is done or refused. One that goes by itself can be missed without harm: what it said can be seen some other way afterwards, or doesn't matter then. Where missing it does harm, it stays for four seconds (Material's least), or for as long as it takes to read when that is longer. A shorter time alone is no finding.
+- **U48**: A message that asks for something stays until that is done or refused. One that goes by itself can be missed without harm: what it said can be seen some other way afterwards, or doesn't matter then. For such a one, a short time alone is no finding. Where missing it still costs something, such as the button that it brings, it stays for at least four seconds, or for as long as it takes to read when that is longer.
 - **U49**: Two things to say at once: go through the pairs of notices that can meet. The one that asks for something is seen, no other hides it, and what was put aside comes back while it still holds.
 - **U50**: After a failure, the way to go on is there: the same button can be pressed again, or another is named, and what was typed or chosen is still in place.
 
 ## What an action does
 
-From N1, N3 and N5, HIG's [Alerts](https://developer.apple.com/design/human-interface-guidelines/alerts) and [Undo and redo](https://developer.apple.com/design/human-interface-guidelines/undo-and-redo). An action is whatever a person can do, from adding an entry to signing out.
+From N1, N3 and N5, and HIG's [Alerts](https://developer.apple.com/design/human-interface-guidelines/alerts), [Undo and redo](https://developer.apple.com/design/human-interface-guidelines/undo-and-redo) and [Modality](https://developer.apple.com/design/human-interface-guidelines/modality). An action is whatever a person can do, from adding an entry to signing out.
 
 - **U51**: Each action shows that it was done, in view, without scrolling: the thing itself changes, or a notice says so.
 - **U52**: What a person does to what they keep in the app can be undone or changed back, or the app asks first. The way back is named or shown at the moment one would want it.
@@ -94,7 +94,7 @@ From N1, N3 and N5, HIG's [Alerts](https://developer.apple.com/design/human-inte
 
 ## Finding one's way
 
-From N4, N6, N7 and N8.
+From N1, N4, N6 and N8, and HIG's [Launching](https://developer.apple.com/design/human-interface-guidelines/launching) and [Gestures](https://developer.apple.com/design/human-interface-guidelines/gestures).
 
 - **U58**: Everything that the app can do is found by looking: for each action that a key or hovering starts, a control in view does it too, at the place where one would want it. On a touch screen, nothing waits for a mouse to hover.
 - **U59**: What works in one place works in its likeness: a new entry and an old one, a thumbnail and the viewer, the menu of a phone and that of a wide window. A thing that one has and the other lacks is wrong when someone would try it there and nothing says no.
@@ -104,7 +104,7 @@ From N4, N6, N7 and N8.
 
 ## Fingers and keyboards of phones
 
-From HIG's [Text fields](https://developer.apple.com/design/human-interface-guidelines/text-fields).
+From HIG's [Text fields](https://developer.apple.com/design/human-interface-guidelines/text-fields), [Virtual keyboards](https://developer.apple.com/design/human-interface-guidelines/virtual-keyboards) and [Gestures](https://developer.apple.com/design/human-interface-guidelines/gestures).
 
 - **U64**: After each action on a phone, a text field has the focus when the person asked to write there, and otherwise only if a text field already had it, since the keyboard covers half of the screen.
 - **U65**: Each field brings the keyboard that fits it, and its Enter key says what it does.

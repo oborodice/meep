@@ -8,7 +8,6 @@ From [Text](../../../docs/UI.md#text). Whether a text is true belongs to `audit-
 
 - **U1** (Meep): Each text ends with 「。」 or without it, as UI.md says.
 - **U2** (Meep): What has an established word in UI.md goes by that word.
-- **U7** (Meep): "Cancel" is 「キャンセル」.
 - **U9** (Meep): Sentences are in です・ます. The forms of a label are verb, noun, and noun with する.
 - **U10** (Meep): The unit is 件 for memos and 枚 for images, and digits are half-width.
 - **U12** (Meep): `(pointer: fine)` decides which device it is.
@@ -19,10 +18,10 @@ From [Text](../../../docs/UI.md#text). Whether a text is true belongs to `audit-
 From [Look](../../../docs/UI.md#look) and [Interaction and accessibility](../../../docs/UI.md#interaction-and-accessibility).
 
 - **U15** (Meep): The exceptions are those that UI.md names.
-- **U16** (Meep): Look at the part of a thumbnail that opens the image.
+- **U16** (Meep): Look at the part of a thumbnail that opens the image, and the part of a category's row that opens the category.
 - **U23** (Meep): The space is that of `--spacing-gutter` and `--spacing-card`. The kinds of card are the composer, a card and a card in the trash.
 - **U24** (Meep): The column is `--container-column` wide.
-- **U26** (Meep): The change is the one at 768px: look at 767 and 768.
+- **U26** (Meep): The menu moves at the width that UI.md names: at the usual text size, look at 767 and 768.
 - **U28** (Meep): One comes for writing and the newest memos.
 
 ## Looks and states
@@ -37,7 +36,7 @@ From [Look](../../../docs/UI.md#look).
 ## Waiting, and what comes by itself
 
 - **U39** (Meep): This holds for whatever is done to memos, images, categories and the theme, such as adding, deleting, undoing and restoring.
-- **U40** (Meep): The waits are signing in, signing out, syncing, updating, making an image smaller, loading a thumbnail and a large image, saving an image, the first memos on a new device.
+- **U40** (Meep): The waits are opening the app with many memos, signing in, signing out, syncing, updating, making an image smaller, loading a thumbnail and a large image, saving an image, the first memos on a new device.
 - **U41** (Meep): While signing out, one only has to see that it hasn't stopped.
 - **U44** (Meep): What [UI.md](../../../docs/UI.md#interaction-and-accessibility) says may move is excepted. "Scrolled a little" means that the composer is still in view.
 
