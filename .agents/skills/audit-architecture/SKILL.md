@@ -40,7 +40,7 @@ Each of these gets one line under "Outside the viewpoint":
 
 - what one file or component shows by itself, such as its concerns, duplication within it, whether a small file has a reason to stand alone (C80) or two files are one (C81), or a member, parameter or prop that nobody uses: `audit-refactoring`. A file or an export that nobody imports is yours (A64).
 - whether a case is worth its code, also one that several files share (C77): `audit-refactoring`
-- a sentence in `docs/`, a comment or a skill that isn't true, unless the code is what breaks the rule: `audit-docs`
+- a sentence in `docs/` or a skill, or a comment about another place, that isn't true, unless the code is what breaks the rule: `audit-docs`. An untrue comment about the code beside it: `audit-refactoring`
 - a mistake that a person meets on one device: `audit-bugs`; one that needs a lost request, a second device or an old version: the project's own viewpoint for these, if it has one
 - a way for a stranger to read, change or stop something: `audit-security`
 - speed, size and what the platform's plan allows: `audit-performance`
