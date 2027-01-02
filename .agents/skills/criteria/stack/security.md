@@ -31,10 +31,10 @@
 
 `public/_headers` covers the files, the Worker's entry the API; errors too.
 
-- **3.4.1, 4.1.2, 12.2.1** (browsers): The app stays on HTTPS: a `Strict-Transport-Security` header of a year or more, and no answer to a token sent over plain HTTP.
+- **3.4.1, 4.1.2, 12.2.1** (HTTP): The app stays on HTTPS: a `Strict-Transport-Security` header of a year or more, and no answer to a token sent over plain HTTP.
 - **3.4.3** (browsers): The Content Security Policy lets through only what the app uses.
 - **3.4.4, 3.4.5, 3.4.6** (browsers): Every response, also a 404 and an API answer, has `nosniff`, a referrer policy and `frame-ancestors`.
-- **4.1.1** (browsers): The content type matches what is sent, with a charset for text.
+- **4.1.1** (HTTP): The content type matches what is sent, with a charset for text.
 
 ## What stays on a device
 
