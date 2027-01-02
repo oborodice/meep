@@ -4,7 +4,7 @@ import { execFileSync, spawnSync } from "node:child_process";
 
 export interface Attempt {
   succeeded: boolean;
-  // 出力とエラーの出力をつなげたもの
+  // 出力とエラーの出力をつなげたもの。コマンドを始められなければ、終わりに Node.js の言うわけが付く
   output: string;
   // シグナルで止められた(Ctrl-C)
   stopped: boolean;
@@ -45,16 +45,17 @@ function read(command: string, args: string[], cwd?: string): string {
 }
 
 function attempt(command: string, args: string[], cwd?: string): Attempt {
-  const { status, signal, stdout, stderr } = spawnSync(command, args, {
+  const { status, signal, stdout, stderr, error } = spawnSync(command, args, {
     cwd,
     env: envWithoutForcedColor(),
     encoding: "utf8",
     stdio: ["ignore", "pipe", "pipe"],
     maxBuffer: MAX_OUTPUT,
   });
+  // コマンドがないときは、出力が何もないため、Node.js の言葉(spawnSync cf ENOENT)で、どれがないかを伝える
   return {
     succeeded: status === 0,
-    output: (stdout ?? "") + (stderr ?? ""),
+    output: (stdout ?? "") + (stderr ?? "") + (error === undefined ? "" : `\n${error.message}`),
     stopped: signal !== null,
   };
 }
