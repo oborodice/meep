@@ -56,7 +56,7 @@ An item is written for the whole codebase. Apply it to what this change can affe
 
 Reading alone misses much. At the places that matter most, such as those where a mistake would go unnoticed, try the change, with commands that take seconds rather than minutes:
 
-- Tests: break the changed code, in one place at a time, and see whether its tests notice. Choose other breaks than the obvious ones, which the author has tried.
+- Tests: break the changed code, in one place at a time, and see whether its tests notice. Choose other breaks than the obvious ones, which the author has tried. For a fixed mistake, also put the old code back: the test of the fix fails, and shows that mistake.
 - Documents: run the commands and examples that changed, word for word, and compare what they do with what the text says.
 - Code: run it with the input that you doubt. When the change means to keep the behavior, run the old and the new side by side.
 
@@ -83,6 +83,7 @@ Where `gh pr list` fails because GraphQL is refused, find the pull request with 
   - Touching what a heading names doesn't contradict a "no" yet, also in a round for the fixes alone: the change has to be able to break an item under it. Where the reasons say that the answers are for the fixes alone, hold them against those.
 - If C77 of `refactoring` was yours, weigh the change's worth again, now that you know what the issue says of the problem.
 - Something the description claims and the change doesn't do is a finding.
+- So is a changed expected result of an existing test for which the description doesn't name the behavior that was meant to change, unless T109 of `tests` allows it.
 - If the headings for every change were yours and an agent wrote the change, hold the description against [Commits, pull requests and issues](../working-rules/records.md), and the commits too when you got a number: with `--base`, they may not be sorted yet.
 - When the change fixes a mistake that can stand in several places, check the search that the description names, against the rule in [Commits, pull requests and issues](../working-rules/records.md): is its sentence wide enough, and is a place missing? Without one, search yourself.
 

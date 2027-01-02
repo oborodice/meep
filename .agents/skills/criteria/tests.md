@@ -49,7 +49,8 @@ Every test that replaces something, and the helpers that do.
 Every test that is added or changed, every file of code that is added or extracted, and the shared helpers of the tests.
 
 - **T28**: A test that has no assertion of its own fails when what it names is broken: through a helper, a wait or a throw.
-- **T94**: Every new test fails when the code that it covers is broken: the code is broken on purpose, by hand or with a script, and the test is seen to fail.
+- **T94**: Every new test fails when the code that it covers is broken: the code is broken on purpose, by hand or with a script, and the test is seen to fail. For the test of a fixed mistake, the break is the code from before the fix, and the failure shows that mistake.
+- **T109**: The expected result of an existing test changes, also to a looser one, only because the behavior was meant to change, and the pull request names that behavior. Where only tests change, a check may also get stricter, or be mended by another of these items. The changed test is seen to fail as T94 asks of a new one.
 - **T29**: A check inside a condition or a loop always runs: the list is never empty, and each branch is taken by a row of the test.
 - **T30**: Each check that passes for many values names the value, or a wrong one can't get there.
 - **T31**: A test that something is absent, empty or not called has another beside it, with the same setup, where it is there.

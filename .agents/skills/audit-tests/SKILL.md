@@ -92,7 +92,7 @@ The list and everything it asks you to read are more than an agent's context hol
 5. Breaks in the Worker: T56 to T66
 6. Breaks in what the app shows: T67 to T81
 7. Breaks in the build and the scripts, and those that cut across the files: T82 to T90, T99 and T100
-8. Tests that pass for the wrong reason, and how they are written: T28 to T42, T91, T94 to T98, and T101 to T108. For these, use `test-spots.ts`, and what you noted about the tests you read in parts 4 to 7.
+8. Tests that pass for the wrong reason, and how they are written: T28 to T42, T91, T94 to T98, and T101 to T109. For these, use `test-spots.ts`, and what you noted about the tests you read in parts 4 to 7.
    - Of these, T31 to T36, T40, T91, T94 to T98 and T101 to T108 are about every test: read for them the five test files that changed last in each top folder that holds code (`git log --format= --name-only -- '<folder>/*.test.ts' | awk 'NF && !seen[$0]++'`, without those that are gone), and name these files in the lines. Read more only where something looked odd.
 
 In parts 4 to 7, read the source file of an item whole, and of its tests the names and the ones that a break concerns.
@@ -133,6 +133,7 @@ What has to hold stands in the criteria. This is how to look:
   - For T20, compare a stand-in and the real store member by member. For T24, send the same request in a temporary test of the server, and compare. For T27, run each command that reads, and compare.
 - **Passing for the wrong reason**: `test-spots.ts` prints the places.
   - Break what a test names, and see it fail: T28, T34 (each of two promises), T36, T94. For T30, put a wrong value in the place of the right one. For T31, break the setup of one without a neighbor. For T33, ask whether doing nothing would pass.
+  - For T94, also take the last five fixes of mistakes that came with a test, and put the code from before each back. For T109, take the expected results that the last changes of the tests altered (`git log -p -20 --format='%h %s' -- '*.test.ts'`): the commit's subject, a document or a comment says that the behavior was meant to change. Whether the pull request named it is for its review.
   - For T35, find the break that only one of two like rows catches. For T38, compare the lists of the tests that each break made fail: no test fails only for breaks for which another one fails too.
   - For T37, make a change that keeps the behavior and fails the test. For T39, take the line out and run the test, in its file and alone (`-t`), since an earlier test in the file can hide the need.
   - For T40, search the names for what the code of the app and the server and `docs/` no longer know. For T41, take the files that `untested-files.ts` prints, and break each condition in them, to see what the tests that import them let through.

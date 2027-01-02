@@ -19,7 +19,7 @@ The main checkout may be running `npm run dev`. The file with secrets that the w
 
 ## 4. Implement and test
 
-- Check each new test with `break-check`, as [Checking that a test catches a break](../../docs/TESTING.md#checking-that-a-test-catches-a-break) and its `--help` describe. For several breaks, write the list file to your scratchpad folder.
+- Check each new test, and each whose expected result you changed, with `break-check`, as [Checking that a test catches a break](../../docs/TESTING.md#checking-that-a-test-catches-a-break) and its `--help` describe. For several breaks, write the list file to your scratchpad folder.
 - [Other checks](../../docs/TESTING.md#other-checks) says how to reproduce a flaky failure, and what to check after a change to what the page loads.
 - Run the tests with `npx vitest run <file>…`. Name the Node.js tests (projects `unit`, `unit-svelte` and `device`) among them when they import what changed. Read the Errors line as well as Tests. Name the skills' own tests by their `.agents/skills/` path: Vitest doesn't follow the `.claude/skills/` symlink and finds no tests there.
 - CI logs give a test's time only when it exceeds 300 ms.
