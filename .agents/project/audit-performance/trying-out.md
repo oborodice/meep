@@ -3,18 +3,16 @@
 What holds here beyond [Measuring what the scripts don't](../../skills/audit-performance/trying-out.md), by its headings. Every example starts from this:
 
 ```ts
-import { checkPort, goTo } from "./.agents/project/audit/scripts/app.ts";
-import { prepareEmpty } from "./.agents/project/audit/scripts/prepare.ts";
-import { MANY } from "./.agents/skills/audit-performance/scripts/large-data.ts";
+import { goTo } from "./.agents/project/audit/scripts/app.ts";
+import * as meep from "./.agents/project/audit-performance/app.ts";
 import { withApp } from "./.agents/skills/audit-performance/scripts/page/open-app.ts";
 import { costOf } from "./.agents/skills/audit-performance/scripts/page/page-cost.ts";
-import { realShell } from "./scripts/shell.ts";
 
 const PORT = 4473; // a free port of your own
-await checkPort(PORT); // stops here when the port can't be used, before anything is deleted
-prepareEmpty(realShell); // deletes the checkout's local data; once is enough while the code stays the same
+// deletes the checkout's local data, unless the port can't be used; once is enough while the code stays the same
+await meep.prepare(PORT);
 
-await withApp(PORT, MANY, async ({ newTab, signInFilled }) => {
+await withApp(meep, PORT, meep.many, async ({ newTab, signInFilled }) => {
   const tab = await newTab();
   await signInFilled(tab);
 
@@ -25,13 +23,13 @@ await withApp(PORT, MANY, async ({ newTab, signInFilled }) => {
 process.exit(); // the timer that ends a forgotten script keeps it running
 ```
 
-- `withApp(port, memos, use)` fills the local D1 with that many memos, starts the server and a browser, and stops both at the end. `newTab()` opens a new device with the CPU slowed to a phone's speed, or as it is with `{ slow: false }`, and answers each request for an image with a drawn one: a `PUT` too, so that no image reaches the server and the app may send it again. The browser's HTTP cache is off then. For an item about sending images or about the cache, take the route away with `tab.context().unrouteAll()`: the images of the filled data are missing then. `signInFilled(tab)` signs in and puts the memos on the device without the first sync.
+- `withApp(meep, port, memos, use)` fills the local D1 with that many memos, starts the server and a browser, and stops both at the end. `newTab()` opens a new device with the CPU slowed to a phone's speed, or as it is with `{ slow: false }`, and answers each request for an image with a drawn one: a `PUT` too, so that no image reaches the server and the app may send it again. The browser's HTTP cache is off then. For an item about sending images or about the cache, take the route away with `tab.context().unrouteAll()`: the images of the filled data are missing then. `signInFilled(tab)` signs in and puts the memos on the device without the first sync.
 - `costOf` returns the times and counts that `use.ts` prints.
-- For few memos, put `FEW` in place of `MANY`.
+- For few memos, put `meep.few` in place of `meep.many`.
 
 ## Where the time goes
 
-Build with `prepareEmpty` as it is:
+Build with `meep.prepare` as it is:
 
 ```ts
 import { devtoolsOf } from "./.agents/project/audit/scripts/app.ts";
@@ -47,7 +45,7 @@ const longest = [...functions].toSorted(([, a], [, b]) => b - a).slice(0, 15);
 console.log(ms, longest);
 ```
 
-To see the real names, build with `MEEP_BUILD_ID=a npx vite build --mode preview --minify false`, after `prepareEmpty`.
+To see the real names, build with `MEEP_BUILD_ID=a npx vite build --mode preview --minify false`, after `meep.prepare`.
 
 ## The font
 
@@ -59,12 +57,12 @@ The app's list of fonts names no Japanese one. Run `use.ts <port> screens` as it
 
 ```ts
 import { sendMemos, sync, untilShown } from "./.agents/project/audit/scripts/app.ts";
-import { memoId } from "./.agents/skills/audit-performance/scripts/large-data.ts";
+import { memoId } from "./.agents/project/audit-performance/scripts/large-data.ts";
 
 const other = await newTab(); // a second device
 await signInFilled(other);
 // the oldest memos, and at the end the newest, which the screen shows
-const ids = Array.from({ length: 999 }, (_, i) => memoId(MANY - 1 - i));
+const ids = Array.from({ length: 999 }, (_, i) => memoId(meep.many - 1 - i));
 const changes = [...ids, memoId(0)].map((id, i) => ({ id, body: `直した${i}` }));
 await tab.context().setOffline(true);
 await sendMemos(other, changes);
@@ -99,11 +97,12 @@ await intercept(tab.context(), "**/api/app/**", async (route) => {
 console.log(await startOf(tab, () => tab.reload(), CARD));
 ```
 
-This is the first sync through a slow connection, with the `url` and `seq` that `withApp` passes:
+This is the first sync through a slow connection, with the `url` and `data` that `withApp` passes:
 
 ```ts
 import { CARD, signIn } from "./.agents/project/audit/scripts/app.ts";
 import { untilStored } from "./.agents/project/audit/scripts/contents.ts";
+import { lastSeq } from "./.agents/project/audit-performance/scripts/large-data.ts";
 import { connectSlowly } from "./.agents/skills/audit/scripts/app/slow-connection.ts";
 
 const connection = await connectSlowly(url); // 1.6 Mbit/s
@@ -118,7 +117,7 @@ await signIn(phone);
 const firstMemo = phone.locator(CARD).first().waitFor({ timeout: 0 });
 const shown = firstMemo.then(() => log("first memo shown"));
 connection.cutAfter(3_000_000).then(() => log("cut")); // leave this out to measure without a cut
-await untilStored(phone, seq);
+await untilStored(phone, lastSeq(data));
 log("all stored");
 await shown;
 await connection.stop();
@@ -164,10 +163,9 @@ Fill the database as `withApp` does:
 
 ```ts
 import { openD1 } from "./.agents/skills/audit/scripts/app/local-d1.ts";
-import { fillD1 } from "./.agents/skills/audit-performance/scripts/fill-d1.ts";
-import { MANY } from "./.agents/skills/audit-performance/scripts/large-data.ts";
+import * as meep from "./.agents/project/audit-performance/app.ts";
 
-fillD1(MANY, Date.now());
+meep.fill(meep.many);
 const d1 = openD1();
 const explain = (sql: string) =>
   console.log(

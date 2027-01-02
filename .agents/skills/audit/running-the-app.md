@@ -87,7 +87,7 @@ Short values stand in `.agents/project/settings.json`, as [What a project sets](
 
 ## What a job or a request uses
 
-On Cloudflare Workers, `countUsage(env)` of [`scripts/usage.ts`](scripts/usage.ts) wraps the D1 binding `DB` and the R2 binding `IMAGES`, and counts what counts towards Cloudflare's limits. In a temporary test of the Worker, give the `env` that it returns to the Worker, then print its `usage`. When an agent runs Vitest without naming the reporter (`--reporter=default`), it hides what a passing test prints. Delete the test at the end.
+On Cloudflare Workers, `countUsage(env)` of [`scripts/usage.ts`](scripts/usage.ts) wraps the D1 and R2 bindings, whatever their names, and counts what counts towards Cloudflare's limits. In a temporary test of the Worker, give the `env` that it returns to the Worker, then print its `usage`. When an agent runs Vitest without naming the reporter (`--reporter=default`), it hides what a passing test prints. Delete the test at the end.
 
 - `queries` counts a batch as one, `statements` each statement in it. Look on Cloudflare's page which of the two a limit means.
 - The rows are those that the local D1 reports. `uncounted` lists the statements whose rows it couldn't count.

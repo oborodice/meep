@@ -1,9 +1,9 @@
 // 測るときに入れるデータ。いつも同じものを作り、前の回・ほかの担当の回と比べられるようにする。
-// worker/ のテスト(server-usage.worker.ts)でも動くため、Node.js の機能は使わない
+// worker/ のテスト(usage.worker.ts)でも動くため、Node.js の機能は使わない
 import { DAY_MS, MINUTE_MS } from "#shared/time";
-import { pick, randomFrom } from "../../../project/audit/scripts/random.ts";
+import { pick, randomFrom } from "../../audit/scripts/random.ts";
 
-// 数年使った Meep(.agents/project/criteria/performance.md の「large Meep」と同じ)のメモの数と、比べる相手の、使い始めた Meep のメモの数。
+// 数年使った Meep(../../criteria/performance.md の「large Meep」と同じ)のメモの数と、比べる相手の、使い始めた Meep のメモの数。
 // 少ない方も、続きを何度か出す動きと、カードを200枚(「Many cards」)出した画面を測れる数にする
 export const MANY = 10_000;
 export const FEW = 200;
@@ -60,8 +60,11 @@ const trashedDays = (i: number) => OLDEST_TRASHED_DAYS - (i % (OLDEST_TRASHED_DA
 
 export type Row = Record<string, string | number | null>;
 
+// 入れるもの
+export type Data = { memos: Row[]; categories: Row[] };
+
 // memos 件のメモと、その20分の1ずつの、ゴミ箱のメモ・削除の印だけの行、カテゴリ。0番が一番新しい
-export function dataOf(memos: number, now: number): { memos: Row[]; categories: Row[] } {
+export function dataOf(memos: number, now: number): Data {
   const extra = Math.floor(memos / PER_TRASHED);
   const total = memos + extra * 2;
   const row = (i: number): Row => {
@@ -98,11 +101,10 @@ export function dataOf(memos: number, now: number): { memos: Row[]; categories: 
 const CHUNK = 200;
 
 // 入れた後の、サーバの一番新しい番号(seq)
-export const lastSeq = ({ memos, categories }: ReturnType<typeof dataOf>): number =>
-  memos.length + categories.length;
+export const lastSeq = ({ memos, categories }: Data): number => memos.length + categories.length;
 
 // 前のデータを消してから入れる文と、その値。サインインした端末の行は残す
-export function statementsFor(data: ReturnType<typeof dataOf>): [sql: string, value?: string][] {
+export function statementsFor(data: Data): [sql: string, value?: string][] {
   const insert = (table: "memos" | "categories"): [string, string][] => {
     const rows = data[table];
     const columns = Object.keys(rows[0]);

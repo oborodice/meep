@@ -1,5 +1,11 @@
 import { afterAll, beforeAll, expect, it, onTestFinished, vi } from "vitest";
-import { openQuietTab, openTab, reloadWithServiceWorker, startBrowser } from "./app.ts";
+import {
+  hasServiceWorker,
+  openQuietTab,
+  openTab,
+  reloadWithServiceWorker,
+  startBrowser,
+} from "./app.ts";
 import { intercept } from "./failures.ts";
 import { openSmallPage } from "../test/small-page.ts";
 
@@ -35,14 +41,16 @@ it("文字を大きくしたブラウザを、起動の引数で始められる"
   );
 });
 
-it("Service Worker が動き出すのを待ってから読み直すので、読み直した画面には付いている", async () => {
+it("Service Worker が登録されているかを答え、動き出すのを待ってから読み直すので、読み直した画面には付いている", async () => {
   onTestFinished(async () => {
     await page.tab.evaluate(async () =>
       (await navigator.serviceWorker.getRegistration())!.unregister(),
     );
     await page.tab.reload();
   });
+  expect(await hasServiceWorker(page.tab)).toBe(false);
   await page.tab.evaluate(() => void navigator.serviceWorker.register("/sw.js"));
   await reloadWithServiceWorker(page.tab);
+  expect(await hasServiceWorker(page.tab)).toBe(true);
   expect(await page.tab.evaluate(() => navigator.serviceWorker.controller !== null)).toBe(true);
 });

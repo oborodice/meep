@@ -22,7 +22,7 @@ The skills, and what their scripts print, name a script as in `node <skills>/wor
 
 - **Stay in the root of the project**, or of the worktree, that the work is about, and don't change into the skill's folder: a script works on the project it is started in.
 - **When `<skills>` lies inside the project, write it from that root**, such as `.claude/skills` or `.agents/skills`. In a worktree, the same command then runs the worktree's own copy, which fits what is checked out there.
-- **Otherwise write it in full**, such as `/home/me/.agents/skills`, also for a worktree that holds no copy of the skills. Some scripts of the audits, such as those of `audit-performance`, also need the code of the repository that the skills come from, and stop without it.
+- **Otherwise write it in full**, such as `/home/me/.agents/skills`, also for a worktree that holds no copy of the skills.
 - A command without `<skills>` runs a script of the project itself.
 - **What a script needs of the project** it reads there. Without it, the script does the rest, and its output says what it left out. One that can do nothing then stops and says what it lacks: go on without it.
   - `package.json`: which of `npm run check`, `npm run lint` and `npm run format:check` the project has.
@@ -52,7 +52,7 @@ When you follow a skill, also read `.agents/project/<its name>.md` in the root o
 - `guardSwitches`, such as `["allowWarnings"]`: functions with which a test switches off a guard of the shared setup. `test-spots.ts` lists their calls.
 - `ciWorkflow`, such as `"test.yml"`: the file name of the workflow that runs the tests. Without it, `ci-history.ts` reads the runs of all workflows.
 - `buildOutput`, such as `"build"`: the folder that `npm run build` writes. Without it, `build-contents.ts` takes `dist`.
-- `servedFiles`, such as `"build/client"`: the folder in it whose files are served as they are. Without it, `response-headers.ts` asks for none of them, and `old-browsers.ts` stops.
+- `servedFiles`, such as `"build/client"`: the folder in it whose files are served as they are. Without it, `response-headers.ts` asks for none of them, and `old-browsers.ts` and `parts.ts` stop.
 - `codeFolders`, such as `["src"]`: the folders of the app's own code, as against its tools. Without it, `old-browsers.ts` looks in every folder for who uses a feature.
 - `oldestBrowsers`, such as `"BROWSERS.md"`: the document that promises the oldest browsers, in lines such as "- Safari 18 or later". Without it, `old-browsers.ts` stops.
 

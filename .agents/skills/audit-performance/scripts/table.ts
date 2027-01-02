@@ -12,7 +12,7 @@ export function table(rows: string[][]): string {
     .join("\n");
 }
 
-// メモが少ないときと多いときの数。同じなら1つだけ出し、メモの数で増えるものが目に付くようにする
+// 中身が少ないときと多いときの数。同じなら1つだけ出し、中身の数で増えるものが目に付くようにする
 export const fewToMany = (few: number | string, many: number | string): string =>
   few === many ? `${few}` : `${few} -> ${many}`;
 

@@ -1,40 +1,49 @@
 // アプリを動かして測るスクリプトの、共通の入口。引数を読み、空のデータから用意して、測ったものを出す
 import { readArgs, showUsage } from "../../working-rules/scripts/args.ts";
-import { printFailure } from "../../working-rules/scripts/failure.ts";
-import type { Shell } from "../../working-rules/scripts/shell.ts";
-import { checkPort } from "../../../project/audit/scripts/app.ts";
-import { prepareEmpty } from "../../../project/audit/scripts/prepare.ts";
+import { failureText, printFailure } from "../../working-rules/scripts/failure.ts";
+import { type App, FORM } from "./app-file.ts";
 import { fixSlowdown } from "./page/phone-speed.ts";
 
-// measure は、port でサーバを動かして測り、出す文を返す。groups があれば、ポートの次に、そのどれか1つを渡してもらう。
-// slows は、画面の CPU を遅くするスクリプトで true にし、倍率(--slowdown)も受け取る
-export async function runOnPort<G extends string = never>(
-  {
-    usage,
-    args,
-    shell,
-    slows = false,
-  }: { usage: string; args: string[]; shell: Shell; slows?: boolean },
-  measure: (port: number, group: G) => Promise<string>,
-  groups?: readonly G[],
+interface Options {
+  usage: string;
+  args: string[];
+  // プロジェクトのファイルを読む
+  read: () => Promise<App>;
+  // 画面の CPU を遅くするスクリプトで true にし、倍率(--slowdown)も受け取る
+  slows?: boolean;
+  // ポートの次に、actions のどれか1つの名前を渡してもらう
+  picksActions?: boolean;
+}
+
+// measure は、port でサーバを動かして測り、出す文を返す
+export async function runOnPort(
+  { usage, args, read, slows = false, picksActions = false }: Options,
+  measure: (app: App, port: number, group: string) => Promise<string>,
 ): Promise<number> {
+  // 組の名前は、ファイルが決める。ファイルがなければ、そのわけを、引数が合ってから(か、使い方と一緒に)言う
+  const app = await read().catch((error) => new Error(failureText(error)));
+  const isGroup = (name: string) => app instanceof Error || Object.hasOwn(app.actions, name);
   const isCount = (text: string) => /^[1-9]\d*$/.test(text);
   const parsed = readArgs(
     { slowdown: { type: "string" } },
     ({ positionals: [port = "", ...rest], values: { slowdown } }) =>
       isCount(port) &&
       (slowdown === undefined || (slows && isCount(slowdown))) &&
-      (groups ? rest.length === 1 && groups.some((group) => group === rest[0]) : rest.length === 0),
+      (picksActions ? rest.length === 1 && isGroup(rest[0]!) : rest.length === 0),
     args,
   );
-  if ("help" in parsed) return showUsage(usage, parsed);
-  const [port, group] = parsed.positionals;
+  if ("help" in parsed) {
+    if (app instanceof Error) return showUsage(`${usage}\n\n${app.message}`, parsed);
+    const groups = picksActions ? `\nThe groups: ${Object.keys(app.actions).join(", ")}` : "";
+    return showUsage(usage + groups + (parsed.help ? `\n\n${FORM}` : ""), parsed);
+  }
+  const [port, group = ""] = parsed.positionals;
   const { slowdown } = parsed.values;
   try {
+    if (app instanceof Error) throw app;
     if (slowdown !== undefined) fixSlowdown(Number(slowdown));
-    await checkPort(Number(port));
-    prepareEmpty(shell);
-    console.log(await measure(Number(port), group as G));
+    await app.prepare(Number(port));
+    console.log(await measure(app, Number(port), group));
     return 0;
   } catch (error) {
     printFailure(error);

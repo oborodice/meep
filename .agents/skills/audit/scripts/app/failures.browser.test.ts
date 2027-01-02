@@ -1,5 +1,4 @@
 import { afterAll, beforeAll, beforeEach, expect, it, onTestFinished, vi } from "vitest";
-import { SECOND_MS } from "../../../../../shared/time.ts";
 import { newDevice, openTab } from "./app.ts";
 import {
   answerWith,
@@ -236,7 +235,7 @@ it("遅くした間は、画面の処理に長くかかり、戻すと元の速�
   const restore = await slowDown(page.tab);
   // PC が忙しいと、遅くする働きは、いつでも途切れることがある(始めを待っても防げない)。途切れた回は、測り直す。
   // 1回は長くても1.3秒ほど(2026-12-26)で、何度か測れるだけ待つ
-  await expect.poll(work, { timeout: 5 * SECOND_MS }).toBeGreaterThan(limit);
+  await expect.poll(work, { timeout: 5000 }).toBeGreaterThan(limit);
   await restore();
   // 戻した後は、測り直さない(戻っていなくても、途切れた回に当たると通ってしまう)
   expect(await work()).toBeLessThan(limit);
