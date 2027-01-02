@@ -140,6 +140,26 @@ describe("パスフレーズでサインインする(signIn)", () => {
     expect(localStorage.getItem(SIGNED_IN_KEY)).toBeNull();
   });
 
+  it.each([
+    ["上限を1文字超えるパスフレーズ(1001文字)への 400", 1001, 400],
+    ["ずっと長いパスフレーズ(8192文字)への、中身を読まない 413", 8192, 413],
+  ])("%s は、誤り。サインインが要るまま", async (_, length, status) => {
+    server(() => status);
+    const { session } = await load(false);
+    expect(await session.signIn("a".repeat(length))).toEqual({ kind: "invalid" });
+    expect(session.signInRequired).toBe(true);
+  });
+
+  // 受け付ける長さへの 413 は、サーバではなく、途中の何か(プロキシ等)が返すもの
+  it.each([
+    ["受け付ける長さ(1000文字)への 413", 1000, 413],
+    ["長すぎるパスフレーズ(1001文字)への 500", 1001, 500],
+  ])("%s は、長さのためではないため、誤りとは言わず、失敗にする", async (_, length, status) => {
+    server(() => status);
+    const { session } = await load(false);
+    expect(await session.signIn("a".repeat(length))).toEqual({ kind: "failed" });
+  });
+
   it("409 は、画面が古い。サインインが要るまま", async () => {
     server(() => 409);
     const { session } = await load(false);

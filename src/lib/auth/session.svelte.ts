@@ -1,6 +1,7 @@
 import * as api from "#shared/api";
 import { OUTDATED_STATUS } from "#shared/build";
 import { closeAfterSignOut, deleteDatabase } from "#shared/db";
+import { isPassphraseTooLong } from "#shared/passphrase";
 import { MINUTE_MS, SECOND_MS } from "#shared/time";
 import { reloadPage } from "../reload";
 import { EXPIRED, SIGNED_IN, SIGNED_IN_KEY } from "./signed-in-mark";
@@ -84,6 +85,12 @@ export type SignInResult =
   | { kind: "outdated" }
   | { kind: "failed" };
 
+// サーバが、パスフレーズが長すぎるために断ったか(ずっと長ければ、中身を読まずに 413 を返す)。
+// 長さも見るのは、ほかの理由の 400・413(途中の何かが返すもの等)と見分けるため
+function isRefusedForLength(response: Response, passphrase: string): boolean {
+  return [400, 413].includes(response.status) && isPassphraseTooLong(passphrase);
+}
+
 // サーバが、失敗が続いたために断ったか(429 でも、Cloudflare の返したものなら違う)。本文が JSON でなければ投げる
 async function isLocked(response: Response): Promise<boolean> {
   return response.status === 429 && (await response.json()).error === api.SIGN_IN_LOCKED_BODY.error;
@@ -135,7 +142,8 @@ export const session = {
         setSignInRequired(false);
         return { kind: "ok" };
       }
-      if (response.status === 401) return { kind: "invalid" };
+      if (response.status === 401 || isRefusedForLength(response, passphrase))
+        return { kind: "invalid" };
       if (response.status === OUTDATED_STATUS) return { kind: "outdated" };
       if (await isLocked(response)) {
         // サーバが返す残りの秒数(Retry-After)を、分に切り上げる

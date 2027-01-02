@@ -4,6 +4,7 @@ import { bodyLimit } from "hono/body-limit";
 import { deleteCookie, getCookie, setCookie } from "hono/cookie";
 import { z } from "zod";
 import { APP_API, SIGN_IN_LOCKED_BODY, type SignInInput } from "#shared/api";
+import { PASSPHRASE_MAX_LENGTH, isPassphraseTooLong } from "#shared/passphrase";
 import { DAY_MS, SECOND_MS } from "#shared/time";
 import type { AppEnv } from "../env";
 import { devices } from "../schema";
@@ -27,9 +28,11 @@ function isAlive(now: number): SQL {
 // 端末の一覧で見分けるために残す User-Agent の長さの上限(普通は数百文字)
 export const USER_AGENT_MAX_LENGTH = 500;
 
-export const PASSPHRASE_MAX_LENGTH = 1000;
 const signInInput = z.object({
-  passphrase: z.string().min(1).max(PASSPHRASE_MAX_LENGTH),
+  passphrase: z
+    .string()
+    .min(1)
+    .refine((passphrase) => !isPassphraseTooLong(passphrase), "too long"),
 }) satisfies z.ZodType<SignInInput>;
 
 // サインインの送り物の大きさを、読む前に絞る(サインインは誰でも送れるため、大きなものを読まされないように)。

@@ -4,9 +4,10 @@
 import { mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { basename, join } from "node:path";
+import { PASSPHRASE_MAX_LENGTH, isPassphraseTooLong } from "#shared/passphrase";
 
 // cloudflare.config.ts で bindings.secret() にしている名前。どれも必須
-const NAMES = ["PASSPHRASE", "API_TOKEN"];
+const NAMES = ["PASSPHRASE", "API_TOKEN"] as const;
 
 // NAME= の後ろから、値を読む。どこまでが値かが決まらなければ undefined を返す
 function valueOf(written: string): string | undefined {
@@ -25,7 +26,7 @@ function valueOf(written: string): string | undefined {
   return /#|['"`]$/.test(value) ? undefined : value;
 }
 
-function readSecret(text: string, name: string, file: string): string {
+function readSecret(text: string, name: (typeof NAMES)[number], file: string): string {
   // 同じ名前が2つあれば、後のもの(cf と同じ)
   const line = text
     .split(/\r\n?|\n/)
@@ -37,6 +38,10 @@ function readSecret(text: string, name: string, file: string): string {
     );
   }
   if (value === "") throw new Error(`${file} has no value for ${name}`);
+  if (name === "PASSPHRASE" && isPassphraseTooLong(value))
+    throw new Error(
+      `${name} in ${file} is over ${PASSPHRASE_MAX_LENGTH} characters, too long to sign in with. Choose a shorter one`,
+    );
   // 前のリリースでは、cf が \$ を $ にしていた。黙って \ ごと渡すと、\ を付けて使えていた人の値が変わる
   if (value.includes("\\$")) {
     throw new Error(
