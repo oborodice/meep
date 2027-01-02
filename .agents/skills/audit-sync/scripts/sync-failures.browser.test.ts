@@ -1,7 +1,13 @@
 import { afterAll, beforeAll, beforeEach, expect, it, onTestFinished, vi } from "vitest";
 import { openTab } from "../../../project/audit/scripts/app.ts";
 import { openSmallPage } from "../../../project/audit/scripts/test/small-page.ts";
-import { clearStorage, loseAnswers, loseRequests, suspend } from "./sync-failures.ts";
+import {
+  clearStorage,
+  loseAnswers,
+  loseRequests,
+  setVisibility,
+  suspend,
+} from "./sync-failures.ts";
 
 let page: Awaited<ReturnType<typeof openSmallPage>>;
 beforeAll(async () => {
@@ -9,6 +15,17 @@ beforeAll(async () => {
 });
 afterAll(() => page?.close());
 beforeEach(() => void (page.server.received.length = 0));
+
+it("裏に回った・表に戻ったと、window まで伝える", async () => {
+  await page.tab.evaluate(() => {
+    document.title = "";
+    const note = () => (document.title += `${document.visibilityState} ${document.hidden}/`);
+    addEventListener("visibilitychange", note);
+  });
+  await setVisibility(page.tab, "hidden");
+  await setVisibility(page.tab, "visible");
+  expect(await page.tab.title()).toBe("hidden true/visible false/");
+});
 
 const request = () => page.tab.evaluate(() => fetch("/memos").then(({ status }) => status));
 
