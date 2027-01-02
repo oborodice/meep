@@ -1,22 +1,64 @@
-// アプリを、決まった状態(states.ts)ごとに、4つの幅で開き、並べた絵を残し、測ったことをまとめて出す。
-// 見つけた物がよいかどうかは決めない。使い方は .agents/project/audit-usability.md
+// アプリを、決まった状態ごとに、4つの幅で開き、並べた絵を残し、測ったことをまとめて出す。
+// どんな状態があり、どう行くかは、プロジェクトのファイル(FILE)が言う。見つけた物がよいかどうかは決めない。使い方は ../SKILL.md
+import { mkdirSync } from "node:fs";
 import { join, resolve } from "node:path";
-import type { BrowserContext, Page } from "playwright";
+import type { BrowserContext, BrowserContextOptions, Page } from "playwright";
 import { readArgs, showUsage } from "../../working-rules/scripts/args.ts";
 import { failureText, printFailure } from "../../working-rules/scripts/failure.ts";
-import { realShell, type Shell } from "../../working-rules/scripts/shell.ts";
-import * as app from "../../../project/audit/scripts/app.ts";
-import { prepareEmpty } from "../../../project/audit/scripts/prepare.ts";
+import * as app from "../../audit/scripts/app/app.ts";
+import { FORM_END, readProjectFile } from "../../audit/scripts/app/project-file.ts";
 import { Findings } from "./findings.ts";
 import { coveredText, cutText, nearlyAligned, smallTargets } from "./look.ts";
-import { fill, STATES, type State } from "./states.ts";
 
-const USAGE = `usage: node <skills>/audit-usability/scripts/tour.ts <port> <folder> [<state>…]
+const FILE = ".agents/project/audit-usability/tour.ts";
+
+interface State {
+  // 撮った絵のファイルの名前にする
+  name: string;
+  // 中身がまだない時に見る(どれも、中身を入れる前に巡る)
+  empty?: boolean;
+  // アプリを開く前にすること(通信を失敗させる等)
+  before?: (device: BrowserContext) => Promise<unknown>;
+  // その状態に行き、着いたと分かるものが出るまで待つ。出なければ投げ、着けなかったと伝わる
+  show: (tab: Page, device: BrowserContext) => Promise<unknown>;
+}
+
+// プロジェクトのファイルが外に出すもの。S は、そこで項目を足した状態
+export interface Tour<S extends State = State> {
+  prepare: (port: number) => unknown;
+  start: (port: number, minutes: number) => Promise<{ url: string; stop: () => Promise<unknown> }>;
+  device?: BrowserContextOptions;
+  enter: (tab: Page, state: S) => Promise<unknown>;
+  fill: (tab: Page) => Promise<unknown>;
+  states: S[];
+}
+
+const FORM = `${FILE} tells this script how to use the project's app. It exports, with Page and
+BrowserContext as in Playwright:
+  prepare(port)          stops when the port is taken, deletes the local data and builds the app
+  start(port, minutes)   serves what was built: { url, stop() }. The server ends with the script, also when
+                         that fails or is stopped, and after that time at the latest
+  device                 if needed, options of every browser context, such as { locale: "de-DE" }
+  enter(page, state)     on the page just opened, signs in and waits for what the state starts from
+  fill(page)             on the page just opened, signs in and adds entries, once for all states
+  states                 a list of { name, show(page, context), empty, before(context) }:
+    show     goes to the state, and waits for what shows that it is there; it runs once on a phone and
+             once with a mouse, in the order of the list and on the same data
+    empty    true where the state is seen before fill
+    before   if needed, what to do before the page opens, such as making requests fail
+${FORM_END}`;
+
+const readTour = () =>
+  readProjectFile<Tour>(FILE, FORM, ["prepare", "start", "enter", "fill", "states"]);
+
+const usage = (
+  states: string,
+) => `usage: node <skills>/audit-usability/scripts/tour.ts <port> <folder> [<state>…]
 Deletes the local data and builds the app, then opens each state on a phone (320 and 390px wide)
 and with a mouse (768 and 1440px), and prints what it measured. Saves two pictures of each state:
 <folder>/<state>-phone.png, both widths in both themes, and -wide.png, both in the light theme.
-Takes about five minutes; stop a server on that data before. Without a state, it goes through all:
-${STATES.map(({ name }) => name).join(", ")}`;
+With 40 states, it takes about five minutes; stop a server on that data before. Without a state, it goes
+through all: ${states}`;
 
 // 巡り終わる前に、サーバが止まらないように。全部で約5分かかったため(2026-12-25)、その3倍
 const MINUTES = 15;
@@ -58,27 +100,21 @@ const MEASURES = {
   "Neighbors up to 4px out of line": nearlyAligned,
 };
 
+// 状態に入る前の、開いたばかりのタブ
 async function open(
-  browser: app.Browser,
-  url: string,
+  { browser, url, project }: Shared,
   screen: Screen,
-  { signedOut, before, empty }: Partial<State> = { empty: true },
-) {
-  const withMemos = !signedOut && !empty;
+  before?: State["before"],
+): Promise<{ device: BrowserContext; tab: Page }> {
   const device = await app.newDevice(browser, {
+    ...project.device,
     viewport: screen.sizes[0],
     // 失敗させる通信を、Service Worker が受け持たないように
     serviceWorkers: "block",
     ...(screen.touch && { hasTouch: true, isMobile: true, deviceScaleFactor: 2 }),
   });
   await before?.(device);
-  const tab = await app.openQuietTab(device, url);
-  if (!signedOut) await app.signIn(tab);
-  // メモが届く前に起こした失敗は、メモのない画面に出てしまう
-  if (withMemos) await tab.locator(app.CARD).first().waitFor();
-  // 一番上のメモの、並んだ4枚の画像が出るまで
-  if (withMemos && !before) await tab.locator(`${app.CARD} img`).nth(3).waitFor();
-  return { device, tab };
+  return { device, tab: await app.openQuietTab(device, url) };
 }
 
 // 幅の変わったことが、欄の高さや、画面からはみ出さない幅に行き渡るまで。測ると次の1枚で行き渡っていた(2026-12-26)ため、その数枚分
@@ -116,18 +152,20 @@ async function saveSheet(device: BrowserContext, pictures: Buffer[], path: strin
 }
 
 // どの状態にも同じもの
-interface Tour {
+interface Shared {
+  project: Tour;
   browser: app.Browser;
   url: string;
   folder: string;
   findings: Findings;
 }
 
-async function visit(state: State, screen: Screen, tour: Tour): Promise<void> {
-  const { browser, url, folder, findings } = tour;
-  const { name, show } = state;
-  const { device, tab } = await open(browser, url, screen, state);
+async function visit(state: State, screen: Screen, shared: Shared): Promise<void> {
+  const { project, folder, findings } = shared;
+  const { name, show, before } = state;
+  const { device, tab } = await open(shared, screen, before);
   try {
+    await project.enter(tab, state);
     await show(tab, device);
     // 押すのに動かしたカーソルが、指の端末にはない見た目(ツールチップ等)を出したままにしないように
     if (screen.touch) await tab.mouse.move(0, 0);
@@ -146,11 +184,17 @@ async function visit(state: State, screen: Screen, tour: Tour): Promise<void> {
   }
 }
 
-async function tour(port: number, folder: string, states: State[]): Promise<boolean> {
-  const server = await app.startServer(port, { minutes: MINUTES });
+async function goThrough(
+  project: Tour,
+  port: number,
+  folder: string,
+  states: State[],
+): Promise<boolean> {
+  // ブラウザを始められなければ、サーバを残さない
   const browser = await app.startBrowser();
+  const server = await project.start(port, MINUTES);
   const findings = new Findings(Object.keys(MEASURES));
-  const shared = { browser, url: server.url, folder, findings };
+  const shared = { project, browser, url: server.url, folder, findings };
   const missed: string[] = [];
   const visitAll = async (some: State[]) => {
     for (const state of some)
@@ -165,13 +209,13 @@ async function tour(port: number, folder: string, states: State[]): Promise<bool
   const filled = states.filter(({ empty }) => !empty);
   if (filled.length > 0) {
     try {
-      const { device, tab } = await open(browser, server.url, SCREENS[1]);
-      await fill(tab);
+      const { device, tab } = await open(shared, SCREENS[1]);
+      await project.fill(tab);
       await device.close();
       await visitAll(filled);
     } catch (error) {
       const names = filled.map(({ name }) => name).join(", ");
-      missed.push(`${names}, since putting the memos in failed: ${failureText(error)}`);
+      missed.push(`${names}, since putting the entries in failed: ${failureText(error)}`);
     }
   }
   await browser.close();
@@ -181,28 +225,37 @@ async function tour(port: number, folder: string, states: State[]): Promise<bool
   return missed.length === 0;
 }
 
-export async function main(args: string[], shell: Shell): Promise<number> {
-  const names = STATES.map(({ name }) => name);
-  const read = readArgs(
+export async function main(args: string[], read: () => Promise<Tour> = readTour): Promise<number> {
+  // 使い方に、状態の名前を並べる。ファイルがなければ、そのわけ
+  const project = await read().catch((error) => new Error(failureText(error)));
+  const isKnown = (name: string) =>
+    project instanceof Error || project.states.some((state) => state.name === name);
+  const parsed = readArgs(
     {},
     ({ positionals: [port, folder, ...states] }) =>
-      /^[1-9]\d*$/.test(port ?? "") &&
-      Boolean(folder) &&
-      states.every((name) => names.includes(name)),
+      /^[1-9]\d*$/.test(port ?? "") && Boolean(folder) && states.every(isKnown),
     args,
   );
-  if ("help" in read) return showUsage(USAGE, read);
-  const [port, folder, ...wanted] = read.positionals;
+  if ("help" in parsed) {
+    const states =
+      project instanceof Error
+        ? `\n${project.message}`
+        : project.states.map(({ name }) => name).join(", ") + (parsed.help ? `\n\n${FORM}` : "");
+    return showUsage(usage(states), parsed);
+  }
+  const [port, folder, ...wanted] = parsed.positionals;
   try {
-    await app.checkPort(Number(port));
-    prepareEmpty(shell);
-    shell.read("mkdir", ["-p", folder]);
-    const states = STATES.filter(({ name }) => wanted.length === 0 || wanted.includes(name));
-    return (await tour(Number(port), resolve(folder), states)) ? 0 : 1;
+    if (project instanceof Error) throw project;
+    await project.prepare(Number(port));
+    mkdirSync(folder, { recursive: true });
+    const states = project.states.filter(
+      ({ name }) => wanted.length === 0 || wanted.includes(name),
+    );
+    return (await goThrough(project, Number(port), resolve(folder), states)) ? 0 : 1;
   } catch (error) {
     printFailure(error);
     return 1;
   }
 }
 
-if (import.meta.main) process.exit(await main(process.argv.slice(2), realShell));
+if (import.meta.main) process.exit(await main(process.argv.slice(2)));

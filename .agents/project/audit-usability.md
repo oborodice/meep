@@ -8,9 +8,9 @@ What holds here beyond the [audit-usability](../skills/audit-usability/SKILL.md)
 
 ## The scripts
 
-- **Texts**: `node <skills>/audit-usability/scripts/texts.ts src shared sw` lists those of the app.
-- **The tour**: `node <skills>/audit-usability/scripts/tour.ts <port> <your folder>/tour` deletes the checkout's local data ([Bounds](../skills/audit/common.md#bounds)), builds the app, opens each of its states, saves the pictures side by side, and measures. All states take about five minutes; name the ones you need after the folder when you go back to some. A line "Not reached" at the end names what it couldn't open, and why. Of those states there is no measurement and no new picture.
-- **Older browsers**: `old-browsers.ts` needs the build that the tour leaves behind, or that of [`prepare.ts`](audit/running-the-app.md#build-it). It reads the oldest browsers from [INSTALL.md](../../docs/INSTALL.md#requirements).
+- **Texts**: the folders of the app are `src shared sw`.
+- **The tour** reads from [`tour.ts`](audit-usability/tour.ts) how Meep is started and which states it has. All of them take about five minutes; name the ones you need after the folder when you go back to some. A line "Not reached" at the end names what it couldn't open, and why. Of those states there is no measurement and no new picture.
+- **Older browsers**: `old-browsers.ts` needs the build that the tour leaves behind, or that of [`prepare.ts`](audit/running-the-app.md#build-it). It reads the oldest browsers from [INSTALL.md](../../docs/INSTALL.md#requirements), which [settings.json](settings.json) names.
 
 ### What the tour gives
 

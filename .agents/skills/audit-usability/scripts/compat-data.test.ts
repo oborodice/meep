@@ -85,11 +85,17 @@ describe("oldestBrowsers", () => {
     "- Safari 18.2 or later\n- Chrome 128 or later, or another\n- Firefox 125 or later";
 
   it("約束した版を、文書から読む", () => {
-    expect(oldestBrowsers(INSTALL)).toEqual({ Safari: "18.2", Chrome: "128", Firefox: "125" });
+    expect(oldestBrowsers(INSTALL, "a.md")).toEqual({
+      Safari: "18.2",
+      Chrome: "128",
+      Firefox: "125",
+    });
   });
 
   it("書いていないブラウザがあれば、名前を付けて投げる", () => {
-    expect(() => oldestBrowsers(INSTALL.replace("Firefox", "Opera"))).toThrow("Firefox");
+    expect(() => oldestBrowsers(INSTALL.replace("Firefox", "Opera"), "a.md")).toThrow(
+      'a.md has no line such as "- Firefox 18 or later"',
+    );
   });
 });
 

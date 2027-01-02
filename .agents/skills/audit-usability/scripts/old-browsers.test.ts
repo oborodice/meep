@@ -1,8 +1,10 @@
-import { beforeEach, expect, it, vi } from "vitest";
+import { beforeEach, describe, expect, it, vi } from "vitest";
 import { WRONG_ARGS } from "../../working-rules/scripts/args.ts";
 import { fakeShell } from "../../working-rules/scripts/test/fake-shell.ts";
 import { printedLines, printedUnder } from "../../audit/scripts/test/printed.ts";
 import { repository } from "../../audit/scripts/test/repository.ts";
+import { SETTINGS_FILE, type Settings } from "../../working-rules/scripts/settings.ts";
+import * as project from "../../working-rules/scripts/project.ts";
 import { main } from "./old-browsers.ts";
 import { compat } from "./test/compat.ts";
 
@@ -24,8 +26,11 @@ const data = compat({
     },
   },
 });
+vi.mock("../../working-rules/scripts/project.ts", { spy: true });
+
+const SETTINGS = { servedFiles: "out", codeFolders: ["src"], oldestBrowsers: "docs/a.md" };
 const FILES = {
-  "docs/INSTALL.md": "- Safari 18 or later\n- Chrome 128 or later\n- Firefox 125 or later",
+  "docs/a.md": "- Safari 18 or later\n- Chrome 128 or later\n- Firefox 125 or later",
   "/data/package/data.json": JSON.stringify(data),
   "out/a.css": "a:open {} b:open { new-one: 1 }",
   "out/b.js":
@@ -40,13 +45,16 @@ const FILES = {
   "src/f.ts": "late; on('late')",
   "src/g.ts": "const mark = 1; interface B {\n  layer: A;\n}\nclass C {\n  reach() {}\n}",
   "src/a.test.ts": "thing.finish()",
+  "lib/src/a.ts": "thing.finish()",
   "scripts/b.ts": "thing.finish()",
 };
 
-function run(args = ["/data"]) {
+const listFiles = (folder: string) =>
+  Object.keys(FILES).filter((path) => path.startsWith(`${folder}/`));
+
+function run(args = ["/data"], settings: Settings = SETTINGS) {
   const { shell, readFile } = repository(FILES, { "npm pack": "x.tgz" });
-  const output = Object.keys(FILES).filter((path) => path.startsWith("out/"));
-  return { code: main(args, shell, readFile, () => output), ran: shell.ran };
+  return { code: main(args, shell, readFile, () => settings, listFiles), ran: shell.ran };
 }
 
 beforeEach(() => {
@@ -84,10 +92,78 @@ it("表は、決めた版を取り寄せる。--data で、ほかの版にでき
   expect(fetched(["/data", "--data", "9.9.9"])).toContain("browser-compat-data@9.9.9 ");
 });
 
+it.each(["servedFiles", "oldestBrowsers"])(
+  "プロジェクトが %s を決めていなければ、表を取り寄せる前に、それが何かを言って、失敗で終わる",
+  (name) => {
+    const { code, ran } = run(undefined, { ...SETTINGS, [name]: undefined });
+    expect(code).toBe(1);
+    expect(ran).toEqual([]);
+    expect(console.error).toHaveBeenCalledWith(
+      expect.stringMatching(new RegExp(`^${SETTINGS_FILE} names no ${name}, the `)),
+    );
+  },
+);
+
+it("アプリのフォルダを決めていなければ、テストのほかの、どのフォルダのコードからも探す", () => {
+  run(undefined, { ...SETTINGS, codeFolders: undefined });
+  expect(printedUnder("JavaScript, by name")).toContain(
+    ".finish [Firefox 130] out/b.js, lib/src/a.ts, scripts/b.ts",
+  );
+});
+
+it("約束を書いた文書がなければ、表を取り寄せる前に、失敗で終わる", () => {
+  const { shell, readFile } = repository({});
+  expect(main(["/data"], shell, readFile, () => SETTINGS, listFiles)).toBe(1);
+  expect(shell.ran).toEqual([]);
+});
+
 it("ビルドがなければ、表を取り寄せる前に、失敗で終わる", () => {
   const { shell, readFile } = repository(FILES);
-  expect(main(["/data"], shell, readFile, () => [])).toBe(1);
+  expect(
+    main(
+      ["/data"],
+      shell,
+      readFile,
+      () => SETTINGS,
+      () => [],
+    ),
+  ).toBe(1);
   expect(shell.ran).toEqual([]);
+});
+
+describe("読むパッケージが、プロジェクトに", () => {
+  const without = async (gone: string, error: Error) => {
+    const { fromProject: real } = await vi.importActual<typeof project>(
+      "../../working-rules/scripts/project.ts",
+    );
+    vi.spyOn(project, "fromProject").mockImplementation((name) => {
+      if (name === gone) throw error;
+      return real(name);
+    });
+  };
+
+  it("なければ、CSS は比べなかったと言って、JavaScript は比べる", async () => {
+    await without("svelte/compiler", new project.NoPackage("no svelte"));
+    expect(run().code).toBe(0);
+    expect(printedLines()[0]).toBe("CSS not compared: no svelte");
+    expect(
+      printedLines().filter((line) => /^(Selectors|At-rules|CSS properties)/.test(line)),
+    ).toEqual([]);
+    expect(printedUnder("JavaScript, by name")).not.toEqual([]);
+  });
+
+  it("なければ、JavaScript は比べなかったと言って、CSS は比べる", async () => {
+    await without("typescript", new project.NoPackage("no typescript"));
+    expect(run().code).toBe(0);
+    expect(printedLines()[0]).toBe("JavaScript not compared: no typescript");
+    expect(printedLines().filter((line) => /^(JavaScript, by|HTML|Names)/.test(line))).toEqual([]);
+    expect(printedUnder(SELECTORS)).not.toEqual([]);
+  });
+
+  it("あっても、読むのに失敗したら、比べなかったことにせず、失敗で終わる", async () => {
+    await without("svelte/compiler", new Error("bad CSS"));
+    expect(run().code).toBe(1);
+  });
 });
 
 it.each([[[]], [["a", "b"]], [["a", "--other"]]])(

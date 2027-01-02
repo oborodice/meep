@@ -1,6 +1,7 @@
 // ビルドした CSS と JavaScript が使っているもののうち、約束した一番古いブラウザに足りないものを集める
-import { parseCss, type AST } from "svelte/compiler";
-import ts from "typescript";
+import type { AST, parseCss as ParseCss } from "svelte/compiler";
+import type Typescript from "typescript";
+import { fromProject } from "../../working-rules/scripts/project.ts";
 import {
   childOf,
   childrenOf,
@@ -9,6 +10,9 @@ import {
   type Feature,
   type Oldest,
 } from "./compat-data.ts";
+
+// JavaScript を読むもの。読むとき(lacksInScript)に、プロジェクトのものを入れる
+let ts: typeof Typescript;
 
 export type Kind = "selector" | "at-rule" | "declaration" | "script" | "markup";
 
@@ -27,7 +31,7 @@ interface Found {
   unknown: string[];
 }
 
-type Node = AST.CSS.Node | ReturnType<typeof parseCss>;
+type Node = AST.CSS.Node | ReturnType<typeof ParseCss>;
 
 const MAX_PLACE = 100;
 const short = (text: string): string => text.replace(/\s+/g, " ").trim().slice(0, MAX_PLACE);
@@ -229,6 +233,7 @@ export function lacksInCss(css: string, data: Feature, oldest: Oldest): Found {
     if (node.type === "Declaration" && isUnknown(node, parents, data)) unknown.add(node.property);
     for (const child of childNodes(node)) look(child, [...parents, node]);
   }
+  const { parseCss } = fromProject<{ parseCss: typeof ParseCss }>("svelte/compiler");
   look(parseCss(css), []);
   return { lacks, unknown: [...unknown] };
 }
@@ -267,7 +272,7 @@ interface ScriptUse {
   name: string;
 }
 
-function usedInCall(node: ts.CallExpression, { members }: Names): ScriptUse[] {
+function usedInCall(node: Typescript.CallExpression, { members }: Names): ScriptUse[] {
   const { expression, arguments: args } = node;
   const called = ts.isPropertyAccessExpression(expression) ? expression.name.text : "";
   return args.flatMap((argument): ScriptUse[] => {
@@ -307,7 +312,7 @@ function usedInMarkup(text: string, data: Feature): ScriptUse[] {
   );
 }
 
-function namesUsedIn(node: ts.Node, names: Names, data: Feature): ScriptUse[] {
+function namesUsedIn(node: Typescript.Node, names: Names, data: Feature): ScriptUse[] {
   if (ts.isIdentifier(node) && /^[A-Z]/.test(node.text)) {
     const features = names.objects
       .filter(([name]) => name === node.text)
@@ -340,10 +345,11 @@ function lackingInAll(features: Feature[], oldest: Oldest): string[] {
 
 // JavaScript からは、名前しか分からず、どのオブジェクトのものかは分からない
 export function lacksInScript(script: string, data: Feature, oldest: Oldest): Lack[] {
+  ts = fromProject("typescript");
   const names = namesIn(data);
   const lacks = new Map<string, Lack>();
 
-  const look = (node: ts.Node): void => {
+  const look = (node: Typescript.Node): void => {
     for (const { kind, what, features, name } of namesUsedIn(node, names, data)) {
       const browsers = lackingInAll(features, oldest);
       if (browsers.length > 0) lacks.set(what, { kind, what, browsers, where: name });

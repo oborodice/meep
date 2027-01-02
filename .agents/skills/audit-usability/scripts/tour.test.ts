@@ -1,13 +1,23 @@
-import { beforeEach, expect, it, vi } from "vitest";
+import { existsSync, mkdtempSync, readdirSync, rmSync } from "node:fs";
+import { tmpdir } from "node:os";
+import { join } from "node:path";
+import { beforeEach, expect, it, onTestFinished, vi } from "vitest";
 import { WRONG_ARGS } from "../../working-rules/scripts/args.ts";
-import { fakeShell } from "../../working-rules/scripts/test/fake-shell.ts";
-import { pretendNothingRuns } from "../../audit/scripts/test/nothing-runs.ts";
-import { main } from "./tour.ts";
+import { main, type Tour } from "./tour.ts";
+
+const project = {
+  prepare: vi.fn<Tour["prepare"]>(),
+  start: vi.fn<Tour["start"]>(),
+  enter: vi.fn<Tour["enter"]>(),
+  fill: vi.fn<Tour["fill"]>(),
+  states: [{ name: "entries", show: async () => {} }],
+};
+const read = async () => project;
 
 beforeEach(() => {
+  for (const each of [project.prepare, project.start]) each.mockReset();
   vi.spyOn(console, "log").mockImplementation(() => {});
   vi.spyOn(console, "error").mockImplementation(() => {});
-  pretendNothingRuns();
 });
 
 it.each([
@@ -15,23 +25,40 @@ it.each([
   ["フォルダがない", ["4473"]],
   ["ポートが数でない", ["x", "out"]],
   ["ポートが0番", ["0", "out"]],
-  ["知らない状態", ["4473", "out", "memos", "nowhere"]],
-])("%sなら、手元のデータを消さずに、使い方を出して止まる", async (_, args) => {
-  const shell = fakeShell([]);
-  expect(await main(args, shell)).toBe(WRONG_ARGS);
-  expect(shell.ran).toEqual([]);
-  expect(console.error).toHaveBeenCalledWith(expect.stringContaining("usage:"));
+  ["知らない状態", ["4473", "out", "entries", "nowhere"]],
+])("%sなら、何も用意せずに、状態の名前を並べた使い方を出して止まる", async (_, args) => {
+  expect(await main(args, read)).toBe(WRONG_ARGS);
+  expect(project.prepare).not.toHaveBeenCalled();
+  expect(console.error).toHaveBeenCalledWith(
+    expect.stringMatching(/usage:.*goes\s+through all: entries$/s),
+  );
 });
 
-it("使えないポートなら、手元のデータを消さずに、理由を出して失敗で終わる", async () => {
-  vi.unstubAllGlobals(); // 本物の fetch は、このポートを、つながずに断る
-  const shell = fakeShell([]);
-  expect(await main(["6000", "out"], shell)).toBe(1);
-  expect(shell.ran).toEqual([]);
-  expect(console.error).toHaveBeenCalledWith(expect.stringContaining("6000: bad port"));
+it("用意に失敗したら(ポートが使えない等)、フォルダも作らず、サーバも出さずに、わけを出して失敗で終わる", async () => {
+  project.prepare.mockRejectedValue(new Error("it is taken"));
+  expect(await main(["4473", "no-such-folder"], read)).toBe(1);
+  expect(project.prepare).toHaveBeenCalledWith(4473);
+  expect(project.start).not.toHaveBeenCalled();
+  expect(existsSync("no-such-folder")).toBe(false);
+  expect(console.error).toHaveBeenCalledWith("it is taken");
 });
 
-it("用意に失敗したら、サーバを出さずに、失敗で終わる", async () => {
-  const shell = fakeShell(["rm -rf .cloudflare/state"]);
-  expect(await main(["4473", "out"], shell)).toBe(1);
+it("--help は、プロジェクトのファイルの形も言う", async () => {
+  expect(await main(["--help"], read)).toBe(0);
+  expect(console.log).toHaveBeenCalledWith(expect.stringContaining("It exports"));
+});
+
+it("プロジェクトのファイルがなければ、どの道のりに、どんな形で要るかを言って、失敗で終わる", async () => {
+  const top = mkdtempSync(join(tmpdir(), "tour-test-"));
+  onTestFinished(() => rmSync(top, { recursive: true }));
+  vi.spyOn(process, "cwd").mockReturnValue(top);
+  expect(await main(["4473", join(top, "out"), "entries"])).toBe(1);
+  const said = String(vi.mocked(console.error).mock.lastCall![0]);
+  expect(said).toMatch(/^The project lacks \.agents\/project\/audit-usability\/tour\.ts\./);
+  for (const name of ["prepare(", "start(", "enter(", "fill(", "states"])
+    expect(said).toContain(`\n  ${name}`);
+  expect(readdirSync(top)).toEqual([]);
+  // 引数が違っても、使い方と一緒に言う
+  expect(await main([])).toBe(WRONG_ARGS);
+  expect(vi.mocked(console.error).mock.lastCall![0]).toContain(said);
 });

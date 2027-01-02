@@ -67,11 +67,11 @@ When the scope is what changed, go on the tour with only the states that the cha
 
 ## The scripts
 
-Run these from the worktree's root. Each prints what it finds and judges nothing. The project's file says what to give them, and which script goes on the tour.
+Run these from the worktree's root. Each prints what it finds and judges nothing. The project's file says what to give them.
 
 - **Texts**: `node <skills>/audit-usability/scripts/texts.ts <folder>…` lists every Japanese text in the code of these folders with its place. For an app in another language, list them yourself. What the browser itself says, such as in its file picker, isn't in it.
-- **The tour** opens every state of the app on a phone (320 and 390px) and with a mouse (768 and 1440px), takes pictures, and measures each with the functions of [`look.ts`](#what-the-tour-gives). Where the project has no script for it, write one. Go by hand to a state that the script couldn't reach: the way may have changed.
-- **Older browsers**: `node <skills>/audit-usability/scripts/old-browsers.ts <your folder>/compat` compares the build with [MDN's compatibility data](https://github.com/mdn/browser-compat-data). It needs the network, a [build of the app](../audit/running-the-app.md#build-it), and the document that its `--help` names, from which it reads the oldest browsers that the project promises. Without that document, compare by hand what the build uses.
+- **The tour**: `node <skills>/audit-usability/scripts/tour.ts <port> <your folder>/tour` opens every state of the app on a phone (320 and 390px) and with a mouse (768 and 1440px), takes pictures, and measures each with the functions of [`look.ts`](#what-the-tour-gives). It deletes the checkout's local data ([Bounds](../audit/common.md#bounds)), and builds and starts the app, by what `.agents/project/audit-usability/tour.ts` says. Where the project has no such file, `--help` gives its form: write it in your worktree, with the states that the code shows, and hand it over with the report. Go by hand to a state that the script couldn't reach: the way may have changed.
+- **Older browsers**: `node <skills>/audit-usability/scripts/old-browsers.ts <your folder>/compat` compares the build with [MDN's compatibility data](https://github.com/mdn/browser-compat-data). It needs the network, a [build of the app](../audit/running-the-app.md#build-it), and [what the project sets](../working-rules/SKILL.md#what-a-project-sets): `servedFiles`, `codeFolders` and `oldestBrowsers`. Where no document has the promise in such lines, name a file of your own that has, in `oldestBrowsers`, and undo that at the end. It reads CSS with the project's package `svelte` and JavaScript with `typescript`, and says what it leaves out without them: for that, look up the features of the build in the data that it has fetched, `<your folder>/compat/package/data.json`.
 
 ### What the tour gives
 
@@ -107,7 +107,7 @@ Take screenshots at other sizes and in other states with a script of your own, a
 
 Harm is a control that can't be seen, reached or used, or a text that can't be read. A missing animation, softer line breaks or a plain scrollbar are none.
 
-The script goes by names. It can't see a feature that shares its name with an older one, an option built elsewhere than in the call, regular expressions, a different behavior under the same name, or bugs of an old version. When it lists properties that the data doesn't know, or the build uses something newer than the date beside `DATA_VERSION` in the script, name a newer version with `--data`.
+The script goes by names, in the built CSS and JavaScript: look up by hand what the HTML files use, and the syntax of the JavaScript. It can't see a feature that shares its name with an older one, an option built elsewhere than in the call, regular expressions, a different behavior under the same name, or bugs of an old version. When it lists properties that the data doesn't know, or the build uses something newer than the date beside `DATA_VERSION` in the script, name a newer version with `--data`.
 
 Without the network, say so in the line for U70, and go through the CSS that the project wrote (with Tailwind, also what it makes of the less common classes) with what you know, marked as unproven.
 

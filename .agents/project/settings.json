@@ -11,5 +11,7 @@
   "guardSwitches": ["allowFocusLoss"],
   "ciWorkflow": "ci.yml",
   "buildOutput": ".cloudflare/output",
-  "servedFiles": ".cloudflare/output/v1/workers/default/assets"
+  "servedFiles": ".cloudflare/output/v1/workers/default/assets",
+  "codeFolders": ["src", "shared", "sw"],
+  "oldestBrowsers": "docs/INSTALL.md"
 }

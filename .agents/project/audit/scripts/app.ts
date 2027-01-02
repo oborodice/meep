@@ -19,7 +19,8 @@ import {
 import { MINUTE_MS } from "#shared/time";
 import { memoName } from "../../../../src/lib/memos/card/memo-name.ts";
 import { BUILD_ID_ENV } from "../../../../vite/build-id.ts";
-import { BUILD } from "./prepare.ts";
+import { realShell } from "../../../../scripts/shell.ts";
+import { BUILD, prepareEmpty } from "./prepare.ts";
 import { signInRefusal } from "./sign-in-refusal.ts";
 
 export const PASSPHRASE = "local";
@@ -65,6 +66,12 @@ export async function checkPort(port: number): Promise<void> {
           ({ cause }) => (isNobodyThere(cause) ? undefined : (cause?.message ?? "it is taken")),
         );
   if (reason !== undefined) throw new Error(`Choose another port than ${port}: ${reason}`);
+}
+
+// 空のデータから用意し、ビルドする。使えないポートなら、手元のデータを消す前に投げる
+export async function prepareOn(port: number, shell = realShell): Promise<void> {
+  await checkPort(port);
+  prepareEmpty(shell);
 }
 
 // ビルドしてあるアプリ(dev なら、ビルドしていない開発用のもの)を出し、応えるようになったら返す。

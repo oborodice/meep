@@ -106,13 +106,13 @@ export async function inPage<T, A>(tab: Page, use: (arg: A) => T | Promise<T>, a
   return tab.evaluate(use as (arg: unknown) => T | Promise<T>, arg);
 }
 
-// 押せる範囲の幅か高さが、least(px。既定は src/app.css の --spacing-touch)に足りないもの。見た目の大きさではなく、押して届く所を1pxずつ測る
+// 押せる範囲の幅か高さが、least(px。既定は、criteria の usability.md の U15)に足りないもの。見た目の大きさではなく、押して届く所を1pxずつ測る
 export async function smallTargets(tab: Page, least = 44): Promise<string[]> {
   return inPage(
     tab,
     (least) =>
       window.look.controls().flatMap((control) => {
-        // 文の中のリンクは、文字の大きさのままでよい(docs/UI.md)
+        // 文の中のリンクは、広げると前後の行に重なるため、見ない
         const inSentence =
           control.matches(".link") && control.parentElement!.textContent !== control.textContent;
         if (inSentence) return [];
@@ -194,7 +194,8 @@ export async function cutText(tab: Page): Promise<string[]> {
       }
       const canvas = document.createElement("canvas").getContext("2d")!;
       for (const field of window.look.controls()) {
-        if (!field.matches("input, textarea, select")) continue;
+        // 印を付ける欄の値は、画面に出ない
+        if (!field.matches("input:not([type=checkbox], [type=radio]), textarea, select")) continue;
         const { value, placeholder } = field as HTMLInputElement;
         const { font, paddingLeft, paddingRight } = getComputedStyle(field);
         canvas.font = font;

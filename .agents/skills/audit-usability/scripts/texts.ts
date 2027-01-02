@@ -1,4 +1,4 @@
-// アプリが画面に出し、読み上げに渡す文を、書いてある所と並べて全て出す。よいかどうかは決めない(.agents/skills/criteria/**/usability.md の「Words」)
+// アプリが画面に出し、読み上げに渡す文を、書いてある所と並べて全て出す。よいかどうかは決めない(criteria のスキルの usability.md の「Words」)
 import { readArgs, showUsage } from "../../working-rules/scripts/args.ts";
 import { printFailure } from "../../working-rules/scripts/failure.ts";
 import { realShell, type Shell } from "../../working-rules/scripts/shell.ts";
@@ -13,7 +13,7 @@ import { printList } from "../../audit/scripts/print-list.ts";
 import { text, treeOf, visit, writtenParts, type Node } from "../../audit/scripts/code/tree.ts";
 
 const USAGE = `usage: node <skills>/audit-usability/scripts/texts.ts <path>...
-Prints every Japanese text in the code at the paths (src, shared and sw are the app), file by
+Prints every Japanese text in the code at the paths, such as the folders of the app, file by
 file: what it shows, and what it hands to screen readers. {…} stands for a value put into the text.`;
 
 // 日本語の文字。コードの中では、画面に出る文言か、コメントにある

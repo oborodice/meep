@@ -34,6 +34,8 @@ const FORMS = {
   ciWorkflow: oneName,
   buildOutput: oneName,
   servedFiles: oneName,
+  codeFolders: listOfNames,
+  oldestBrowsers: oneName,
 };
 
 type Forms = typeof FORMS;

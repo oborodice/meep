@@ -52,6 +52,6 @@ The composer, the cards and the category names: `src/lib/memos/`, `src/lib/categ
 
 ## The scripts
 
-`scripts/`, `.agents/skills/*/scripts/`, `.agents/project/*/scripts/`, `vite/`, and the commands in `package.json` and `lefthook.yml`.
+`scripts/`, `.agents/skills/*/scripts/`, `.agents/project/`, `vite/`, and the commands in `package.json` and `lefthook.yml`.
 
 - **B63** (Meep): The build is in `vite/`, and the file of settings is `app.config.local.ts`.

@@ -29,6 +29,7 @@ The skills, and what their scripts print, name a script as in `node <skills>/wor
   - `.agents/project/settings.json`: [what the project sets](#what-a-project-sets).
   - The packages `vite` (from version 8) and `svelte`: they read the JavaScript, TypeScript and Svelte that a script measures or searches. Without `svelte`, its components are left out.
   - The package `playwright`: the scripts of the audits use the running app with it.
+  - The packages `svelte` and `typescript`: `old-browsers.ts` reads with them what was built, the CSS and the JavaScript.
   - `package.json` and `tsconfig.json`: the other names under which its files are imported, such as `@/…`.
 
 ## What holds in one project only
@@ -51,7 +52,9 @@ When you follow a skill, also read `.agents/project/<its name>.md` in the root o
 - `guardSwitches`, such as `["allowWarnings"]`: functions with which a test switches off a guard of the shared setup. `test-spots.ts` lists their calls.
 - `ciWorkflow`, such as `"test.yml"`: the file name of the workflow that runs the tests. Without it, `ci-history.ts` reads the runs of all workflows.
 - `buildOutput`, such as `"build"`: the folder that `npm run build` writes. Without it, `build-contents.ts` takes `dist`.
-- `servedFiles`, such as `"build/client"`: the folder in it whose files are served as they are. Without it, `response-headers.ts` asks for none of them.
+- `servedFiles`, such as `"build/client"`: the folder in it whose files are served as they are. Without it, `response-headers.ts` asks for none of them, and `old-browsers.ts` stops.
+- `codeFolders`, such as `["src"]`: the folders of the app's own code, as against its tools. Without it, `old-browsers.ts` looks in every folder for who uses a feature.
+- `oldestBrowsers`, such as `"BROWSERS.md"`: the document that promises the oldest browsers, in lines such as "- Safari 18 or later". Without it, `old-browsers.ts` stops.
 
 ## Handing work on
 
