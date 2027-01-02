@@ -57,7 +57,7 @@ Run the script there, such as `cd <your folder>/repo && node <skills>/work-issue
 What has to hold stands in the criteria, often with what to try: reading alone doesn't settle that. Besides:
 
 - **Features that meet**: write down what a person can do and what can be open or under way, from the app's top component and what it renders. Then go through the pairs, and list in the report the ones you tried.
-- **Timing**: for B30, [`pressTwice`](../audit/running-the-app.md#drive-it-with-a-script) tells what lies under the second press, `holdKey` there holds a key, and `pressSlowly` presses for a moment.
+- **Timing**: for B30, [`pressTwice`](../audit/running-the-app.md#drive-it-with-a-script) tells what the second press went to, `holdKey` there holds a key, and `pressSlowly` presses for a moment.
 - **Svelte**: for B41, open and close each screen, entry and layer a hundred times and compare what [`countLeftovers` and `countStarted`](trying-out.md) return. For B42, use the dev server too: it prints warnings that the built app doesn't.
 
 ## For a person
