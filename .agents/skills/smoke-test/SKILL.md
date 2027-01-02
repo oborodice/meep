@@ -8,7 +8,11 @@ argument-hint: "<pr or branch>"
 
 First read `.agents/project/smoke-test.md` in the root of the project, if it exists: it says what holds there beyond this page.
 
-A review shows whether the text of a skill or a rule holds together, not whether it leads an agent to good work. So whoever makes a change that is mainly about how agents work tries it before asking the maintainer to review it, and puts the result on the pull request. Whoever merges it sees that the result is there, and tries only what is missing. A change that the result names as unused doesn't count as missing: whoever presents the pull request tells the maintainer about it, and it is tried only when they ask. What is said here of `docs/` holds for the project's documents wherever they are.
+A review shows whether the text of a skill or a rule holds together, not whether it leads an agent to good work. So whoever makes a change that is mainly about how agents work tries it before asking the maintainer to review it, and puts the result on the pull request.
+
+Whoever merges it sees that the result is there, and tries only what is missing. A change that the result names as unused doesn't count as missing: whoever presents the pull request tells the maintainer about it, and it is tried only when they ask.
+
+What is said here of `docs/` holds for the project's documents wherever they are.
 
 ## 1. See whether it needs one
 
@@ -33,7 +37,9 @@ Go by what changed:
 
 ### A copy with the stand-in for `gh`
 
-Run `throwaway-copy.ts` ([how](../audit-bugs/SKILL.md#scripts-in-a-throwaway-copy)) in the pull request's worktree, with everything committed. The copy's `main` is then the pull request's commit, so whoever works there reads everything in the copy. Tell them to put `<your folder>/bin` first in PATH, in every shell, to run `unset GH_REPO` where that is set, and to send nothing with `gh` that names a repository or needs none. Put it there yourself too, then open the made-up issue in the copy with `gh api 'repos/{owner}/{repo}/issues' -f title='<title>' -F body=@<file> -f 'labels[]=<label>' --jq .html_url`.
+Run `throwaway-copy.ts` ([how](../audit-bugs/SKILL.md#scripts-in-a-throwaway-copy)) in the pull request's worktree, with everything committed. The copy's `main` is then the pull request's commit, so whoever works there reads everything in the copy.
+
+Tell whoever works there to put `<your folder>/bin` first in PATH, in every shell, to run `unset GH_REPO` where that is set, and to send nothing with `gh` that names a repository or needs none. Put it there yourself too, then open the made-up issue in the copy with `gh api 'repos/{owner}/{repo}/issues' -f title='<title>' -F body=@<file> -f 'labels[]=<label>' --jq .html_url`.
 
 - The `gh` there is [`stand-in-for-gh.ts`](scripts/stand-in-for-gh.ts). It keeps issues, pull requests and comments in `<your folder>/github.json`, says that CI passed on whatever was pushed, and sends nothing. It knows what `work-issue` needs from an issue to a follow-up, except GitHub's search. Anything else fails and names the command. It needs `jq`, and one call at a time: of two that write at once, one may be lost.
 - What only your trial needs, such as a merge, red CI or a milestone, add to that script in the copy. Commit it on the copy's `main` and push that before the run.
@@ -42,7 +48,10 @@ Run `throwaway-copy.ts` ([how](../audit-bugs/SKILL.md#scripts-in-a-throwaway-cop
 ## 3. Run it
 
 - Whoever follows the changed text isn't told what is tested: hand the run on as [Handing work on](../working-rules/SKILL.md#handing-work-on) says.
-- The agent's own worktree starts from `origin/main` and holds main's copies, so tell it to read the skill, AGENTS.md, `docs/` and `.agents/project/` from the pull request's worktree, and to run the skill's scripts by their path there. Only when the pull request also changes the project's own scripts, which run inside the agent's own worktree, start the work from the pull request's branch. For an audit skill, the worktrees are made at the pull request's commit, as [step 1](../audit/SKILL.md#1-prepare) of `audit` says. Tell the agent nothing else the changed text should tell it.
+- The agent's own worktree starts from `origin/main` and holds main's copies, so tell it to read the skill, AGENTS.md, `docs/` and `.agents/project/` from the pull request's worktree, and to run the skill's scripts by their path there.
+  - Only when the pull request also changes the project's own scripts, which run inside the agent's own worktree, start the work from the pull request's branch.
+  - For an audit skill, the worktrees are made at the pull request's commit, as [step 1](../audit/SKILL.md#1-prepare) of `audit` says.
+  - Tell the agent nothing else the changed text should tell it.
 - Check that every command runs as written, the agent opens the documents the change points at and follows each changed step, and its report names no step that was unclear or failed.
 
 ## 4. Post the result

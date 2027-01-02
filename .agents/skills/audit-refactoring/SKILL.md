@@ -38,7 +38,10 @@ An item that is broken is where to look closer, not yet a finding. Show the cost
 
 - **A trial change**: take a change that is likely here, make it, and count what it takes. Likely means that the history has one like it (`git log -p -- <file>`) or that the item names it; a second user or another framework isn't. Write it the way the code around it suggests, then run the type check and the tests of the file. Report every place that had to change, and what happened when one was missed. [Take it back](../audit/common.md#taking-a-change-back) afterwards.
 - **A wrong reading**: quote the name, comment or type, and the lines that do otherwise. Say what someone who believed it would write, and what that would do.
-- **A rule of `docs/`, an item on how code is divided, ordered, named, typed, offered, commented or kept from repeating (C1 to C9, C18, C25 to C32, C36 to C38, C40, C42, C44, C45, C47, C49, C51, C52, C55, C56, C60, C76, C79 to C89, C93, C96), or C90 to C92**: name the rule and the lines that break it, and what that costs here. For a file, class or store with several concerns (C2, C3), having to find one among the others is the cost. For a function or file that should go into its user, or two files that should be one (C79 to C81), having to follow or open the other to understand the one is. For C78 and C90 to C92, the rule and the lines are enough.
+- **A rule of `docs/`, an item on how code is divided, ordered, named, typed, offered, commented or kept from repeating (C1 to C9, C18, C25 to C32, C36 to C38, C40, C42, C44, C45, C47, C49, C51, C52, C55, C56, C60, C76, C79 to C89, C93, C96), or C90 to C92**: name the rule and the lines that break it, and what that costs here.
+  - For a file, class or store with several concerns (C2, C3), having to find one among the others is the cost.
+  - For a function or file that should go into its user, or two files that should be one (C79 to C81), having to follow or open the other to understand the one is the cost.
+  - For C78 and C90 to C92, the rule and the lines are enough.
 - **Dead code**: show that nothing reaches it: no use in the code, the markup, the configuration or the documents, and no stored data or released version that still needs it.
 - **Not worth keeping** (C77): as [Code that isn't worth keeping](#code-that-isnt-worth-keeping) says.
 
@@ -62,7 +65,9 @@ Here, [C77](../criteria/refactoring.md#worth) is asked of code that stands. That
    - whether the person can go on, and what it takes
 5. **Decide**. When what happens without the case breaks a rule of step 2, it stays: say in the item's line what happened. What you couldn't act out goes under "Unproven".
 
-The finding gives the situation and how often it occurs, what you saw with the case and without it, what the comment says, and the lines of code and of tests that go (`git diff --numstat`). It names the commit that brought the case, the last one that `git log --format='%h %s' -S '<a name in it>' -- <the top folder, such as src>` prints. Choose a name that stands nowhere else, and when that commit only moves or renames the code, go on from the old name. In a shallow clone, run `git fetch --unshallow` first. When two cases depend on each other, say so.
+The finding gives the situation and how often it occurs, what you saw with the case and without it, what the comment says, and the lines of code and of tests that go (`git diff --numstat`). When two cases depend on each other, say so.
+
+The finding also names the commit that brought the case, the last one that `git log --format='%h %s' -S '<a name in it>' -- <the top folder, such as src>` prints. Choose a name that stands nowhere else, and when that commit only moves or renames the code, go on from the old name. In a shallow clone, run `git fetch --unshallow` first.
 
 ### Severity
 
@@ -77,7 +82,10 @@ Propose the smallest fix, by its name in [Fowler's catalog](https://refactoring.
 ## Going through the code
 
 1. Run the [scripts](#the-scripts) and keep what they print.
-2. Go file by file rather than item by item: read each file whole, with the list at hand, and note what each item says to it. All of the code is more than an agent's context holds, so take it in parts of one or a few folders each, the app's largest feature first and the scripts last, and write your notes on each to a file in your folder before you start the next. In each part, start with the files that change most, where a cost is paid most often. `measure.ts` lists those of all the code together; a part that has none on the list can be read in any order. When you can't read all of a part, look at the rest only where the scripts point, and name the files you didn't read whole under "The skill" in the report.
+2. Go file by file rather than item by item: read each file whole, with the list at hand, and note what each item says to it.
+   - All of the code is more than an agent's context holds, so take it in parts of one or a few folders each, the app's largest feature first and the scripts last, and write your notes on each to a file in your folder before you start the next.
+   - In each part, start with the files that change most, where a cost is paid most often. `measure.ts` lists those of all the code together; a part that has none on the list can be read in any order.
+   - When you can't read all of a part, look at the rest only where the scripts point, and name the files you didn't read whole under "The skill" in the report.
 3. Go through what the scripts printed, for the items that name them.
 4. Take what you noted, and try to show its cost.
 
@@ -96,7 +104,13 @@ These look up what is the same in every audit, and change nothing. What they pri
 
 What has to hold stands in the criteria. What to go through for it:
 
-- **Size**: what `measure.ts` prints. For C2, C82, C83 and C3, write down the concerns of each of the largest files, each with its functions and state, and the responsibilities of each class and store. For C84, `git ls-files '*.ts' '*.svelte' | grep -v '\.test\.ts$' | xargs wc -l | sort -rn | head` counts as it does: name the files over the limit, and go by their concerns, since the reasons stand in pull requests, which an audit doesn't read. For C79, take the short functions with one use. For C80, `git grep -cvE '^[[:space:]]*(//.*)?$' -- '*.ts' '*.svelte'` prints the lines of code of each file, with comments between `<!--` or `/*` and their end among them: take those of up to 15, and longer ones with such comments, and find who uses each, tests included. For C81, try a likely change to each of two files that you had to read together. For C9, read each call that `spots.ts` prints.
+- **Size**: what `measure.ts` prints.
+  - For C2, C82, C83 and C3, write down the concerns of each of the largest files, each with its functions and state, and the responsibilities of each class and store.
+  - For C84, `git ls-files '*.ts' '*.svelte' | grep -v '\.test\.ts$' | xargs wc -l | sort -rn | head` counts as `measure.ts` does: name the files over the limit, and go by their concerns, since the reasons stand in pull requests, which an audit doesn't read.
+  - For C79, take the short functions with one use.
+  - For C80, `git grep -cvE '^[[:space:]]*(//.*)?$' -- '*.ts' '*.svelte'` prints the lines of code of each file, with comments between `<!--` or `/*` and their end among them: take those of up to 15, and longer ones with such comments, and find who uses each, tests included.
+  - For C81, try a likely change to each of two files that you had to read together.
+  - For C9, read each call that `spots.ts` prints.
 - **Adding to existing code** (C85 to C89 and C93): of the code that stands, this shows only where something was added. Take the files that grew most in the last changes (`git log --stat --oneline -20`), and see whether what came last has a concern of its own. Which folder a new file belongs in (C89) is settled by A14 and A67 to A69 and A73 to A75 of `audit-architecture`.
 - **State**: for C10, write down the combinations of each group of flags and "current" values in a file, and look for one that means nothing. For C11, follow each way that the thing ends.
 - **Conditions and failures**: for C19, add a case to each union that has a `switch` or a chain of `if`, and run the type check: where it stays silent, see what the new case does.

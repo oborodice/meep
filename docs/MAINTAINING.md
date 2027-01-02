@@ -8,11 +8,11 @@ Releases are numbered by [semantic versioning](https://semver.org). Before 1.0, 
 
 Dependabot's patch and minor updates merge by themselves once CI passes, without anyone reading them. So first read what changed since the last release:
 
-```console
-$ git fetch origin --tags
-$ git log --author=dependabot v0.1.0..origin/main   # the updates, with links to release notes and commits
-$ packages() { git show "$1:package-lock.json" | grep '"resolved"' | sort -u; }
-$ comm -13 <(packages v0.1.0) <(packages origin/main)   # every package version that the last release didn't have
+```sh
+git fetch origin --tags
+git log --author=dependabot v0.1.0..origin/main   # the updates, with links to release notes and commits
+packages() { git show "$1:package-lock.json" | grep '"resolved"' | sort -u; }
+comm -13 <(packages v0.1.0) <(packages origin/main)   # every package version that the last release didn't have
 ```
 
 Open the links of each update, and look through the list for what came along with them. Don't release until you can explain each of these, which can mean that someone took a package over:
@@ -23,8 +23,8 @@ Open the links of each update, and look through the list for what came along wit
 
 Raise the version in a pull request:
 
-```console
-$ npm version 0.2.0 --no-git-tag-version   # changes the files only; the tag comes after merging
+```sh
+npm version 0.2.0 --no-git-tag-version   # changes the files only; the tag comes after merging
 ```
 
 In the same pull request, change the release that [INSTALL.md](INSTALL.md#deploy) checks out to the new one. If updates have merged since you read them, read those too.
@@ -36,8 +36,8 @@ Before you merge, write the text that stands above the generated list in the rel
 - What has to be done by hand when updating, what can't be undone afterwards, and a breaking change of `/api/v1`, always go in.
 - Take it from the pull requests merged since the last release. This prints the list without publishing anything. A title often doesn't say what its readers notice, so open the pull request unless it clearly concerns none of them:
 
-```console
-$ gh api repos/oborodice/meep/releases/generate-notes -f tag_name=v0.2.0 -f target_commitish=main --jq .body
+```sh
+gh api repos/oborodice/meep/releases/generate-notes -f tag_name=v0.2.0 -f target_commitish=main --jq .body
 ```
 
 Then merge the pull request with the [`merge-pr`](../.agents/skills/merge-pr/SKILL.md) skill, which waits until CI passed on the present `main`. That can take in more updates: read those before you tag.
@@ -48,11 +48,11 @@ Right after the merge, tag the merged `main` and publish the release: until then
 
 Below your text, GitHub lists the pull requests merged since the previous release, sorted by [their labels](../.agents/skills/working-rules/records.md) as `.github/release.yml` says:
 
-```console
-$ git switch main && git pull
-$ git tag v0.2.0
-$ git push origin v0.2.0
-$ gh release create v0.2.0 --notes-file <file> --generate-notes
+```sh
+git switch main && git pull
+git tag v0.2.0
+git push origin v0.2.0
+gh release create v0.2.0 --notes-file <file> --generate-notes
 ```
 
 When a release turns out to be faulty, say so at the top of the notes of the release that fixes it: owners who already run the faulty one hear only of new releases.
@@ -64,16 +64,24 @@ A branch or a pull request here shows the flaw to everyone. So the fix is made a
 1. The draft is made when the flaw is found: by the maintainer, by an agent as [Private findings](../.agents/skills/working-rules/private-findings.md) says, or from a private report that the maintainer accepts. The maintainer then decides whether to keep it, close it, have it opened as an issue or have it fixed.
 2. The fix, its test and the raised version ([Releasing](#releasing)) go in one pull request in the fork, and the maintainer sees the text of the release notes with it. Whoever reviews it on GitHub has to be a collaborator on the advisory.
 3. CI doesn't run in the fork. Whoever writes the fix fetches this repository's whole history and tags, runs the commands of the jobs `static` and `test` in [`ci.yml`](../.github/workflows/ci.yml) (the check for leftover fixup commits works only in CI), and names the results in the pull request.
-4. The pull request waits in the fork until the maintainer says when to publish it. Then the branch is moved onto the present `main`, the updates that merged since are read ([Releasing](#releasing)), step 3 is repeated, and the same branch goes into an ordinary pull request here, which is merged once CI passes. From that push on, the flaw can be seen: that is why nothing is pushed here earlier, and why steps 4 to 6 follow each other without a pause. The title, the body and the commit messages say what the change does, not how to use the flaw.
+4. The pull request waits in the fork until the maintainer says when to publish it. Then the branch is moved onto the present `main`, the updates that merged since are read ([Releasing](#releasing)), step 3 is repeated, and the same branch goes into an ordinary pull request here, which is merged once CI passes.
+   - From that push on, the flaw can be seen: that is why nothing is pushed here earlier, and why steps 4 to 6 follow each other without a pause.
+   - The title, the body and the commit messages say what the change does, not how to use the flaw.
 5. Right after the merge, tag and publish the release, with a line at the top of its notes that it fixes a severe security flaw.
 6. Once the release is out, the advisory's text is rewritten for people who run Meep: what is affected, how bad it is and what to update to, without the steps to repeat the flaw. With that text, the affected versions and the fixed one, it is published. This deletes the fork, whose pull request is never merged.
 
 Until step 4, nothing about this work goes in this repository or another public place. The name of the branch doesn't hint at the flaw. Until step 4, every `gh pr` command takes `-R <fork>`, or it acts on this repository.
 
-Once the maintainer asks for the fix, an agent starts the fork and does steps 2 and 3 by the [`work-issue`](../.agents/skills/work-issue/SKILL.md) skill, without asking again. Then it waits. One message from the maintainer that approves the fork's pull request and says to publish it covers steps 4 to 6: a `work-issue` agent does step 4 until CI passes, and the session that talks with the maintainer merges and does the rest. As with [any approval](../AGENTS.md#hard-rules), a change of the content needs a new one, except a fix that CI needs once the branch is pushed here and that leaves the meaning as it is: the agent makes it at once, and the maintainer is told. What else differs from the skill stands in [The fix of a severe security flaw](../.agents/skills/work-issue/severe-flaw.md), which also repeats the steps that the agent needs, for other projects: change both together.
+Once the maintainer asks for the fix, an agent starts the fork and does steps 2 and 3 by the [`work-issue`](../.agents/skills/work-issue/SKILL.md) skill, without asking again. Then it waits.
+
+One message from the maintainer that approves the fork's pull request and says to publish it covers steps 4 to 6: a `work-issue` agent does step 4 until CI passes, and the session that talks with the maintainer merges and does the rest.
+
+As with [any approval](../AGENTS.md#hard-rules), a change of the content needs a new one, except a fix that CI needs once the branch is pushed here and that leaves the meaning as it is: the agent makes it at once, and the maintainer is told.
+
+What else differs from the skill stands in [The fix of a severe security flaw](../.agents/skills/work-issue/severe-flaw.md), which also repeats the steps that the agent needs, for other projects: change both together.
 
 The advisory in step 6:
 
-```console
-$ gh api -X PATCH repos/oborodice/meep/security-advisories/<GHSA ID> -f summary='<one line>' -F description=@<file with the new text> -f 'vulnerabilities[][package][ecosystem]=other' -f 'vulnerabilities[][vulnerable_version_range]=<such as < 0.3.0>' -f 'vulnerabilities[][patched_versions]=<version>' -f state=published --jq .state
+```sh
+gh api -X PATCH repos/oborodice/meep/security-advisories/<GHSA ID> -f summary='<one line>' -F description=@<file with the new text> -f 'vulnerabilities[][package][ecosystem]=other' -f 'vulnerabilities[][vulnerable_version_range]=<such as < 0.3.0>' -f 'vulnerabilities[][patched_versions]=<version>' -f state=published --jq .state
 ```

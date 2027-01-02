@@ -60,8 +60,8 @@ Server integration tests in one file share a D1 database: create memos with new 
 
 `scripts/break-check.ts` breaks the code on purpose. It replaces the one occurrence of a string in a file, runs the tests you name, and puts the file back:
 
-```console
-$ node scripts/break-check.ts shared/memo.ts "existing.has(memo.categoryId)" "true" shared/memo.test.ts
+```sh
+node scripts/break-check.ts shared/memo.ts "existing.has(memo.categoryId)" "true" shared/memo.test.ts
 ```
 
 Run it in a copy of the project, such as a git worktree: a running dev server reloads the broken file. `--help` says the rest: how to try several breaks at once, and what isn't counted.

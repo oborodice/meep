@@ -92,7 +92,8 @@ The list and everything it asks you to read are more than an agent's context hol
 5. Breaks in the Worker: T56 to T66
 6. Breaks in what the app shows: T67 to T81
 7. Breaks in the build and the scripts, and those that cut across the files: T82 to T90, T99 and T100
-8. Tests that pass for the wrong reason, and how they are written: T28 to T42, T91, T94 to T98, and T101 to T108. For these, use `test-spots.ts`, and what you noted about the tests you read in parts 4 to 7. T31 to T36, T40, T91, T94 to T98 and T101 to T108 are about every test: read for them the five test files that changed last in each top folder that holds code (`git log --format= --name-only -- '<folder>/*.test.ts' | awk 'NF && !seen[$0]++'`, without those that are gone), and name these files in the lines. Read more only where something looked odd.
+8. Tests that pass for the wrong reason, and how they are written: T28 to T42, T91, T94 to T98, and T101 to T108. For these, use `test-spots.ts`, and what you noted about the tests you read in parts 4 to 7.
+   - Of these, T31 to T36, T40, T91, T94 to T98 and T101 to T108 are about every test: read for them the five test files that changed last in each top folder that holds code (`git log --format= --name-only -- '<folder>/*.test.ts' | awk 'NF && !seen[$0]++'`, without those that are gone), and name these files in the lines. Read more only where something looked odd.
 
 In parts 4 to 7, read the source file of an item whole, and of its tests the names and the ones that a break concerns.
 

@@ -4,7 +4,7 @@ What holds here beyond the [audit-refactoring](../skills/audit-refactoring/SKILL
 
 ## What you cover
 
-- The code is in `src/`, `sw/`, `worker/`, `shared/`, `vite/`, `scripts/`, `.agents/skills/*/scripts/`, `.agents/project/` and the configuration in TypeScript. The lint's configuration is `.oxlintrc.json`.
+- The code is in `src/`, `sw/`, `worker/`, `shared/`, `vite/`, `scripts/`, `.agents/skills/*/scripts/`, `.agents/project/` and the configuration in TypeScript. Oxlint's configuration is `.oxlintrc.json`.
 - Code that does something wrong when a request fails, or with another tab or another device, belongs to `audit-sync`.
 
 ### Code that isn't worth keeping

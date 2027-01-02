@@ -2,7 +2,9 @@
 
 First read `.agents/project/audit/running-the-app.md` in the root of the project, if it exists: it says how this project's app is built, started and signed in to, and what the scripts have for it alone. Without it, take the commands from the project's documents.
 
-How to use the built web app from a script in headless Chromium, with Playwright. The functions are in [`scripts/app/`](scripts/app/): [`app.ts`](scripts/app/app.ts) starts the browser, with the Playwright of the project, [`input.ts`](scripts/app/input.ts) acts like a hand or an IME, [`files.ts`](scripts/app/files.ts) gives the app files, [`failures.ts`](scripts/app/failures.ts) makes things fail, and [`slow-connection.ts`](scripts/app/slow-connection.ts) slows the connection and cuts it. A device is a browser context, and a tab is a page in it. Each device has its own cookie, storage, locks and Service Worker, as two phones would, and all of them share what the server holds. Run everything from the worktree's root, with the Node.js and the Chromium that the project's setup installs.
+How to use the built web app from a script in headless Chromium, with Playwright. The functions are in [`scripts/app/`](scripts/app/): [`app.ts`](scripts/app/app.ts) starts the browser, with the Playwright of the project, [`input.ts`](scripts/app/input.ts) acts like a hand or an IME, [`files.ts`](scripts/app/files.ts) gives the app files, [`failures.ts`](scripts/app/failures.ts) makes things fail, and [`slow-connection.ts`](scripts/app/slow-connection.ts) slows the connection and cuts it.
+
+A device is a browser context, and a tab is a page in it. Each device has its own cookie, storage, locks and Service Worker, as two phones would, and all of them share what the server holds. Run everything from the worktree's root, with the Node.js and the Chromium that the project's setup installs.
 
 ## Build it
 
@@ -48,7 +50,9 @@ What a script easily gets wrong:
 - **Going offline**: `device.setOffline(true)` holds for every tab. Where a Service Worker keeps the app's files, let it finish downloading them first. Going offline before that is a case of its own to try, such as once a new version is out.
 - **Clicking**: `click()` presses and lets go at once, so it never shows a click that is lost because something moved in between. `input.pressSlowly(target)` does.
 - **Pressing in a `sticky` header with the page scrolled**: Playwright's `click`, `tap` and `hover` scroll the page first, by hundreds of pixels. Where the place in the list matters, press the point instead: `tab.touchscreen.tap(x, y)` or `tab.mouse.click(x, y)`, from `boundingBox()`.
-- **Pressing twice**: a second `click()` follows the button to its new place. `input.pressTwice(target, gap)` presses, or taps on a phone, the same point of the screen, and returns what lay there before the second press (`found`) and the time from one touch to the next (`gap`), which can be some milliseconds longer than you asked for. It waits by the page's clock, so it never returns while `tab.clock.pauseAt` holds that. That `found` is another button doesn't mean that the button was pressed, since an app may ignore such a second press: look at what happened.
+- **Pressing twice**: a second `click()` follows the button to its new place. `input.pressTwice(target, gap)` presses, or taps on a phone, the same point of the screen, and returns what lay there before the second press (`found`) and the time from one touch to the next (`gap`), which can be some milliseconds longer than you asked for.
+  - It waits by the page's clock, so it never returns while `tab.clock.pauseAt` holds that.
+  - That `found` is another button doesn't mean that the button was pressed, since an app may ignore such a second press: look at what happened.
 - **Holding a key**: `input.holdKey(tab, key, repeats)` sends the key repeats that a second `press` doesn't. The browser presses a button on each repeat of Enter; Space presses only when it is let go.
 - **Data of an earlier script**: it stays on the server. Start empty, or give things names that no earlier run used.
 - **A phone's keyboard**: a lower screen isn't one. The keyboard lies over the page, and what it hides there goes under "For a person".

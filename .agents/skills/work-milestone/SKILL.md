@@ -45,7 +45,9 @@ The scope can change at any time. So read the milestone again before each start 
 - Make one: `gh api repos/{owner}/{repo}/milestones -f title='<title>' --jq .number`
 - Put an issue in: `gh api -X PATCH repos/{owner}/{repo}/issues/<issue> -F milestone=<number> --jq .html_url`
 
-**A new issue**, from the work or from elsewhere, that may belong to the scope is [presented](#5-present-what-is-ready) to the maintainer: what it is, whether it is worth doing now, and what you recommend. Only when they want it done does it go into the milestone; then it is work like the rest. Where the scope is no kind of issue but a goal, such as a release, what an issue of the scope causes or needs belongs to it. One that clearly doesn't belong is only opened, and named in a line. A mistake in what a running piece of work adds goes back to that work.
+**A new issue**, from the work or from elsewhere, that may belong to the scope is [presented](#5-present-what-is-ready) to the maintainer: what it is, whether it is worth doing now, and what you recommend. Only when they want it done does it go into the milestone; then it is work like the rest. Where the scope is no kind of issue but a goal, such as a release, what an issue of the scope causes or needs belongs to it.
+
+A new issue that clearly doesn't belong is only opened, and named in a line. A mistake in what a running piece of work adds goes back to that work.
 
 **An issue that leaves the scope** before its work began isn't started. When work on it is running or its pull request is open, have that work push what it has and wait, and ask the maintainer whether to finish or drop it: how far it is, what is left, and what you recommend. Write the answer, and the branch, on the issue.
 
@@ -70,7 +72,9 @@ After that, an issue in the scope starts without asking, also one that joins lat
 
 ## 3. Start the work
 
-Start the [watch](#4-watch) first. Then [hand on](../working-rules/SKILL.md#handing-work-on) each planned pull request as a piece of work of its own that follows [work-issue](../work-issue/SKILL.md), as soon as what it waits for is merged, or at once when the plan has it build on an open one. First comes what other work waits for. Run as many at once as the machine has processor, memory and disk to spare for; where you can't see that, such as in the cloud, as many as the maintainer agreed to with the plan. When an error names a usage limit, start nothing new and tell the maintainer.
+Start the [watch](#4-watch) first. Then [hand on](../working-rules/SKILL.md#handing-work-on) each planned pull request as a piece of work of its own that follows [work-issue](../work-issue/SKILL.md), as soon as what it waits for is merged, or at once when the plan has it build on an open one. First comes what other work waits for.
+
+Run as many at once as the machine has processor, memory and disk to spare for; where you can't see that, such as in the cloud, as many as the maintainer agreed to with the plan. When an error names a usage limit, start nothing new and tell the maintainer.
 
 Tell each piece of work only what it can't find in the issue:
 
@@ -81,7 +85,9 @@ Tell each piece of work only what it can't find in the issue:
 
 ## 4. Watch
 
-From before the first piece of work starts until the last one has ended and its pull request is merged or closed, keep this running in the background, without the number when there is no milestone: `node <skills>/work-milestone/scripts/watch.ts <number of the milestone>`. It ends as soon as something happens, such as finished checks, a merge, a comment on an issue, or an issue that is new or joined or left the milestone, and prints a line for each. `--help` names them all, and [Running the skills' scripts](../working-rules/SKILL.md#running-the-skills-scripts) says what to write for `<skills>`.
+From before the first piece of work starts until the last one has ended and its pull request is merged or closed, keep this running in the background, without the number when there is no milestone: `node <skills>/work-milestone/scripts/watch.ts <number of the milestone>`.
+
+The script ends as soon as something happens, such as finished checks, a merge, a comment on an issue, or an issue that is new or joined or left the milestone, and prints a line for each. `--help` names them all, and [Running the skills' scripts](../working-rules/SKILL.md#running-the-skills-scripts) says what to write for `<skills>`.
 
 - The first run ends at once, with what it takes as known: a pull request there may be ready already.
 - Each time it ends, other than as a failure (below), or your tool stops it, start it again and then look at what it printed. What happened in between comes with the next run, so nothing is lost. It may also end for something that needs nothing from you, such as your own merge or a push before the last review.
