@@ -6,6 +6,43 @@ What the references of the criteria ([general](../criteria/tests.md) and [stack]
 
 [Where rules go](../working-rules/where-rules-go.md#leaving-a-rule-out-of-an-audit) says which reasons count for the project's own rules. What another reference asks is in the criteria when breaking it lets a mistake through, fails for nothing or costs time, and two people who look would agree on it.
 
+## Software Engineering at Google
+
+Chapters 11 to 14, read whole on 2027-01-02.
+
+- **Shares of small, medium and large tests**: a share says nothing about a single test. T96 does.
+- **Sizes of tests that tools enforce**: the projects of the test runner do this.
+- **Running an unsteady test again while there are few**: T93 asks for the cause.
+- **No tests of their own for small helper parts**: T41, so that a break is found where it is.
+- **Given, when and then as a visible form**: style.
+- **Tests for every fake, also run against the real thing**: T20 to T27 compare the two, and T42 asks for a test of a helper that decides something.
+- **Owners of fakes and tests, marks that forbid faking a type, courses**: for many teams.
+- **Ways to put a fake in, such as dependency injection**: the book itself calls them less important in JavaScript.
+- **Recording real traffic, to play it back or to compare two versions**: it would hold the private data of those who use the app.
+- **Load tests**: `audit-performance` measures.
+- **Checks on the running service, staged releases, faults in production, experiments on users**: these test a service in operation, not a change. Whether a deploy works is `audit-operations`'s.
+- **Acceptance tests in a language for customers**: for customers who read the tests.
+
+## superpowers, writing-good-tests.md
+
+The page at caa1826c, read whole on 2027-01-02.
+
+- **Always writing the test first**: a way to work. What counts is that the test was seen to fail (T94).
+- **Breaks that are only thought through**: T94 makes them, which proves more.
+- **A limit written as a plain number**: T97 takes limits from the code's constants, and T32 keeps the result written out.
+
+## Vitest's pages
+
+Read on 2027-01-02, some of them in part, and Snapshots with them. The other pages of its guide weren't read.
+
+- **Replacing child components**: T19 keeps them real.
+- **Mock Service Worker for requests**: another package. T24 compares the answers with the real server's.
+- **Random input made by a tool (property-based tests)**: another package. T88 names the edges.
+- **Snapshots**: they accept any output once, a wrong one too.
+- **Groups by function, and files split at a few hundred lines**: style, or `audit-refactoring`.
+- **How to write a prompt**: says nothing about what a good test is.
+- **Replacing a module by `vi.mock(import(…))`, not by its path as text**: the type check then sees a path that doesn't exist, but not a stand-in with an unknown name, which `satisfies` (T21) stops.
+
 ## The code that tests call
 
 - **Exports that only a test uses**: `audit-architecture` (A64), whose script lists them.

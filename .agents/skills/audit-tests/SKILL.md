@@ -150,4 +150,8 @@ Nothing here needs a real phone. List under "For a person" the differences of T2
 ## The references
 
 - The project's document on its tests, for the levels and the helpers. The promises that a break mustn't get past come from AGENTS.md, the documents on the architecture and the UI, and the comments in the code.
-- The rules for tests in any project, and the numbers, are the criteria's own. [left-out.md](left-out.md) says what was left out, and why.
+- Three guides, each for one part. The numbers are the criteria's own, and no guide is followed as a whole: [left-out.md](left-out.md) says what was left out, and why.
+  - **Tests in general**, from what to test to fakes and larger tests: [Software Engineering at Google](https://abseil.io/resources/swe-book/html/ch11.html), chapters 11 to 14, chosen because it covers all of this and gives the reason for each rule.
+  - **Whether a test can fail, and for the right reason**: [writing-good-tests.md](https://github.com/obra/superpowers/blob/caa1826c/skills/test-driven-development/writing-good-tests.md) of superpowers, chosen because it is written for agents, and because those chapters of Google's book never ask to see a test fail.
+  - **Vitest, components in a real browser, fake modules and timers**: Vitest's pages [Testing in Practice](https://vitest.dev/guide/learn/testing-in-practice), [Writing Tests with AI](https://vitest.dev/guide/learn/writing-tests-with-ai), [Component Testing](https://vitest.dev/guide/browser/component-testing), [Mock Functions](https://vitest.dev/guide/learn/mock-functions) and [Timers](https://vitest.dev/guide/mocking/timers), chosen because the makers of the tool keep them in step with it.
+- Where two guides cover the same thing, Google's book holds for what a good test is, what to replace by a fake and which calls to check. Vitest's pages hold for the test of a fixed mistake, which fails first, and for where test files go: one for each source file.
