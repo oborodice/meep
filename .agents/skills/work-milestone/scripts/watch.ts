@@ -5,7 +5,7 @@ import { join } from "node:path";
 import { setTimeout } from "node:timers/promises";
 import { readArgs, showUsage } from "../../working-rules/scripts/args.ts";
 import { failureText, printFailure } from "../../working-rules/scripts/failure.ts";
-import { readList } from "../../working-rules/scripts/github-list.ts";
+import { readList, withTimeLimit } from "../../working-rules/scripts/github-list.ts";
 import { realShell, type Shell } from "../../working-rules/scripts/shell.ts";
 import {
   type Ci,
@@ -27,13 +27,15 @@ then also prints what happened in between. It notices
   ${OWN_MARK}
 - an issue that joined or left the milestone, when one is given
 What it has seen is in watch-<milestone or "all">.json in the git folder, so only one session at a time can watch
-with the same argument. Without that file, it prints what it takes as known, and ends, at once also when GitHub
-can't be read. Later runs then say so once and try again. They end with the reason and exit code 1: at once when
-GitHub refuses the sign-in, after more than an hour at the rate limit, and after about 10 minutes otherwise.`;
+with the same argument. Without that file, it prints what it takes as known, and ends. When GitHub can't be read
+then, it ends without trying again. Later runs say so once and try again. They end with the reason and exit code 1:
+at once when GitHub refuses the sign-in, after more than an hour at the rate limit, and after about 10 minutes
+otherwise, or about 25 when GitHub takes each request but doesn't answer within a minute.`;
 
 // 1回に送るのは、4件と、checks の通っていない(必須の checks の名前がわからなければ、どの)開いた PR ごとに1件(題を読みに行くコメントがあれば、もう1件)。PR が10件でも1時間に1,120件で、GitHub の上限(5,000件)に収まる
 const PAUSE_MS = 45_000;
 // 続けてこれだけ読めなければ(約10分)、終わって、見えていないことを知らせる。動かした人は、終わるまで何も起きていないと思っている。
+// GitHub が答えないだけなら、1回ごとに上限まで待つため、約25分になる。
 // 短い通信の切れや GitHub の不調は待つ。
 // 測って決めた数ではない: 早く終わりすぎても、もう一度動かすだけで済み、長すぎれば、その分だけ知らせが遅れる
 export const GIVE_UP_TRIES = 14;
@@ -246,8 +248,9 @@ export async function main(
     // どの worktree から動かしても、同じファイルになる
     const where = ["rev-parse", "--path-format=absolute", "--git-common-dir"];
     const file = join(shell.read("git", where), `watch-${milestone ?? "all"}.json`);
-    if (existsSync(file)) await watch(shell, findCi(), milestone, file, pause);
-    else firstRun(shell, findCi(), milestone, file);
+    const limited = withTimeLimit(shell);
+    if (existsSync(file)) await watch(limited, findCi(), milestone, file, pause);
+    else firstRun(limited, findCi(), milestone, file);
     return 0;
   } catch (error) {
     printFailure(error);
